@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.7.1.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.8.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -189,3 +189,13 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
 - All brand names and logos are trademarks of their owners,
   shown for identification only (nominative use). Campus Klub
   is not affiliated with or endorsed by them.
+
+## v1.8.0 — new app icon
+
+- New minimal Campus Klub icon: club members under a campus
+  roof, white and yellow on a blue-to-teal gradient. Readable
+  at small sizes.
+- Updated everywhere: Android launcher (all densities plus
+  adaptive icon with safe-zone foreground), favicon,
+  `icon.svg` / `icon-192.png` / `icon-512.png`, and the
+  in-app logo in the header and onboarding.
