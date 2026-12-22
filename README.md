@@ -1,0 +1,84 @@
+# CampusKit BD
+
+A free toolkit for Bangladeshi campus clubs — captions, PR, events,
+members, meetings, documents, opportunities and AI tools in one place.
+
+Built from scratch by **Mehrab Hossan Shawon**, BBA in Human Resource
+Management at the University of Chittagong, from real club PR and
+content work.
+
+## The problem
+
+Campus clubs run on scattered group chats, sheets and memory.
+When a tenure ends, templates, contacts and lessons disappear with it.
+Executives spend hours on repetitive captions, press releases,
+checklists and deadline tracking.
+
+## Features
+
+- **Caption Studio** — Bangla, English and Banglish captions by event
+  type and tone. Three options, one-tap copy.
+- **PR Dashboard** — press release builder with download, media
+  coverage tracker, and a post calendar.
+- **Event Planner** — instant checklists for orientation, workshops,
+  competitions, seminars and socials, plus wing tasks.
+- **Member Manager** — wings and roles with a privacy rule:
+  female members' phone numbers are always hidden by default,
+  with optional governing-body-only visibility chosen by the member.
+- **Meeting Tools** — agenda, minutes and action items in one record.
+- **Document Vault** — constitution, templates and handover notes.
+- **Opportunity Board** — campus ambassador, fellowship and
+  competition deadlines with days-left badges.
+- **AI Tools for Clubs** — Grok first, then tools by task:
+  design, research, video and slides.
+
+Personal touch: pick your 3–6 most-used tabs for the bottom
+navigation bar. A PR executive and a General Secretary see different
+home bars in the same app.
+
+## Live demo
+
+Open `index.html` in any browser. No build step, no server needed.
+Demo data is fictional and saved only in your browser.
+
+To publish free with GitHub Pages:
+
+1. Push this repo to GitHub.
+2. Repo **Settings** → **Pages**.
+3. Source: **Deploy from a branch**, branch `main`, folder `/ (root)`.
+4. Save. Your demo link appears on that page within a minute or two.
+
+<!-- Screenshots: add dashboard, Caption Studio and Member Manager
+     screenshots here after first deploy. -->
+
+## Tech
+
+- HTML, CSS, vanilla JavaScript — no framework, no build step.
+- `localStorage` demo state in v1.
+- Supabase (Postgres + Auth + row-level security) designed for live
+  club mode: schema and setup guide in [`supabase/`](supabase/).
+  Free tier comfortably serves clubs of 50–100 members.
+- Mobile-first, bottom navigation, light/dark themes with strong
+  contrast for readability.
+
+## Privacy
+
+Member safety is a feature, not an afterthought. In live mode,
+phone numbers live in a separate table and row-level security hides
+female members' numbers at the database level — even a modified
+client cannot read what the policy does not return.
+
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md): v1 demo, v2 live Supabase mode with
+auth and invites, v3 handover reports, finance and analytics.
+
+## Author
+
+Mehrab Hossan Shawon — HRM student, PR and content practitioner,
+campus club executive. CampusKit BD is an original project;
+templates are written from club experience, not copied.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

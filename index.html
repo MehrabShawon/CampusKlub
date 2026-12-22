@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusKit BD — Club toolkit for Bangladesh campus clubs</title>
+<meta name="description" content="Captions, PR, events, members, meetings, documents, opportunities and AI tools for Bangladeshi campus clubs.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <button class="brand" data-go="dashboard" aria-label="CampusKit BD home">
+    <span class="logo">CK</span>
+    <span><strong>CampusKit BD</strong><small id="profileLine">Demo club workspace</small></span>
+  </button>
+  <div class="top-actions">
+    <button class="btn ghost" id="themeBtn" type="button">Dark</button>
+    <button class="btn ghost" id="onboardBtn" type="button">Setup</button>
+  </div>
+</header>
+
+<main>
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="hero">
+      <p class="eyebrow">For governing bodies, executives and associates</p>
+      <h1>Run your club from one place.</h1>
+      <p>Captions, PR, events, members, meetings, documents, opportunities and AI tools — built for Bangladeshi campus clubs.</p>
+      <div class="hero-actions">
+        <button class="btn primary" data-go="caption">Write a caption</button>
+        <button class="btn" data-go="ai">AI tools for clubs</button>
+      </div>
+    </div>
+
+    <h2>All tools</h2>
+    <div class="grid" id="toolGrid"></div>
+
+    <div class="card">
+      <h2>Your bottom bar</h2>
+      <p class="muted">Pick 3 to 6 tabs you use most. They stay in the bottom navigation. Everything else stays here on the dashboard.</p>
+      <div id="navPicker" class="check-grid"></div>
+      <button class="btn primary" id="saveNavBtn" type="button">Save bottom bar</button>
+      <p class="muted small" id="navMsg" role="status"></p>
+    </div>
+
+    <div class="card">
+      <h2>Demo mode</h2>
+      <p class="muted">This v1 works offline with demo data saved in your browser. Connect Supabase for live club data — see <code>supabase/README.md</code>. Config goes in <code>config.js</code>.</p>
+      <button class="btn" id="resetBtn" type="button">Reset demo data</button>
+    </div>
+  </section>
+
+  <!-- CAPTION STUDIO -->
+  <section class="view" id="view-caption">
+    <h1>Caption Studio</h1>
+    <p class="muted">Pick an event, tone and language. Get three ready captions.</p>
+    <form class="card form" id="captionForm">
+      <label>Club name <input name="club" value="CU Entrepreneur Society" required></label>
+      <label>Event name <input name="event" value="Startup Unscripted" required></label>
+      <label>Event type
+        <select name="type">
+          <option value="workshop">Workshop / session</option>
+          <option value="orientation">Orientation</option>
+          <option value="competition">Competition</option>
+          <option value="recruitment">Recruitment</option>
+          <option value="achievement">Achievement / win</option>
+          <option value="announcement">Announcement</option>
+        </select>
+      </label>
+      <label>Tone
+        <select name="tone">
+          <option value="energetic">Energetic</option>
+          <option value="formal">Formal</option>
+          <option value="warm">Warm</option>
+        </select>
+      </label>
+      <label>Language
+        <select name="lang">
+          <option value="english">English</option>
+          <option value="bangla">Bangla</option>
+          <option value="banglish">Banglish</option>
+        </select>
+      </label>
+      <label>Date / venue line <input name="detail" placeholder="e.g. 25 Dec, FBA Gallery"></label>
+      <button class="btn primary" type="submit">Generate 3 captions</button>
+    </form>
+    <div id="captionOut" class="stack"></div>
+  </section>
+
+  <!-- PR DASHBOARD -->
+  <section class="view" id="view-pr">
+    <h1>PR Dashboard</h1>
+    <p class="muted">Press releases, media coverage and your post calendar.</p>
+
+    <form class="card form" id="prForm">
+      <h2>Press release builder</h2>
+      <label>Headline <input name="headline" required placeholder="Club hosts national workshop"></label>
+      <label>Club <input name="club" value="CU Entrepreneur Society" required></label>
+      <label>City / campus <input name="place" value="Chattogram" required></label>
+      <label>Date <input name="date" type="date" required></label>
+      <label>What happened <textarea name="body" rows="4" required placeholder="Who, what, when, where, why."></textarea></label>
+      <label>Quote (optional) <textarea name="quote" rows="2" placeholder="A short quote from a club leader."></textarea></label>
+      <label>Media contact <input name="contact" placeholder="Name, role, email"></label>
+      <button class="btn primary" type="submit">Build press release</button>
+    </form>
+    <div id="prOut" class="stack"></div>
+
+    <form class="card form" id="coverageForm">
+      <h2>Add media coverage</h2>
+      <label>Outlet <input name="outlet" required placeholder="e.g. The Business Standard"></label>
+      <label>Headline <input name="headline" required></label>
+      <label>Link <input name="link" type="url" placeholder="https://"></label>
+      <label>Date <input name="date" type="date"></label>
+      <button class="btn primary" type="submit">Add coverage</button>
+    </form>
+    <div class="card"><h2>Coverage tracker</h2><div id="coverageList" class="stack"></div></div>
+
+    <form class="card form" id="postForm">
+      <h2>Plan a post</h2>
+      <label>Post title <input name="title" required></label>
+      <label>Platform
+        <select name="platform"><option>Facebook</option><option>Instagram</option><option>LinkedIn</option><option>Other</option></select>
+      </label>
+      <label>Date <input name="date" type="date" required></label>
+      <label>Status
+        <select name="status"><option>Draft</option><option>Ready</option><option>Posted</option></select>
+      </label>
+      <button class="btn primary" type="submit">Add to calendar</button>
+    </form>
+    <div class="card"><h2>Post calendar</h2><div id="postList" class="stack"></div></div>
+  </section>
+
+  <!-- EVENT PLANNER -->
+  <section class="view" id="view-events">
+    <h1>Event Planner</h1>
+    <p class="muted">Generate a checklist, then assign tasks to wings.</p>
+    <form class="card form" id="eventForm">
+      <label>Event name <input name="name" required placeholder="Orientation Programme"></label>
+      <label>Event type
+        <select name="type"><option>Orientation</option><option>Workshop</option><option>Competition</option><option>Seminar</option><option>Social</option></select>
+      </label>
+      <label>Date <input name="date" type="date"></label>
+      <button class="btn primary" type="submit">Create event + checklist</button>
+    </form>
+    <div id="eventList" class="stack"></div>
+
+    <form class="card form" id="taskForm">
+      <h2>Add task</h2>
+      <label>Task <input name="title" required></label>
+      <label>Wing / owner <input name="owner" placeholder="e.g. PR &amp; Media"></label>
+      <label>Due <input name="due" type="date"></label>
+      <button class="btn primary" type="submit">Add task</button>
+    </form>
+    <div class="card"><h2>Tasks</h2><div id="taskList" class="stack"></div></div>
+  </section>
+
+  <!-- MEMBERS -->
+  <section class="view" id="view-members">
+    <h1>Member Manager</h1>
+    <div class="notice">
+      <strong>Privacy rule:</strong> female members' phone numbers are always hidden by default.
+      They may choose governing-body-only visibility. Names, roles, wings and email can be shown.
+    </div>
+    <form class="card form" id="memberForm">
+      <h2>Add member</h2>
+      <label>Full name <input name="name" required></label>
+      <label>Gender
+        <select name="gender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other / prefer not to say</option></select>
+      </label>
+      <label>Wing <input name="wing" required placeholder="e.g. Research &amp; Documentation"></label>
+      <label>Role
+        <select name="role"><option>Governing Body</option><option>Assistant Director</option><option>Executive</option><option>Associate</option><option>Member</option></select>
+      </label>
+      <label>Email <input name="email" type="email"></label>
+      <label>Phone <input name="phone" type="tel" placeholder="Hidden automatically for female members"></label>
+      <label class="check"><input type="checkbox" name="gbPhone"> Female member allows governing body to see phone</label>
+      <button class="btn primary" type="submit">Add member</button>
+    </form>
+    <label class="search">Search members <input id="memberSearch" placeholder="Name, wing or role"></label>
+    <div id="memberList" class="stack"></div>
+  </section>
+
+  <!-- MEETINGS -->
+  <section class="view" id="view-meetings">
+    <h1>Meeting Tools</h1>
+    <p class="muted">Agenda, minutes and action items in one record.</p>
+    <form class="card form" id="meetingForm">
+      <label>Meeting title <input name="title" required placeholder="Weekly executive meeting"></label>
+      <label>Date <input name="date" type="date"></label>
+      <label>Agenda <textarea name="agenda" rows="3" placeholder="One point per line"></textarea></label>
+      <label>Minutes / decisions <textarea name="minutes" rows="3"></textarea></label>
+      <label>Action items <textarea name="actions" rows="3" placeholder="Task — owner — deadline, one per line"></textarea></label>
+      <button class="btn primary" type="submit">Save meeting</button>
+    </form>
+    <div id="meetingList" class="stack"></div>
+  </section>
+
+  <!-- DOCUMENTS -->
+  <section class="view" id="view-docs">
+    <h1>Document Vault</h1>
+    <p class="muted">Constitution, templates and handover notes — so the next tenure does not start from zero.</p>
+    <form class="card form" id="docForm">
+      <label>Document title <input name="title" required></label>
+      <label>Category
+        <select name="category"><option>Constitution</option><option>Template</option><option>Press release</option><option>Handover</option><option>Report</option><option>Other</option></select>
+      </label>
+      <label>Link <input name="link" type="url" placeholder="Google Drive / Docs link"></label>
+      <label>Note <input name="note"></label>
+      <button class="btn primary" type="submit">Add document</button>
+    </form>
+    <div id="docList" class="stack"></div>
+  </section>
+
+  <!-- OPPORTUNITIES -->
+  <section class="view" id="view-opportunities">
+    <h1>Opportunity Board</h1>
+    <p class="muted">Campus ambassador roles, fellowships and competitions with deadlines.</p>
+    <form class="card form" id="oppForm">
+      <label>Opportunity <input name="title" required></label>
+      <label>Organisation <input name="org"></label>
+      <label>Deadline <input name="deadline" type="date" required></label>
+      <label>Link <input name="link" type="url" placeholder="https://"></label>
+      <button class="btn primary" type="submit">Add opportunity</button>
+    </form>
+    <div id="oppList" class="stack"></div>
+  </section>
+
+  <!-- AI TOOLS -->
+  <section class="view" id="view-ai">
+    <h1>AI Tools for Clubs</h1>
+    <p class="muted">Start with Grok, then pick by task. Always check names, dates and numbers before publishing.</p>
+    <div id="aiList" class="stack"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav" id="bottomNav" aria-label="Main"></nav>
+
+<!-- ONBOARDING -->
+<div class="overlay" id="onboardOverlay" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
+    <p class="eyebrow" id="onboardStep">Step 1 of 6</p>
+    <h2 id="onboardTitle">Welcome to CampusKit BD</h2>
+    <div id="onboardBody"></div>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="onboardSkip" type="button">Use demo</button>
+      <button class="btn" id="onboardBack" type="button">Back</button>
+      <button class="btn primary" id="onboardNext" type="button">Next</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>CampusKit BD v1 · Built by Mehrab Hossan Shawon · Demo data is fictional.</p>
+</footer>
+
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
