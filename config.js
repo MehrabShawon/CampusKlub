@@ -1,4 +1,4 @@
-// CampusKit BD configuration.
+// Campus Klub configuration.
 // Demo mode works with these placeholders left as-is.
 // To go live, create a free Supabase project, then replace ONLY the two values below.
 // Exact steps: supabase/README.md

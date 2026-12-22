@@ -1,4 +1,4 @@
-# Supabase setup for CampusKit BD
+# Supabase setup for Campus Klub
 
 Demo mode needs none of this. Do this only when you want live club data
 shared between 50–100 members. Free tier is enough at that scale.
@@ -7,7 +7,7 @@ shared between 50–100 members. Free tier is enough at that scale.
 
 1. Go to https://supabase.com and sign in.
 2. Click **New project**.
-3. Field **Name**: type `campuskit-bd`
+3. Field **Name**: type `campus-klub`
 4. Field **Database password**: generate one and save it in your password manager.
    You do not paste this into the app.
 5. Field **Region**: pick the closest region offered.

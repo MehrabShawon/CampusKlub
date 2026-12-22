@@ -1,4 +1,4 @@
-# CampusKit BD — Roadmap
+# Campus Klub — Roadmap
 
 ## Problem
 
@@ -6,7 +6,7 @@ Bangladeshi campus clubs run on scattered chats, sheets and memory.
 Captions, press releases, member lists, meeting decisions and deadlines
 live in different places. Every tenure change loses knowledge.
 
-CampusKit BD puts the whole club process in one mobile-first toolkit.
+Campus Klub puts the whole club process in one mobile-first toolkit.
 
 ## Locked scope
 

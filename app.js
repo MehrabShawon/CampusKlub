@@ -76,7 +76,10 @@ document.addEventListener("click", (e) => {
 });
 async function copyText(text, btn) {
   try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
-  catch { btn.textContent = "Select and copy manually"; }
+  catch {
+    if (window.CampusKlub && window.CampusKlub.copyText) { window.CampusKlub.copyText(text); btn.textContent = "Copied"; }
+    else btn.textContent = "Select and copy manually";
+  }
   setTimeout(() => { btn.textContent = "Copy"; }, 1600);
 }
 $("#saveNavBtn").addEventListener("click", () => {
@@ -161,12 +164,12 @@ const CAPTIONS = {
   }
 };
 const TYPE_TAGS = {
-  workshop: "#Workshop #StudentLife #CampusKitBD",
-  orientation: "#Orientation #NewBeginnings #CampusKitBD",
-  competition: "#Competition #CampusKitBD",
-  recruitment: "#Recruitment #JoinUs #CampusKitBD",
-  achievement: "#Achievement #ProudMoment #CampusKitBD",
-  announcement: "#Announcement #CampusKitBD"
+  workshop: "#Workshop #StudentLife #CampusKlub",
+  orientation: "#Orientation #NewBeginnings #CampusKlub",
+  competition: "#Competition #CampusKlub",
+  recruitment: "#Recruitment #JoinUs #CampusKlub",
+  achievement: "#Achievement #ProudMoment #CampusKlub",
+  announcement: "#Announcement #CampusKlub"
 };
 $("#captionForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -364,7 +367,7 @@ function renderOnboard() {
   $("#onboardBack").style.visibility = obStep === 0 ? "hidden" : "visible";
   $("#onboardNext").textContent = obStep === 5 ? "Finish" : "Next";
   if (obStep === 0) {
-    $("#onboardTitle").textContent = "Welcome to CampusKit BD";
+    $("#onboardTitle").textContent = "Welcome to Campus Klub";
     $("#onboardBody").innerHTML = `<p>One toolkit for your whole club: captions, PR, events, members, meetings, documents, opportunities and AI tools.</p>
       <p class="muted">Set up in under a minute. Your answers stay in this browser in demo mode.</p>`;
   } else if (obStep === 1) choiceStep("Which club are you from?", CLUBS, "club");

@@ -1,4 +1,4 @@
--- CampusKit BD — Supabase schema (v1 design)
+-- Campus Klub — Supabase schema (v1 design)
 -- Run this whole file in Supabase: SQL Editor -> New query -> paste -> Run.
 -- Privacy design: phone numbers live in member_contacts, NOT in members.
 -- Row-level security hides female members' phone rows from everyone except

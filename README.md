@@ -1,4 +1,4 @@
-# CampusKit BD
+# Campus Klub
 
 A free toolkit for Bangladeshi campus clubs — captions, PR, events,
 members, meetings, documents, opportunities and AI tools in one place.
@@ -76,9 +76,21 @@ auth and invites, v3 handover reports, finance and analytics.
 ## Author
 
 Mehrab Hossan Shawon — HRM student, PR and content practitioner,
-campus club executive. CampusKit BD is an original project;
+campus club executive. Campus Klub is an original project;
 templates are written from club experience, not copied.
 
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Phone apps
+
+- **Android:** `campus-klub-v1.0.0.apk` in Releases — offline WebView
+  shell (`android/`), same 8 tabs, onboarding and privacy rules,
+  data saved on-device. Build: `android/build-apk.sh`.
+- **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
+  Apple requires macOS + Xcode to build/sign, so no signed .ipa
+  is attached here.
+
+Repository: https://github.com/MehrabShawon/CampusKlub
+Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
