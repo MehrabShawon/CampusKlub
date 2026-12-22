@@ -1,4 +1,4 @@
-/* Campus Klub v2.1.0 — live sync via Supabase (free tier).
+/* Campus Klub v2.2.0 — live sync via Supabase (free tier).
    No SDK bundle: plain fetch to Supabase Auth + PostgREST.
    Privacy: female members' phone numbers are stripped before upload
    and never leave the device. Offline: local data keeps working,

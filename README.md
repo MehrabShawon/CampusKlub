@@ -132,7 +132,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v2.1.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v2.2.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -308,3 +308,13 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   (paused when hidden); optional browser alerts for updates.
 - Accessibility: visible focus rings, 44px attendance targets,
   reduced-motion support. Service worker font list fixed to Sora.
+
+## v2.2.0 — home alerts and quicker club work
+
+- Home alerts: pinned notice, overdue tasks, deadlines this week.
+- Members: filter by role as well as team.
+- Documents: pin important files, copy share links.
+- Posts: one-tap Draft → Ready → Posted.
+- Meetings: attendees field, included in copied minutes.
+- Opportunities: copy a ready reminder message.
+- Activity log: filter by tool.

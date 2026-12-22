@@ -49,6 +49,7 @@
       <kbd>Ctrl K</kbd>
     </button>
 
+    <div id="homeAlerts" class="stack"></div>
     <div class="section-head"><h2>Today</h2><span id="healthScore"></span></div>
     <article class="card focus-card"><div id="focusList" class="focus-list"></div></article>
 
@@ -196,6 +197,7 @@
     <div class="card"><h2>Import / export members</h2><p class="muted small">CSV columns: name, email, phone, gender, team, role. Female phone numbers are never exported.</p><div class="button-row"><label class="btn file-btn">Import CSV<input id="memberCsv" type="file" accept=".csv,text/csv" hidden></label><button class="btn" id="memberExportBtn" type="button">Export CSV</button></div></div>
     <label class="search">Search <input id="memberSearch" placeholder="Name, team, role"></label>
     <div class="chip-row" id="wingChips"></div>
+    <div class="chip-row" id="roleChips"></div>
     <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
   </section>
@@ -206,6 +208,7 @@
     <form class="card form" id="meetingForm">
       <label>Title <input name="title" required placeholder="Weekly meeting"></label>
       <label>Date <input name="date" type="date"></label>
+      <label>Attendees <input name="attendees" placeholder="Names, separated by commas"></label>
       <label>Agenda <textarea name="agenda" rows="3" placeholder="One point per line"></textarea></label>
       <label>Minutes <textarea name="minutes" rows="3"></textarea></label>
       <label>Action items <textarea name="actions" rows="3" placeholder="Task — owner, one per line"></textarea></label>
@@ -313,7 +316,7 @@
     </article>
 
     <div class="section-head"><h2>Recent</h2></div>
-    <article class="card activity-card"><div id="activityList" class="timeline"></div></article>
+    <article class="card activity-card"><div class="chip-row" id="activityChips"></div><div id="activityList" class="timeline"></div></article>
 
   </section>
   <!-- SETTINGS -->

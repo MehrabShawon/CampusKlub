@@ -61,7 +61,7 @@ for (const key of Object.keys(window.CAMPUSKIT_SEED)) store[key] = load(key, win
 let profile = load("profile", null);
 let navTabs = load("navTabs", ["dashboard", "caption", "pr", "events", "ai"]);
 let currentView = "dashboard";
-let postFilter = "All", wingFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All", taskFilter = "All";
+let postFilter = "All", wingFilter = "All", roleFilter = "All", activityFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All", taskFilter = "All";
 let savedCaptions = load("savedCaptions", []);
 let savedOpps = load("savedOpps", []);
 let favouriteAI = load("favouriteAI", []); if (!Array.isArray(favouriteAI)) favouriteAI = [];
@@ -346,7 +346,7 @@ function renderCoverage() {
 function renderPosts() {
   const sorted = [...store.posts].filter((x) => postFilter === "All" || x.status === postFilter).sort((a, b) => a.date.localeCompare(b.date));
   $("#postList").innerHTML = sorted.length ? sorted.map((x) =>
-    itemCard("posts", x, x.title, `<span class="badge">${esc(x.platform)}</span><span class="badge">${esc(x.date)}</span><span class="badge">${esc(x.status)}</span>`)
+    itemCard("posts", x, x.title, `<span class="badge">${esc(x.platform)}</span><span class="badge">${esc(x.date)}</span><span class="badge">${esc(x.status)}</span> <button class="chip" type="button" data-post-next="${x.id}">${x.status === "Posted" ? "Reopen" : "Mark next"}</button>`)
   ).join("") : emptyState("No posts yet"," Plan your first post above.");
 }
 
@@ -425,10 +425,12 @@ function renderMembers() {
   const q = ($("#memberSearch").value || "").toLowerCase();
   const wings = ["All", ...new Set(store.members.map((m) => m.wing))];
   $("#wingChips").innerHTML = wings.map((w) => `<button type="button" class="chip ${wingFilter === w ? "active" : ""}" data-wing-filter="${esc(w)}">${esc(w)}</button>`).join("");
+  const roles = ["All", ...new Set(store.members.map((m) => m.role))];
+  $("#roleChips").innerHTML = roles.map((r) => `<button type="button" class="chip ${roleFilter === r ? "active" : ""}" data-role-filter="${esc(r)}">${esc(r)}</button>`).join("");
   $("#memberStats").innerHTML = `<div class="mini-stat"><strong>${store.members.length}</strong><span>Members</span></div>
     <div class="mini-stat"><strong>${new Set(store.members.map((m) => m.wing)).size}</strong><span>Teams</span></div>
     <div class="mini-stat"><strong>${store.members.filter((m) => ["President / Lead", "Vice President", "Secretary", "Treasurer"].includes(m.role)).length}</strong><span>Leads</span></div>`;
-  const list = store.members.filter((m) => (wingFilter === "All" || m.wing === wingFilter) &&
+  const list = store.members.filter((m) => (wingFilter === "All" || m.wing === wingFilter) && (roleFilter === "All" || m.role === roleFilter) &&
     [m.name, m.wing, m.role].join(" ").toLowerCase().includes(q));
   const palette = ["#0b4f8a", "#0a6b3a", "#6d28d9", "#b45309", "#be185d", "#0e7490"];
   $("#memberList").innerHTML = list.length ? list.map((m, i) => {
@@ -461,6 +463,7 @@ function renderMeetings() {
     `<article class="item"><div class="row card-title">${cardIcon("meetings")}<h3>${esc(x.title)}</h3>
      <button class="delete" type="button" data-del="meetings:${x.id}">Delete</button></div>
      ${x.date ? `<p><span class="badge">${esc(x.date)}</span></p>` : ""}
+     ${x.attendees ? `<p class="muted">Attendees: ${esc(x.attendees)}</p>` : ""}
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
      ${x.minutes || x.agenda ? `<p><button class="btn" type="button" data-share-meeting="${x.id}">Copy minutes</button> <button class="btn" type="button" data-download-meeting="${x.id}">Download</button></p>` : ""}
@@ -472,9 +475,9 @@ function renderDocs() {
   $("#docChips").innerHTML = cats.map((c) => `<button type="button" class="chip ${docFilter === c ? "active" : ""}" data-doc-filter="${esc(c)}">${esc(c)}</button>`).join("");
   const q = ($("#docSearch")?.value || "").toLowerCase();
   const docs = store.docs.filter((x) => (docFilter === "All" || x.category === docFilter) && [x.title,x.category,x.note].join(" ").toLowerCase().includes(q));
-  $("#docList").innerHTML = docs.map((x) =>
-    itemCard("docs", x, x.title,
-      `<span class="badge">${esc(x.category)}</span> ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a>` : ""}`)
+  $("#docList").innerHTML = [...docs].sort((a,b)=>(b.pinned||0)-(a.pinned||0)).map((x) =>
+    itemCard("docs", x, (x.pinned ? "📌 " : "") + x.title,
+      `<span class="badge">${esc(x.category)}</span> ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a> <button class="chip" type="button" data-copy="${esc(x.link)}">Copy link</button>` : ""} <button class="chip" type="button" data-pin-doc="${x.id}">${x.pinned ? "Unpin" : "Pin"}</button>`)
   ).join("") || emptyState("No documents yet"," Add a document link above.");
 }
 function renderOpps() {
@@ -487,7 +490,7 @@ function renderOpps() {
       <p class="muted">${esc(x.org || "")} · deadline ${esc(x.deadline)}</p>
       <p><span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>
       <button class="chip ${savedOpps.includes(x.id) ? "active" : ""}" type="button" data-save-opp="${x.id}">${savedOpps.includes(x.id) ? "Saved" : "Save"}</button>
-      ${x.link ? `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""}</p></article>`;
+      ${x.link ? `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""} <button class="chip" type="button" data-copy="${esc("Reminder: " + x.title + " (" + (x.org||"") + ") closes " + x.deadline + (x.link ? " " + x.link : ""))}">Copy reminder</button></p></article>`;
   }).join("") || emptyState("No opportunities yet"," Add a deadline above so nobody misses it.");
 }
 function renderAI() {
@@ -714,6 +717,15 @@ function renderPulse() {
   const upcoming = upcomingItems();
   $("#heroNext").innerHTML = upcoming.length
     ? `<button class="next-pill" type="button" data-go="${upcoming[0].kind}"><i></i><span>Next: ${esc(upcoming[0].title)} · ${fmtDate(upcoming[0].date)}</span></button>` : "";
+  const todayD = new Date(); todayD.setHours(0,0,0,0);
+  const overdueTasks = store.tasks.filter((x) => !x.done && x.due && new Date(x.due + "T00:00:00") < todayD);
+  const closing = store.opportunities.filter((x) => { const d = (new Date(x.deadline + "T00:00:00") - todayD) / 86400000; return d >= 0 && d <= 7; });
+  const pinned = (store.announcements || []).find((x) => x.pinned);
+  const alerts = [];
+  if (pinned) alerts.push(`<button class="alert-card" type="button" data-go="club"><strong>📌 ${esc(pinned.title)}</strong><span>${esc(pinned.body || "Pinned notice")}</span></button>`);
+  if (overdueTasks.length) alerts.push(`<button class="alert-card warn" type="button" data-go="events"><strong>${overdueTasks.length} overdue task${overdueTasks.length > 1 ? "s" : ""}</strong><span>${esc(overdueTasks[0].title)}</span></button>`);
+  if (closing.length) alerts.push(`<button class="alert-card" type="button" data-go="opportunities"><strong>${closing.length} deadline${closing.length > 1 ? "s" : ""} this week</strong><span>${esc(closing[0].title)} · ${fmtDate(closing[0].deadline)}</span></button>`);
+  if ($("#homeAlerts")) $("#homeAlerts").innerHTML = alerts.join("");
   const quick = [
     ["caption", "Caption", "captionForm"], ["events", "Task", "taskForm"],
     ["events", "Event", "eventForm"], ["pr", "Post", "postForm"],
@@ -785,7 +797,9 @@ function renderPulse() {
         <span class="row"><span>${esc(o.label)}${poll.voted === i ? " ✓" : ""}</span><strong>${pctVote}%</strong></span></button>`;
     }).join("") + `<p class="muted small">${total} votes</p>`;
   }
-  $("#activityList").innerHTML = (store.activity || []).slice(0, 7).map((x) => {
+  const kinds = ["All", ...new Set((store.activity || []).map((x) => x.kind))];
+  $("#activityChips").innerHTML = kinds.map((k) => `<button type="button" class="chip ${activityFilter === k ? "active" : ""}" data-activity-filter="${esc(k)}">${esc(k === "All" ? "All" : toolById(k).name)}</button>`).join("");
+  $("#activityList").innerHTML = (store.activity || []).filter((x) => activityFilter === "All" || x.kind === activityFilter).slice(0, 10).map((x) => {
     const t = toolById(x.kind);
     return `<button class="timeline-item" type="button" data-go="${t.id}" style="--tool:${t.color};--tool2:${t.color2}">
       <span class="timeline-icon">${svgIcon(t.icon)}</span><span><strong>${esc(x.text)}</strong><small>${esc(t.name)}</small></span>
@@ -880,7 +894,7 @@ document.addEventListener("click", async (e) => {
     else { poll.options[next].votes++; poll.voted = next; }
     save("polls", store.polls); renderPulse(); showToast(poll.voted === null ? "Vote removed" : "Vote counted");
   }
-  const chip = e.target.closest("[data-post-filter],[data-wing-filter],[data-doc-filter],[data-opp-filter],[data-ai-filter],[data-task-filter]");
+  const chip = e.target.closest("[data-post-filter],[data-wing-filter],[data-doc-filter],[data-opp-filter],[data-ai-filter],[data-task-filter],[data-role-filter],[data-activity-filter]");
   if (chip) {
     if (chip.dataset.postFilter) { postFilter = chip.dataset.postFilter; $$("[data-post-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderPosts(); }
     if (chip.dataset.wingFilter) { wingFilter = chip.dataset.wingFilter; renderMembers(); }
@@ -888,6 +902,8 @@ document.addEventListener("click", async (e) => {
     if (chip.dataset.oppFilter) { oppFilter = chip.dataset.oppFilter; $$("[data-opp-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderOpps(); }
     if (chip.dataset.aiFilter) { aiFilter = chip.dataset.aiFilter; renderAI(); }
     if (chip.dataset.taskFilter) { taskFilter = chip.dataset.taskFilter; $$("[data-task-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderTasks(); }
+    if (chip.dataset.roleFilter) { roleFilter = chip.dataset.roleFilter; renderMembers(); }
+    if (chip.dataset.activityFilter) { activityFilter = chip.dataset.activityFilter; renderPulse(); }
   }
   const check = e.target.closest("[data-check-event]");
   if (check) {
@@ -932,6 +948,17 @@ document.addEventListener("click", async (e) => {
     favouriteAI = favouriteAI.includes(name) ? favouriteAI.filter((x) => x !== name) : [...favouriteAI, name];
     save("favouriteAI", favouriteAI); renderAI(); showToast(favouriteAI.includes(name) ? `${name} saved` : `${name} removed`);
   }
+  const postNext = e.target.closest("[data-post-next]");
+  if (postNext) {
+    const post = store.posts.find((x) => x.id === postNext.dataset.postNext); if (!post) return;
+    post.status = post.status === "Draft" ? "Ready" : post.status === "Ready" ? "Posted" : "Draft";
+    save("posts", store.posts); logActivity(`Post ${post.status}: ${post.title}`, "pr", false); renderAll(); showToast(post.status);
+  }
+  const pinDoc = e.target.closest("[data-pin-doc]");
+  if (pinDoc) {
+    const doc = store.docs.find((x) => x.id === pinDoc.dataset.pinDoc); if (!doc) return;
+    doc.pinned = !doc.pinned; save("docs", store.docs); renderDocs(); showToast(doc.pinned ? "Pinned" : "Unpinned");
+  }
   const attend = e.target.closest("[data-attend]");
   if (attend) {
     const [eid, mid] = attend.dataset.attend.split(":");
@@ -955,7 +982,7 @@ document.addEventListener("click", async (e) => {
     ann.pinned = !ann.pinned; save("announcements", store.announcements); renderPulse();
     showToast(ann.pinned ? "Pinned" : "Unpinned");
   }
-  const meetingText = (m) => `${m.title}${m.date ? " · " + m.date : ""}\n\nAgenda\n${m.agenda || "-"}\n\nMinutes\n${m.minutes || "-"}\n\nAction items\n${m.actions || "-"}`;
+  const meetingText = (m) => `${m.title}${m.date ? " · " + m.date : ""}\nAttendees: ${m.attendees || "-"}\n\nAgenda\n${m.agenda || "-"}\n\nMinutes\n${m.minutes || "-"}\n\nAction items\n${m.actions || "-"}`;
   const shareMeeting = e.target.closest("[data-share-meeting]");
   if (shareMeeting) {
     const m = store.meetings.find((x) => x.id === shareMeeting.dataset.shareMeeting); if (!m) return;
