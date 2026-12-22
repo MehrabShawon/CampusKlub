@@ -91,6 +91,7 @@ function go(id, reset = false) {
 /* Back: sheets first, then previous view. False only at Home (exit). */
 function handleBack(fromPop = false) {
   const repush = () => { if (fromPop) { try { history.pushState({ view: currentView }, "", "#" + currentView); } catch (e) { /* file:// */ } } };
+  if (!$("#tourOverlay").hidden) { $("#tourOverlay").hidden = true; repush(); return true; }
   if (!$("#onboardOverlay").hidden) {
     if (obStep > 0) { obStep--; renderOnboard(); } else closeOnboard();
     repush(); return true;
@@ -380,7 +381,10 @@ function renderEvents() {
      <button class="rsvp ${x.rsvpChoice === "maybe" ? "selected" : ""}" data-rsvp="${x.id}:maybe">Maybe · ${rsvp.maybe}</button></div>
      <details class="attendance"><summary>Attendance · ${(x.attendance || []).length} checked in</summary>
        <div class="attend-grid">${store.members.length ? store.members.map((m) => `<button type="button" class="chip ${(x.attendance || []).includes(m.id) ? "active" : ""}" data-attend="${x.id}:${m.id}" aria-pressed="${(x.attendance || []).includes(m.id)}">${esc(m.name)}</button>`).join("") : "<p class=\"muted small\">Add members first.</p>"}</div>
-       <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button></p>
+       <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button>
+       <button class="btn" type="button" data-qr-event="${x.id}">QR check-in</button>
+       <button class="btn" type="button" data-copy-checkin="${x.id}">Copy check-in link</button></p>
+       <div class="qr-box" id="qr-${x.id}" hidden></div>
      </details></article>`;
   }).join("") || emptyState("No events yet"," Create your first event above.");
 }
@@ -443,6 +447,19 @@ function renderMembers() {
      <p class="muted">Email: ${esc(m.email || "—")}<br>Phone: ${esc(visiblePhone(m))}</p></div></div></article>`;
   }).join("")
     : emptyState("No members found"," Add members above, or clear the filter.");
+  renderPermissions();
+}
+const PERMISSIONS = [
+ ["President / Lead","Add / remove","Create / edit","View / edit","Approve","If allowed"],
+ ["Vice President","Add / edit","Create / edit","View","Approve","If allowed"],
+ ["Secretary","Add / edit","Create / edit","View","Draft","If allowed"],
+ ["Treasurer","View","View","Add / edit","View","Hidden"],
+ ["Team Lead","View team","Team tasks","View","Draft","Hidden"],
+ ["Member","View","Own tasks","View","Suggest","Hidden"]];
+function renderPermissions(){
+  const body=$("#permBody"); if(!body) return;
+  $("#yourRoleLine").textContent = profile ? `Your role: ${profile.role}` : "Set up your profile to see your role.";
+  body.innerHTML = PERMISSIONS.map(row=>`<tr class="${profile&&profile.role===row[0]?"perm-you":""}">${row.map((c,i)=>i?`<td>${esc(c)}</td>`:`<th scope="row">${esc(c)}${profile&&profile.role===c?" (you)":""}</th>`).join("")}</tr>`).join("");
 }
 $("#memberSearch").addEventListener("input", renderMembers);
 $("#memberForm").addEventListener("submit", (e) => {
@@ -472,7 +489,10 @@ function renderMeetings() {
 }
 function renderDocs() {
   const cats = ["All", ...new Set(store.docs.map((x) => x.category))];
-  $("#docChips").innerHTML = cats.map((c) => `<button type="button" class="chip ${docFilter === c ? "active" : ""}" data-doc-filter="${esc(c)}">${esc(c)}</button>`).join("");
+  const count = (c) => c === "All" ? store.docs.length : store.docs.filter((x) => x.category === c).length;
+  $("#docChips").innerHTML = cats.map((c) => `<button type="button" class="chip ${docFilter === c ? "active" : ""}" data-doc-filter="${esc(c)}">${esc(c)} · ${count(c)}</button>`).join("");
+  const top = cats.slice(1).sort((a,b)=>count(b)-count(a)).slice(0,3);
+  $("#docCatSummary").innerHTML = `<div class="mini-stat"><strong>${store.docs.length}</strong><span>Documents</span></div><div class="mini-stat"><strong>${cats.length-1}</strong><span>Categories</span></div><div class="mini-stat"><strong>${store.docs.filter(x=>x.pinned).length}</strong><span>Pinned</span></div>` + (top.length?`<p class="muted small" style="grid-column:1/-1">Most used: ${top.map(c=>esc(c)+" ("+count(c)+")").join(" · ")}</p>`:"");
   const q = ($("#docSearch")?.value || "").toLowerCase();
   const docs = store.docs.filter((x) => (docFilter === "All" || x.category === docFilter) && [x.title,x.category,x.note].join(" ").toLowerCase().includes(q));
   $("#docList").innerHTML = [...docs].sort((a,b)=>(b.pinned||0)-(a.pinned||0)).map((x) =>
@@ -1183,7 +1203,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.0.2", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.3.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");
@@ -1232,6 +1252,45 @@ renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
     t.appendChild(s); setTimeout(()=>s.remove(),600);
   },{passive:true});
 })();
+
+/* ---------- v2.3 QR check-in, demo tour ---------- */
+const checkinLink=(id)=>{const base=location.protocol.startsWith("http")?location.origin+location.pathname:"https://mehrabshawon.github.io/CampusKlub/";return base+"?checkin="+encodeURIComponent(id);};
+document.addEventListener("click",async(e)=>{
+  const qr=e.target.closest("[data-qr-event]");
+  if(qr){const box=$("#qr-"+CSS.escape(qr.dataset.qrEvent));const link=checkinLink(qr.dataset.qrEvent);
+    box.hidden=!box.hidden;
+    if(!box.hidden) box.innerHTML=`<img alt="QR code for event check-in" width="180" height="180" loading="lazy" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&data=${encodeURIComponent(link)}"><p class="muted small">Members scan at the door, then open Events → Attendance. QR image needs internet; the copy link works anywhere.</p><p class="output">${esc(link)}</p>`;
+    return;}
+  const cp=e.target.closest("[data-copy-checkin]");
+  if(cp){await copyText(checkinLink(cp.dataset.copyCheckin),cp);showToast("Check-in link copied");}
+});
+(function(){const id=new URLSearchParams(location.search).get("checkin");if(!id)return;
+  setTimeout(()=>{const ev=store.events.find(x=>x.id===id);go("events");
+    if(!ev){showToast("Check-in event not in this club yet — join the club first");return;}
+    const me=profile&&store.members.find(m=>m.name.toLowerCase()===String(profile.name||"").toLowerCase());
+    if(me){ev.attendance=ev.attendance||[];if(!ev.attendance.includes(me.id))ev.attendance.push(me.id);save("events",store.events);renderEvents();showToast("Checked in: "+ev.name);}
+    else showToast("Open Attendance and tick your name: "+ev.name);
+  },600);})();
+const TOUR=[["dashboard","Home","Your club at a glance: alerts, today, tools. Start here every day."],
+["caption","Captions","Make ready-to-post captions in English, Bangla or Banglish. Copy and post."],
+["pr","PR","Press releases, coverage log and post pipeline: Draft → Ready → Posted."],
+["events","Events","Checklists, RSVP, QR check-in at the door, tasks with priorities."],
+["members","Members","Teams, roles and contacts. Female phone numbers stay hidden. See Who can do what."],
+["meetings","Meetings","Agenda, minutes and action items that become tasks in one tap."],
+["docs","Documents","Constitution, templates, minutes, budget and handover files, by category."],
+["opportunities","Opportunities","Deadlines nobody should miss, with copy-ready reminders."],
+["ai","AI Tools","Grok first, plus Canva, NotebookLM, CapCut, Gamma and Perplexity."],
+["settings","Live sync","Create an account, create your club, share the 6-letter code. Everyone sees updates in seconds."]];
+let tourStep=0;
+function renderTour(){const [view,title,body]=TOUR[tourStep];go(view);
+  $("#tourStep").textContent=`Demo tour · ${tourStep+1} of ${TOUR.length}`;
+  $("#tourTitle").textContent=title;$("#tourBody").textContent=body;
+  $("#tourBack").disabled=tourStep===0;$("#tourNext").textContent=tourStep===TOUR.length-1?"Finish":"Next";}
+function startTour(){tourStep=0;$("#tourOverlay").hidden=false;renderTour();}
+$("#demoTourBtn")?.addEventListener("click",startTour);
+$("#tourSkip")?.addEventListener("click",()=>{$("#tourOverlay").hidden=true;go("dashboard");});
+$("#tourBack")?.addEventListener("click",()=>{if(tourStep>0){tourStep--;renderTour();}});
+$("#tourNext")?.addEventListener("click",()=>{if(tourStep<TOUR.length-1){tourStep++;renderTour();}else{$("#tourOverlay").hidden=true;go("dashboard");showToast("Tour done — create your club in Settings");}});
 
 /* ---------- v2.0 live sync bridge (used by sync.js) ---------- */
 window.CampusKlubSyncBridge = {

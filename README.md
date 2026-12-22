@@ -318,3 +318,7 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
 - Meetings: attendees field, included in copied minutes.
 - Opportunities: copy a ready reminder message.
 - Activity log: filter by tool.
+
+## v2.3.0
+
+QR check-in links for events, role permissions view (Who can do what), one-minute demo tour, document category counts (Minutes/Budget/Design added), dark-mode contrast polish.

@@ -200,6 +200,7 @@
     <div class="chip-row" id="roleChips"></div>
     <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
+    <div class="card"><h2>Who can do what</h2><p class="muted small" id="yourRoleLine"></p><div class="perm-wrap"><table class="perm-table"><thead><tr><th>Role</th><th>Members</th><th>Events &amp; tasks</th><th>Money</th><th>Posts</th><th>Private phones*</th></tr></thead><tbody id="permBody"></tbody></table></div><p class="muted small">*Only if she allowed club leads. Female phone numbers stay hidden otherwise and never leave her device.</p></div>
   </section>
 
   <!-- MEETINGS -->
@@ -223,14 +224,14 @@
     <form class="card form" id="docForm">
       <label>Title <input name="title" required></label>
       <label>Category
-        <select name="category"><option>Constitution</option><option>Template</option><option>Press release</option><option>Handover</option><option>Report</option><option>Other</option></select>
+        <select name="category"><option>Constitution</option><option>Template</option><option>Press release</option><option>Minutes</option><option>Budget</option><option>Design</option><option>Handover</option><option>Report</option><option>Other</option></select>
       </label>
       <label>Link <input name="link" type="url" placeholder="Drive link"></label>
       <label>Note <input name="note"></label>
       <button class="btn primary" type="submit">Add</button>
     </form>
     <label class="search">Search <input id="docSearch" placeholder="Title or category"></label>
-    <div class="chip-row" id="docChips"></div>
+    <div id="docCatSummary" class="member-stats"></div><div class="chip-row" id="docChips"></div>
     <div id="docList" class="stack"></div>
   </section>
 
@@ -326,7 +327,7 @@
     <div class="card">
       <h2>Profile</h2>
       <p class="muted" id="settingsProfile">Sample data</p>
-      <button class="btn primary" id="onboardBtn" type="button">Setup</button>
+      <button class="btn primary" id="onboardBtn" type="button">Setup</button> <button class="btn" id="demoTourBtn" type="button">Demo tour</button>
     </div>
 
     <div class="card">
@@ -395,7 +396,8 @@
       <p><strong>Every day:</strong> add events, tasks, posts and notices. All members see them. Works offline; edits upload when you are back online.</p>
       <p><strong>Roles:</strong> President / Lead runs the club. Secretary keeps notes and the member list. Treasurer handles money. Team Lead runs one team. Member joins and does tasks.</p>
       <p><strong>Privacy:</strong> female members' phone numbers stay hidden and never leave their device.</p>
-      <p><strong>Attendance:</strong> open an event, tap Attendance, tick who came. Share check-in text with your team.</p>
+      <p><strong>Attendance:</strong> open an event, tap Attendance, tick who came. Or tap QR check-in and let members scan the code at the door.</p>
+      <p><strong>Demo tour:</strong> Settings → Demo tour walks through every tool in one minute.</p>
       <p><strong>Budget:</strong> Club page → Budget. Add income and expenses; balance updates alone.</p>
       <p><strong>Sample data:</strong> only for exploring. Clear it below before starting your real club, or Reset to start over.</p>
     </div>
@@ -419,6 +421,9 @@
 
 <nav class="bottom-nav" id="bottomNav" aria-label="Main"></nav>
 
+<div class="overlay" id="tourOverlay" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+<p class="eyebrow" id="tourStep"></p><h2 id="tourTitle"></h2><p id="tourBody"></p>
+<div class="sheet-actions"><button class="btn ghost" id="tourSkip" type="button">Skip</button><button class="btn" id="tourBack" type="button">Back</button><button class="btn primary" id="tourNext" type="button">Next</button></div></div></div>
 <!-- ONBOARDING -->
 <div class="overlay" id="onboardOverlay" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">

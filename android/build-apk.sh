@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build campus-klub-v2.2.0.apk without Gradle: aapt2 + javac + d8 + apksigner.
+# Build campus-klub-v2.3.0.apk without Gradle: aapt2 + javac + d8 + apksigner.
 # Requires Android SDK build-tools 36 and platform android-35, JDK 17+.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
