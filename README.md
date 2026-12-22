@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.8.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.9.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -199,3 +199,25 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   adaptive icon with safe-zone foreground), favicon,
   `icon.svg` / `icon-192.png` / `icon-512.png`, and the
   in-app logo in the header and onboarding.
+
+## v1.9.0 — frosted glass
+
+- Frosted glass all over the UI: translucent surfaces with
+  backdrop blur and saturation, subtle white borders and top
+  highlights, soft shadows, over a layered aurora gradient
+  backdrop with slowly drifting colour orbs.
+- Glass on cards, tool cards, top bar, bottom nav, sheets,
+  search, chips, buttons, fields, badges, calendar, FAB,
+  toast and the hero stat panels. Light and dark, all seed
+  colours; text contrast kept strong (dark text on light
+  glass, light text on dark glass).
+- Fallback: browsers/WebViews without backdrop-filter get
+  near-opaque surfaces with the same layout, and reduced-
+  transparency preference is respected.
+- Fonts: Audiowide for headers, Google Sans for body text,
+  bundled as local TTF files in `fonts/` (offline, no webfont
+  loading). Audiowide is under the SIL Open Font License.
+  Google Sans files carry "Copyright 2025 The Google Sans
+  Project Authors (github.com/googlefonts/googlesans)" —
+  verify the current Google Sans licence before any
+  commercial distribution.

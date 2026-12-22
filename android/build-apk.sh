@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# Build campus-klub-v1.8.0.apk without Gradle: aapt2 + javac + d8 + apksigner.
+# Build campus-klub-v1.9.0.apk without Gradle: aapt2 + javac + d8 + apksigner.
 # Requires Android SDK build-tools 36 and platform android-35, JDK 17+.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_SDK:-$HOME/workspace/tools/android-sdk}"
 BT="$SDK/build-tools/36.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-OUT="${1:-$ROOT/campus-klub-v1.8.0.apk}"
+OUT="${1:-$ROOT/campus-klub-v1.9.0.apk}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
 mkdir -p "$WORK/assets/www" "$WORK/classes" "$WORK/compiled"
-cp "$ROOT/index.html" "$ROOT/styles.css" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/config.js" "$ROOT/icon.svg" "$ROOT/icon-192.png" "$ROOT/manifest.webmanifest" "$WORK/assets/www/"
+mkdir -p "$WORK/assets/www/fonts" && cp "$ROOT"/fonts/*.ttf "$WORK/assets/www/fonts/" && cp "$ROOT/index.html" "$ROOT/styles.css" "$ROOT/app.js" "$ROOT/data.js" "$ROOT/config.js" "$ROOT/icon.svg" "$ROOT/icon-192.png" "$ROOT/manifest.webmanifest" "$WORK/assets/www/"
 
 "$BT/aapt2" compile --dir "$ROOT/android/app/src/main/res" -o "$WORK/compiled/res.zip"
 "$BT/aapt2" link -o "$WORK/app-unsigned.apk" -I "$JAR" \
