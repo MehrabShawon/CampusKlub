@@ -373,3 +373,14 @@ ever asked for.
   play.google.com/store/apps/details?id=ai.x.grok) and Website
   (grok.com). AI Tools header is compact (no duplicate page title),
   so the Grok card is visible without scrolling.
+
+## v2.6.0 — dark theme revamp
+
+- Dark theme rebuilt on Material 3 dark principles: deep neutral
+  blue-black base, tonal elevation (higher surfaces are lighter),
+  near-opaque glass, hairline borders, desaturated accents.
+- The saturated teal/orange aurora that made dark cards look muddy is
+  reduced to a faint indigo/violet wash; the bottom nav and FAB are
+  solid tonal surfaces with no colour bleed.
+- Light theme unchanged. Text contrast on dark cards: primary ~14:1,
+  secondary ~8:1.

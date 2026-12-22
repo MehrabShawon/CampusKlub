@@ -855,3 +855,139 @@ html[data-theme="dark"] .item.ai-featured,html[data-theme="light"] .item.ai-feat
 .summary-compact .summary-stats span{font-size:.72rem}
 #view-ai .search{margin:0 0 8px}
 #view-ai .chip-row{padding-bottom:8px}
+
+/* ---------- v2.6.0 dark theme revamp (Material 3 dark principles) ----------
+   Problem: dark glass was ~38% opaque over a saturated teal/orange aurora,
+   so every card turned muddy and the nav picked up colour blobs.
+   Fix: deep neutral blue-black base, tonal elevation (higher = lighter),
+   near-opaque glass, hairline borders, desaturated accents, aurora reduced
+   to a faint indigo/violet wash at the top only. Light theme untouched. */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --md-surface:#0b0f16; --md-on-surface:#eef3f9; --md-on-surface-variant:#a9b8c9;
+  --md-surface-container-lowest:#070b11; --md-surface-container-low:#121925;
+  --md-surface-container:#182130; --md-surface-container-high:#1f2a3d;
+  --md-surface-container-highest:#28364c;
+  --md-outline:#5b6d84; --md-outline-variant:#2a3648;
+  --md-primary:#9cc8ff; --md-on-primary:#0a2c57;
+  --md-primary-container:#24497c; --md-on-primary-container:#dceaff;
+  --md-secondary-container:#2c3d55; --md-on-secondary-container:#dce8f5;
+  --md-tertiary-container:#3d2f57; --md-on-tertiary-container:#ecdefc;
+  --bg:#0b0f16; --surface:#121925; --surface2:#1f2a3d;
+  --text:#eef3f9; --muted:#a9b8c9; --border:#2a3648;
+  --accent:#9cc8ff; --accent-text:#0a2c57;
+  --good:#7ce2ae; --warn:#ffcf87;
+  --glass:rgba(22,30,43,.82); --glass-strong:rgba(28,38,53,.92);
+  --glass-soft:rgba(18,25,37,.78);
+  --glass-border:rgba(255,255,255,.09); --glass-edge:transparent;
+  --glass-sheen:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,0) 46%);
+  --glass-shadow:0 10px 30px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06);
+  --glass-blur:blur(20px) saturate(125%);
+}
+html[data-theme="dark"] body{background:
+  radial-gradient(760px 420px at 85% -140px,rgba(76,96,196,.20),transparent 62%),
+  radial-gradient(680px 420px at -180px 6%,rgba(96,72,170,.14),transparent 62%),
+  linear-gradient(180deg,#0d1320 0%,#0b0f16 34%,#0a0e15 100%);
+  background-attachment:fixed}
+html[data-theme="dark"] body::before{opacity:.32;
+  background:radial-gradient(circle,rgba(84,104,205,.55),transparent 68%)}
+html[data-theme="dark"] body::after{opacity:.20;
+  background:radial-gradient(circle,rgba(112,84,190,.5),transparent 68%)}
+html[data-theme="dark"] ::selection{background:#2c4f86;color:#fff}
+
+/* cards: clean tonal glass, no colour bleed, hairline edge */
+html[data-theme="dark"] .card,html[data-theme="dark"] .item,html[data-theme="dark"] .pulse-card,
+html[data-theme="dark"] .tool-card,html[data-theme="dark"] .quick-action,
+html[data-theme="dark"] .mini-stat,html[data-theme="dark"] .empty,html[data-theme="dark"] .club-entry,
+html[data-theme="dark"] .search-result,html[data-theme="dark"] .choice,
+html[data-theme="dark"] .poll-option,html[data-theme="dark"] .check-grid label,
+html[data-theme="dark"] .announcement,html[data-theme="dark"] .output,
+html[data-theme="dark"] .alert-card{
+  background:var(--glass-sheen),var(--glass);
+  border:1px solid var(--glass-border);box-shadow:var(--glass-shadow)}
+html[data-theme="dark"] .tool-card:hover,html[data-theme="dark"] .quick-action:hover,
+html[data-theme="dark"] .item:hover{border-color:rgba(255,255,255,.16);
+  box-shadow:0 14px 36px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+/* tool cards: kill the muddy tint wash, soften tile saturation */
+html[data-theme="dark"] .tool-card::after{background:rgba(255,255,255,.035)}
+html[data-theme="dark"] .tool-card .tile,html[data-theme="dark"] .quick-action .tile,
+html[data-theme="dark"] .page-head .tile,html[data-theme="dark"] .club-entry .tile,
+html[data-theme="dark"] .timeline-icon,html[data-theme="dark"] .card-icon{
+  filter:saturate(.8) brightness(1.06);
+  box-shadow:0 8px 20px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.28)}
+html[data-theme="dark"] .tool-count{background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.08);color:var(--muted);backdrop-filter:none}
+html[data-theme="dark"] .tool-card .go{color:var(--accent)}
+
+/* chrome: solid tonal, no aurora blobs through the nav */
+html[data-theme="dark"] .topbar{background:rgba(13,19,29,.88);
+  border-bottom:1px solid rgba(255,255,255,.07);box-shadow:none}
+html[data-theme="dark"] .bottom-nav{background:rgba(24,33,48,.94);
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 18px 44px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.07)}
+html[data-theme="dark"] .bottom-nav button{color:#93a5bb}
+html[data-theme="dark"] .bottom-nav button.active{color:#fff}
+html[data-theme="dark"] .bottom-nav button.active svg{background:#2c4f86;color:#dceaff;box-shadow:none}
+html[data-theme="dark"] .fab{background:#2c4f86;color:#eaf2ff;
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 16px 40px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18)}
+html[data-theme="dark"] .sheet{background:linear-gradient(160deg,rgba(255,255,255,.05),transparent 46%),#161f2e;
+  border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px rgba(0,0,0,.65)}
+html[data-theme="dark"] .overlay{background:rgba(4,7,12,.62)}
+html[data-theme="dark"] .toast{background:#e8eef6;color:#14202f;border:0}
+
+/* controls: neutral elevated fills, accent only where it means something */
+html[data-theme="dark"] .btn,html[data-theme="dark"] .icon-btn,
+html[data-theme="dark"] .chip,html[data-theme="dark"] .rsvp{
+  background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.11);
+  color:var(--text);box-shadow:none;backdrop-filter:none}
+html[data-theme="dark"] .btn:hover,html[data-theme="dark"] .icon-btn:hover{background:rgba(255,255,255,.1)}
+html[data-theme="dark"] .btn.primary{background:#9cc8ff;border-color:transparent;color:#0a2c57}
+html[data-theme="dark"] .btn.primary:hover{background:#b3d4ff}
+html[data-theme="dark"] .chip.active,html[data-theme="dark"] .rsvp.selected{
+  background:#2c4f86;border-color:transparent;color:#eaf2ff}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.13);
+  color:var(--text);box-shadow:none;backdrop-filter:none}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#7e90a8}
+html[data-theme="dark"] input:focus,html[data-theme="dark"] select:focus,
+html[data-theme="dark"] textarea:focus{background:rgba(255,255,255,.07);border:2px solid var(--accent)}
+html[data-theme="dark"] .badge{background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.08);color:#c3d2e4;backdrop-filter:none}
+html[data-theme="dark"] .badge.solid{background:var(--yellow);color:var(--yellow-text);border-color:transparent}
+html[data-theme="dark"] .day-cell,html[data-theme="dark"] .month-day{
+  background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);backdrop-filter:none}
+html[data-theme="dark"] .day-cell.today,html[data-theme="dark"] .month-day.today{
+  background:#2c4f86;color:#eaf2ff;border-color:transparent}
+html[data-theme="dark"] .command-bar{background:rgba(28,38,53,.92);
+  border:1px solid rgba(255,255,255,.1);box-shadow:var(--glass-shadow)}
+html[data-theme="dark"] .bar-track,html[data-theme="dark"] .progress-line,
+html[data-theme="dark"] .progress i{background:rgba(255,255,255,.09);box-shadow:none}
+html[data-theme="dark"] .progress i.on{background:var(--accent)}
+html[data-theme="dark"] .notice{background:rgba(61,47,87,.55);
+  border:1px solid rgba(255,255,255,.1);color:var(--md-on-tertiary-container)}
+html[data-theme="dark"] .choice.selected{background:rgba(44,79,134,.5);
+  border-color:var(--accent);color:#fff}
+html[data-theme="dark"] .poll-option::before{background:rgba(156,200,255,.16)}
+html[data-theme="dark"] .seed-btn{background:rgba(255,255,255,.045);
+  border:1px solid rgba(255,255,255,.1);backdrop-filter:none}
+html[data-theme="dark"] .seed-btn.active{background:rgba(44,79,134,.4)}
+html[data-theme="dark"] .focus-check{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16)}
+html[data-theme="dark"] .perm-table th,html[data-theme="dark"] .perm-table td{border-bottom:1px solid rgba(255,255,255,.08)}
+html[data-theme="dark"] .perm-you{background:rgba(44,79,134,.45)}
+html[data-theme="dark"] .alert-card.warn{border-color:rgba(255,207,135,.55)}
+
+/* gradient heroes/banners: deepen + desaturate so they sit in the theme */
+html[data-theme="dark"] .hero,html[data-theme="dark"] .summary-banner,
+html[data-theme="dark"] .metric-card,html[data-theme="dark"] .template-card{
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 0 0 999px rgba(6,11,20,.22),0 16px 40px rgba(0,0,0,.45),
+    inset 0 1px 0 rgba(255,255,255,.22)}
+html[data-theme="dark"] .hero-stats div,html[data-theme="dark"] .summary-stats div,
+html[data-theme="dark"] .next-pill{background:rgba(10,16,26,.34);
+  border:1px solid rgba(255,255,255,.2)}
+html[data-theme="dark"] .pulse-main{background:var(--glass-sheen),var(--glass)}
+/* seed variants keep their identity on the new neutral base */
+html[data-theme="dark"][data-seed="violet"]{--md-primary:#cdbdff;--accent:#cdbdff;--md-primary-container:#3d2a75}
+html[data-theme="dark"][data-seed="teal"]{--md-primary:#7fd8d9;--accent:#7fd8d9;--md-primary-container:#0d4445}
+html[data-theme="dark"][data-seed="rose"]{--md-primary:#ffb2bd;--accent:#ffb2bd;--md-primary-container:#6d2436}
