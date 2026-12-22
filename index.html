@@ -7,6 +7,7 @@
 <meta name="description" content="Captions, PR, events, members, meetings, documents, opportunities and AI tools for Bangladeshi campus clubs.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0a2c4f">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -65,6 +66,9 @@
       </article>
     </div>
 
+    <div class="section-head"><h2>Focus today</h2><span id="healthScore">Club health</span></div>
+    <article class="card focus-card"><div id="focusList" class="focus-list"></div></article>
+
     <div class="section-head"><h2>Coming up</h2><span>Next 7 days</span></div>
     <article class="card calendar-card">
       <div class="week-strip" id="weekStrip" aria-label="Next seven days"></div>
@@ -109,13 +113,19 @@
     <div class="card">
       <h2>Demo mode</h2>
       <p class="muted">This v1 works offline with demo data saved in your browser. Connect Supabase for live club data — see <code>supabase/README.md</code>. Config goes in <code>config.js</code>.</p>
-      <button class="btn" id="resetBtn" type="button">Reset demo data</button>
+      <div class="button-row">
+        <button class="btn" id="exportBtn" type="button">Export workspace</button>
+        <label class="btn file-btn">Import workspace<input id="importFile" type="file" accept="application/json" hidden></label>
+        <button class="btn" id="resetBtn" type="button">Reset demo data</button>
+      </div>
+      <p class="muted small">Export is privacy-safe: female members' phone numbers are redacted.</p>
     </div>
   </section>
 
   <!-- CAPTION STUDIO -->
   <section class="view" id="view-caption">
     <div class="page-head" data-head="caption"><div><h1>Caption Studio</h1><p>Pick an event, tone and language. Get three ready captions.</p></div></div>
+    <div class="template-strip" id="captionTemplates" aria-label="Caption templates"></div>
     <form class="card form" id="captionForm">
       <label>Club name <input name="club" value="CU Entrepreneur Society" required></label>
       <label>Event name <input name="event" value="Startup Unscripted" required></label>
@@ -154,6 +164,7 @@
   <section class="view" id="view-pr">
     <div class="page-head" data-head="pr"><div><h1>PR Dashboard</h1><p>Press releases, media coverage and your post calendar.</p></div></div>
 
+    <div class="chip-row subnav"><button class="chip" data-scroll-to="prForm">Press release</button><button class="chip" data-scroll-to="coverageForm">Coverage</button><button class="chip" data-scroll-to="postForm">Post calendar</button></div>
     <form class="card form" id="prForm">
       <h2>Press release builder</h2>
       <label>Headline <input name="headline" required placeholder="Club hosts national workshop"></label>
@@ -195,6 +206,7 @@
   <!-- EVENT PLANNER -->
   <section class="view" id="view-events">
     <div class="page-head" data-head="events"><div><h1>Event Planner</h1><p>Generate a checklist, then assign tasks to wings.</p></div></div>
+    <article class="card month-card"><div class="row"><div><p class="eyebrow">Club calendar</p><h2 id="monthTitle">This month</h2></div><span class="badge">Tap a date</span></div><div class="month-grid" id="monthGrid"></div></article>
     <form class="card form" id="eventForm">
       <label>Event name <input name="name" required placeholder="Orientation Programme"></label>
       <label>Event type
@@ -333,7 +345,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer>
-  <p>Campus Klub v1.2 · Built by Mehrab Hossan Shawon · Demo data is fictional.</p>
+  <p>Campus Klub v1.3 · Built by Mehrab Hossan Shawon · Demo data is fictional.</p>
 </footer>
 
 <script src="config.js"></script>

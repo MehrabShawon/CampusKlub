@@ -68,7 +68,7 @@ function renderNav() {
   $("#bottomNav").innerHTML = navTabs.map((id) => {
     const t = TOOLS.find((x) => x.id === id);
     if (!t) return "";
-    return `<button type="button" data-go="${t.id}" class="${currentView === t.id ? "active" : ""}" aria-label="${esc(t.name)}">
+    return `<button type="button" data-go="${t.id}" class="${currentView === t.id ? "active" : ""}" aria-label="${esc(t.name)}" ${currentView === t.id ? 'aria-current="page"' : ""}>
       ${svgIcon(t.icon)}<span>${esc(t.short)}</span></button>`;
   }).join("");
 }
@@ -111,7 +111,7 @@ document.addEventListener("click", (e) => {
   const doneBtn = e.target.closest("[data-done]");
   if (doneBtn) {
     const task = store.tasks.find((x) => x.id === doneBtn.dataset.done);
-    if (task) { task.done = !task.done; save("tasks", store.tasks); logActivity(task.done ? `Completed task: ${task.title}` : `Reopened task: ${task.title}`, "events", false); renderAll(); showToast(task.done ? "Task completed" : "Task reopened"); }
+    if (task) { task.done = !task.done; save("tasks", store.tasks); logActivity(task.done ? `Completed task: ${task.title}` : `Reopened task: ${task.title}`, "events", false); renderAll(); showToast(task.done ? "Task completed" : "Task reopened"); if (task.done) celebrate(); }
   }
 });
 async function copyText(text, btn) {
@@ -303,7 +303,7 @@ function renderEvents() {
     const rsvp = x.rsvp || { going: 0, maybe: 0 };
     return `<article class="item"><div class="row"><h3>${esc(x.name)}</h3>
      <button class="delete" type="button" data-del="events:${x.id}">Delete</button></div>
-     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span></p>
+     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span>${x.date ? `<span class="badge countdown-badge">${Math.max(0, Math.ceil((new Date(x.date + "T00:00:00") - new Date()) / 86400000))} days to go</span>` : ""}</p>
      <div class="progress-line" aria-label="${pct}% checklist complete"><i style="width:${pct}%"></i></div>
      <div>${(x.checklist || []).map((c, i) => `<button type="button" class="check-task ${done.has(i) ? "done" : ""}" data-check-event="${x.id}:${i}" aria-pressed="${done.has(i)}"><span class="box">${done.has(i) ? svgIcon("check") : ""}</span><span>${esc(c)}</span></button>`).join("")}</div>
      <div class="rsvp-row"><button class="rsvp ${x.rsvpChoice === "going" ? "selected" : ""}" data-rsvp="${x.id}:going">Going · ${rsvp.going}</button>
@@ -404,7 +404,7 @@ function renderAI() {
     ({Design:"poster design social",Research:"research sources document study",Video:"video reels",Slides:"slides presentations deck",Writing:"captions ideas writing"}[aiFilter] || "").split(" ").some((w) => (t.task + " " + t.why).toLowerCase().includes(w)));
   const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q));
   $("#aiList").innerHTML = tools.length ? tools.map((t) => { const i = window.CAMPUSKIT_AI_TOOLS.indexOf(t); return
-    `<article class="item"><div class="ai-row">
+    `<article class="item ${i === 0 ? "ai-featured" : ""}"><div class="ai-row">
        <span class="avatar" style="background:${i === 0 ? "#12365e" : "#3c5875"};border-radius:15px" aria-hidden="true">${esc(t.name[0])}</span>
        <div class="grow" style="flex:1;min-width:0">
        <div class="row"><h3>${esc(t.name)}</h3>${i === 0 ? `<span class="badge solid">Start here</span>` : ""}</div>
@@ -424,7 +424,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderSavedCaptions();
+  renderDocs(); renderOpps(); renderAI(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
 }
 
 /* ---------- onboarding ---------- */
@@ -720,7 +720,7 @@ document.addEventListener("click", (e) => {
     const i = Number(index);
     event.doneItems = event.doneItems.includes(i) ? event.doneItems.filter((x) => x !== i) : [...event.doneItems, i];
     save("events", store.events); renderEvents();
-    if (event.doneItems.length === event.checklist.length) { logActivity(`Event fully ready: ${event.name}`, "events"); showToast("Event checklist complete"); }
+    if (event.doneItems.length === event.checklist.length) { logActivity(`Event fully ready: ${event.name}`, "events"); showToast("Event checklist complete"); celebrate(); }
   }
   const rsvpBtn = e.target.closest("[data-rsvp]");
   if (rsvpBtn) {
@@ -772,3 +772,131 @@ renderPulse();
 
 renderAll();
 if (!profile) openOnboard();
+
+/* ---------- v1.3 summaries, focus, calendar, backup ---------- */
+function celebrate() {
+  try { navigator.vibrate?.(35); } catch {}
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const layer = document.createElement("div"); layer.className = "confetti"; layer.setAttribute("aria-hidden", "true");
+  const colors = ["#ffd166", "#0b4f8a", "#6d28d9", "#be185d", "#0a6b3a", "#0e7490"];
+  layer.innerHTML = Array.from({ length: 42 }, (_, i) =>
+    `<i style="left:${Math.random() * 100}%;background:${colors[i % colors.length]};--drift:${Math.round(Math.random() * 180 - 90)}px;animation-delay:${Math.random() * .18}s"></i>`).join("");
+  document.body.append(layer); setTimeout(() => layer.remove(), 1700);
+}
+function summaryData(id) {
+  const openTasks = store.tasks.filter((x) => !x.done).length;
+  const data = {
+    caption: ["Content engine", "Turn every programme into a post members actually read.", [[savedCaptions.length, "saved captions"], [3, "languages"], [3, "options each time"]], []],
+    pr: ["Media pipeline", "Releases, coverage and posts moving in one visible pipeline.", [[store.coverage.length, "coverage stories"], [store.posts.filter((x) => x.status === "Ready").length, "ready posts"], [store.posts.filter((x) => x.status === "Posted").length, "posted"]],
+      ["Draft", "Ready", "Posted"].map((x) => [x, store.posts.filter((p) => p.status === x).length])],
+    events: ["Programme control room", "Checklists, owners and RSVP readiness before event day.", [[store.events.length, "events"], [openTasks, "open tasks"], [store.events.reduce((n, x) => n + (x.rsvp?.going || 0), 0), "going"]], []],
+    members: ["People, safely organised", "Wings and roles at a glance, with privacy built in.", [[store.members.length, "members"], [new Set(store.members.map((m) => m.wing)).size, "wings"], [store.members.filter((m) => m.gender === "female").length, "phones protected"]],
+      [...new Set(store.members.map((m) => m.role))].map((r) => [r, store.members.filter((m) => m.role === r).length])],
+    meetings: ["Decisions that survive", "Agenda to action items, without losing the thread.", [[store.meetings.length, "meetings"], [store.meetings.filter((x) => x.actions).length, "with actions"], [openTasks, "open tasks"]], []],
+    docs: ["Tenure memory", "The next committee starts with your templates, not from zero.", [[store.docs.length, "documents"], [new Set(store.docs.map((x) => x.category)).size, "categories"], [store.docs.filter((x) => x.link).length, "linked files"]],
+      [...new Set(store.docs.map((x) => x.category))].map((c) => [c, store.docs.filter((x) => x.category === c).length])],
+    opportunities: ["Deadline radar", "Saved chances and closing dates members should not miss.", [[store.opportunities.length, "opportunities"], [savedOpps.length, "saved"], [store.opportunities.filter((x) => (new Date(x.deadline + "T00:00:00") - new Date()) / 86400000 <= 14 && new Date(x.deadline + "T00:00:00") >= new Date()).length, "closing soon"]], []],
+    ai: ["AI, taught by task", "Grok first for captions and ideas, then specialist tools.", [[window.CAMPUSKIT_AI_TOOLS.length, "tools"], [favouriteAI.length, "favourites"], [6, "free tiers"]], []]
+  };
+  return data[id];
+}
+function renderSummaries() {
+  TOOLS.filter((t) => t.id !== "dashboard").forEach((t) => {
+    const view = document.getElementById("view-" + t.id); if (!view) return;
+    let banner = view.querySelector(".summary-banner");
+    if (!banner) {
+      banner = document.createElement("article"); banner.className = "summary-banner";
+      view.querySelector(".page-head")?.after(banner);
+    }
+    const [title, text, stats, bars] = summaryData(t.id);
+    const max = Math.max(1, ...bars.map((x) => x[1]));
+    banner.style.setProperty("--tool", t.color); banner.style.setProperty("--tool2", t.color2);
+    banner.innerHTML = `<p class="eyebrow">${esc(t.name)}</p><h2>${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="summary-stats">${stats.map(([v, l]) => `<div><strong>${v}</strong><span>${esc(l)}</span></div>`).join("")}</div>
+      ${bars.length ? `<div class="mini-bars">${bars.slice(0, 4).map(([label, value]) =>
+        `<div class="mini-bar"><span>${esc(label)}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${value / max * 100}%"></span></span><strong>${value}</strong></div>`).join("")}</div>` : ""}`;
+  });
+}
+function renderFocus() {
+  const box = $("#focusList"); if (!box) return;
+  const tasks = [...store.tasks].sort((a, b) => Number(a.done) - Number(b.done) || String(a.due).localeCompare(String(b.due))).slice(0, 3);
+  const nearest = upcomingItems()[0];
+  box.innerHTML = tasks.map((x) =>
+    `<div class="focus-item"><button class="focus-check ${x.done ? "done" : ""}" type="button" data-done="${x.id}" aria-label="${x.done ? "Reopen" : "Complete"} ${esc(x.title)}">${x.done ? svgIcon("check") : ""}</button>
+     <span><strong>${esc(x.title)}</strong><small>${esc(x.owner || "Unassigned")}${x.due ? " · due " + fmtDate(x.due) : ""}</small></span>
+     <span class="badge ${x.done ? "good" : "warn"}">${x.done ? "Done" : "Focus"}</span></div>`).join("")
+    + (nearest ? `<div class="focus-item"><span class="timeline-icon" style="--tool:${toolById(nearest.kind).color};--tool2:${toolById(nearest.kind).color2}">${svgIcon(toolById(nearest.kind).icon)}</span>
+       <span><strong>${esc(nearest.title)}</strong><small>${esc(nearest.label)} · ${fmtDate(nearest.date)}</small></span><span class="badge solid">Next</span></div>` : "");
+  const taskScore = store.tasks.length ? store.tasks.filter((x) => x.done).length / store.tasks.length : 0;
+  const health = Math.round((taskScore * .4 + Math.min(store.members.length / 20, 1) * .2 +
+    Math.min(store.events.length / 3, 1) * .2 + Math.min(store.docs.length / 5, 1) * .2) * 100);
+  $("#healthScore").textContent = `Club health ${health}%`;
+}
+function renderTemplates() {
+  const box = $("#captionTemplates"); if (!box || box.children.length) return;
+  const templates = [
+    ["Workshop recap", "Energetic · English", "workshop", "energetic", "english", "linear-gradient(135deg,#b45309,#be185d)"],
+    ["Orientation welcome", "Warm · Bangla", "orientation", "warm", "bangla", "linear-gradient(135deg,#047857,#0e7490)"],
+    ["Recruitment call", "Energetic · Banglish", "recruitment", "energetic", "banglish", "linear-gradient(135deg,#6d28d9,#2563eb)"],
+    ["Achievement post", "Formal · English", "achievement", "formal", "english", "linear-gradient(135deg,#12365e,#be185d)"]
+  ];
+  box.innerHTML = templates.map(([title, sub, type, tone, lang, bg]) =>
+    `<button class="template-card" type="button" data-template="${type}:${tone}:${lang}" style="background:${bg}"><strong>${title}</strong><span>${sub}</span></button>`).join("");
+}
+function renderMonth() {
+  const grid = $("#monthGrid"); if (!grid) return;
+  const now = new Date(), year = now.getFullYear(), month = now.getMonth();
+  $("#monthTitle").textContent = now.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const first = new Date(year, month, 1), start = (first.getDay() + 6) % 7;
+  const count = new Date(year, month + 1, 0).getDate();
+  const dated = new Set(upcomingItems().map((x) => x.date));
+  let html = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map((d) => `<span class="month-dow">${d}</span>`).join("");
+  html += Array.from({ length: start }, () => `<span class="month-day blank"></span>`).join("");
+  html += Array.from({ length: count }, (_, i) => {
+    const day = i + 1, iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return `<button class="month-day ${day === now.getDate() ? "today" : ""} ${dated.has(iso) ? "has-item" : ""}" type="button" data-month-day="${iso}">${day}</button>`;
+  }).join("");
+  grid.innerHTML = html;
+}
+document.addEventListener("click", (e) => {
+  const scrollBtn = e.target.closest("[data-scroll-to]");
+  if (scrollBtn) document.getElementById(scrollBtn.dataset.scrollTo)?.scrollIntoView({ behavior: "smooth", block: "center" });
+  const template = e.target.closest("[data-template]");
+  if (template) {
+    const [type, tone, lang] = template.dataset.template.split(":");
+    const form = $("#captionForm");
+    form.elements.type.value = type; form.elements.tone.value = tone; form.elements.lang.value = lang;
+    form.scrollIntoView({ behavior: "smooth", block: "center" }); showToast("Template applied");
+  }
+  const monthDay = e.target.closest("[data-month-day]");
+  if (monthDay) {
+    const input = $("#eventForm").elements.date; input.value = monthDay.dataset.monthDay;
+    $("#eventForm").scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast(`Event date set to ${fmtDate(monthDay.dataset.monthDay)}`);
+  }
+});
+$("#exportBtn")?.addEventListener("click", () => {
+  const data = {};
+  Object.keys(localStorage).filter((k) => k.startsWith("ck_")).forEach((k) => {
+    try { data[k.slice(3)] = JSON.parse(localStorage.getItem(k)); } catch {}
+  });
+  if (Array.isArray(data.members)) data.members = data.members.map((m) =>
+    m.gender === "female" ? { ...m, phone: "" } : m);
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "1.3.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+  a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
+  showToast("Privacy-safe workspace exported");
+});
+$("#importFile")?.addEventListener("change", async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const parsed = JSON.parse(await file.text());
+    if (parsed.app !== "Campus Klub" || !parsed.data || typeof parsed.data !== "object") throw new Error("bad file");
+    Object.entries(parsed.data).forEach(([key, value]) => localStorage.setItem("ck_" + key, JSON.stringify(value)));
+    showToast("Workspace imported"); setTimeout(() => location.reload(), 500);
+  } catch { showToast("That is not a Campus Klub workspace file"); }
+});
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+renderSummaries(); renderFocus(); renderMonth(); renderTemplates();

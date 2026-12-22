@@ -57,6 +57,14 @@ favourite AI tools, post-status filters, and one-tap conversion of
 meeting action items into tasks. Same 8 tools, onboarding, offline
 mode and female-phone privacy rule.
 
+## v1.3 visual systems
+
+Per-tool gradient summary banners with live mini-charts, Focus Today
+checklist, club-health score, event month calendar and countdowns,
+caption template shortcuts, featured Grok card, confetti/haptic
+micro-interactions, privacy-safe workspace export/import, and PWA
+manifest/service-worker offline support for the web version.
+
 ## Live demo
 
 Open `index.html` in any browser. No build step, no server needed.
@@ -106,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.2.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.3.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
