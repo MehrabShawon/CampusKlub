@@ -92,7 +92,7 @@
       </label>
       <label>Date / venue <input name="detail" placeholder="e.g. 25 Dec, Main Hall"></label>
       <button class="btn primary" type="submit">Make captions</button>
-      <button class="btn" type="button" id="captionGrokBtn">Ask Grok</button>
+      <button class="btn" type="button" id="captionGrokBtn">Ask AI</button>
       <button class="btn" type="button" id="captionPromptBtn">Copy AI prompt</button>
       <p class="muted small">AI prompt: paste into Grok or any AI for more options.</p>
     </form>
@@ -115,7 +115,7 @@
       <label>Quote (optional) <textarea name="quote" rows="2" placeholder="Short quote"></textarea></label>
       <label>Media contact <input name="contact" placeholder="Name, role, email"></label>
       <button class="btn primary" type="submit">Make release</button>
-      <button class="btn" type="button" id="prGrokBtn">Ask Grok to polish</button>
+      <button class="btn" type="button" id="prGrokBtn">Ask AI to write</button>
     </form>
     <div id="prOut" class="stack"></div>
 
@@ -349,25 +349,30 @@
 
     <div class="card" id="aiCard">
       <h2>AI provider</h2>
-      <p class="muted" id="aiStatus">Grok is the main AI service.</p>
+      <p class="muted" id="aiStatus">Gemini Flash-Lite is the recommended free default. Grok can be your main AI.</p>
       <div class="form">
         <label>Provider
           <select id="aiProvider">
-            <option value="grok">Grok (xAI) — main</option>
+            <option value="gemini">Gemini Flash-Lite — recommended free default</option>
+            <option value="grok">Grok (xAI) — make Grok main</option>
+            <option value="openrouter">OpenRouter free models</option>
+            <option value="groq">Groq free tier</option>
             <option value="builtin">Built-in templates — free, offline</option>
           </select>
         </label>
-        <label>Grok API key <input id="grokKey" type="password" placeholder="xai-..." autocomplete="off"></label>
-        <label>Model <input id="grokModel" value="grok-4.3" autocomplete="off"></label>
+        <label>API key <input id="grokKey" type="password" placeholder="Paste your own key" autocomplete="off"></label>
+        <label>Model <input id="grokModel" value="gemini-3.5-flash-lite" autocomplete="off"></label>
+        <label>Daily AI limit on this device <input id="aiDailyLimit" type="number" min="1" max="500" value="30"></label>
       </div>
       <div class="button-row">
         <button class="btn primary" id="grokSaveBtn" type="button">Save key</button>
-        <button class="btn" id="grokTestBtn" type="button">Test Grok</button>
+        <button class="btn" id="grokTestBtn" type="button">Test AI</button>
         <button class="btn ghost" id="grokRemoveBtn" type="button">Remove key</button>
       </div>
-      <p class="muted small">Honest note: there is no free Grok API default we can bundle. A Grok/X subscription is not API credit. Get a key at console.x.ai, add API credits there, then paste the key here. Never enter your Grok password.</p>
-      <p class="muted small">Your key stays on this device only. It is never synced, exported or shared with your club. Built-in templates stay free and offline if you have no key.</p>
-      <p><a href="https://console.x.ai" target="_blank" rel="noopener">Open xAI Console</a></p>
+      <p class="muted small" id="aiHelp"></p>
+      <p class="muted small"><strong>For 50–60 members:</strong> each member should paste their own free key, so everyone has their own quota and work does not stop for the whole club. One shared club key shares one quota and can stop for everyone; never put a shared key in live sync, chat or export. Keys stay on this device only, never synced or exported. Never enter an account password.</p>
+      <p class="muted small" id="aiUsage"></p>
+      <p><a id="aiKeyLink" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Get a free key</a></p>
     </div>
 
     <div class="card" id="syncCard">

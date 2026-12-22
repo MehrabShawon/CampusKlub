@@ -339,3 +339,18 @@ subscription is not API credit, so no fake built-in key. The free
 default is the built-in offline templates. The API key is stored on
 the device only — never synced, exported or shared. No password is
 ever asked for.
+
+
+## v2.5.0 — reliable AI for captions and press releases
+
+- Providers: Gemini Flash-Lite (recommended free default, reported ~500 free
+  requests/day per project in Dec 2026; limits not guaranteed), Grok as main
+  AI option, OpenRouter free models and Groq as backups, built-in offline
+  templates as fallback.
+- For 50-60 members each member pastes their own free key, so quotas are not
+  shared and work does not stop for everyone. A shared club key shares one
+  quota; keys are device-only, never synced or exported.
+- Caption/press prompts follow a distilled campus house style (hook, short
+  lines, labelled details, CTA, hashtags; sentence-case headline, brief,
+  formal third-person body). No private corpus text is bundled.
+- Usage guard: per-device daily AI limit (default 30) and request cooldown.
