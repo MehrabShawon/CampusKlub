@@ -92,6 +92,7 @@
       </label>
       <label>Date / venue <input name="detail" placeholder="e.g. 25 Dec, Main Hall"></label>
       <button class="btn primary" type="submit">Make captions</button>
+      <button class="btn" type="button" id="captionGrokBtn">Ask Grok</button>
       <button class="btn" type="button" id="captionPromptBtn">Copy AI prompt</button>
       <p class="muted small">AI prompt: paste into Grok or any AI for more options.</p>
     </form>
@@ -114,6 +115,7 @@
       <label>Quote (optional) <textarea name="quote" rows="2" placeholder="Short quote"></textarea></label>
       <label>Media contact <input name="contact" placeholder="Name, role, email"></label>
       <button class="btn primary" type="submit">Make release</button>
+      <button class="btn" type="button" id="prGrokBtn">Ask Grok to polish</button>
     </form>
     <div id="prOut" class="stack"></div>
 
@@ -343,6 +345,29 @@
         <button class="seed-btn" type="button" data-seed="teal"><i class="seed-teal"></i>Teal</button>
         <button class="seed-btn" type="button" data-seed="rose"><i class="seed-rose"></i>Rose</button>
       </div>
+    </div>
+
+    <div class="card" id="aiCard">
+      <h2>AI provider</h2>
+      <p class="muted" id="aiStatus">Grok is the main AI service.</p>
+      <div class="form">
+        <label>Provider
+          <select id="aiProvider">
+            <option value="grok">Grok (xAI) — main</option>
+            <option value="builtin">Built-in templates — free, offline</option>
+          </select>
+        </label>
+        <label>Grok API key <input id="grokKey" type="password" placeholder="xai-..." autocomplete="off"></label>
+        <label>Model <input id="grokModel" value="grok-4.3" autocomplete="off"></label>
+      </div>
+      <div class="button-row">
+        <button class="btn primary" id="grokSaveBtn" type="button">Save key</button>
+        <button class="btn" id="grokTestBtn" type="button">Test Grok</button>
+        <button class="btn ghost" id="grokRemoveBtn" type="button">Remove key</button>
+      </div>
+      <p class="muted small">Honest note: there is no free Grok API default we can bundle. A Grok/X subscription is not API credit. Get a key at console.x.ai, add API credits there, then paste the key here. Never enter your Grok password.</p>
+      <p class="muted small">Your key stays on this device only. It is never synced, exported or shared with your club. Built-in templates stay free and offline if you have no key.</p>
+      <p><a href="https://console.x.ai" target="_blank" rel="noopener">Open xAI Console</a></p>
     </div>
 
     <div class="card" id="syncCard">

@@ -1203,7 +1203,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.3.1", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.4.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");
@@ -1318,3 +1318,94 @@ window.CampusKlubSyncBridge = {
     return true;
   }
 };
+
+/* ---------- v2.4.0 AI provider: Grok main, built-in free fallback ----------
+   No free Grok API exists to bundle, and a Grok/X subscription is not API
+   credit, so no fake default key. The user's own xAI API key (console.x.ai)
+   is stored in a device-only localStorage entry that is never part of the
+   club store, live sync or export. No password is ever asked for. */
+const GROK_KEY_LS = "ck_grok_key_local_only";
+const aiCfg = () => {
+  try { return JSON.parse(localStorage.getItem(GROK_KEY_LS) || "{}"); } catch (e) { return {}; }
+};
+const aiSaveCfg = (cfg) => localStorage.setItem(GROK_KEY_LS, JSON.stringify(cfg));
+function aiPaint() {
+  const cfg = aiCfg();
+  if ($("#aiProvider")) $("#aiProvider").value = cfg.provider || "grok";
+  if ($("#grokModel")) $("#grokModel").value = cfg.model || "grok-4.3";
+  if ($("#grokKey")) $("#grokKey").value = cfg.key ? "••••••••••••" : "";
+  if ($("#aiStatus")) $("#aiStatus").textContent = cfg.provider === "builtin"
+    ? "Built-in templates: free and offline. Grok is ready when you add a key."
+    : cfg.key ? "Grok connected on this device. Key never syncs or exports."
+    : "Grok is the main AI service. Add your xAI API key to use it in captions and press releases.";
+}
+async function askGrok(prompt) {
+  const cfg = aiCfg();
+  if (cfg.provider === "builtin") throw new Error("Built-in templates selected. Switch provider to Grok in Settings, or use Make captions / Make release.");
+  if (!cfg.key) { go("settings"); throw new Error("Add your Grok API key in Settings → AI provider first."); }
+  let res;
+  try {
+    res = await fetch("https://api.x.ai/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + cfg.key },
+      body: JSON.stringify({
+        model: cfg.model || "grok-4.3",
+        messages: [
+          { role: "system", content: "You help campus clubs write. Be accurate. Never invent names, dates, numbers or quotes. Keep output ready to use." },
+          { role: "user", content: prompt }
+        ],
+        temperature: 0.7
+      })
+    });
+  } catch (e) {
+    throw new Error("Could not reach Grok from this device/browser. Check internet, or use Copy AI prompt and paste into Grok.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && data.error && (data.error.message || data.error)) || ("Grok error " + res.status + ". Check key, model and API credits at console.x.ai."));
+  const text = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+  if (!text) throw new Error("Grok returned no text. Try again.");
+  return text.trim();
+}
+$("#grokSaveBtn")?.addEventListener("click", () => {
+  const cfg = aiCfg();
+  const typed = $("#grokKey").value.trim();
+  if (typed && !typed.startsWith("•")) cfg.key = typed;
+  cfg.provider = $("#aiProvider").value;
+  cfg.model = $("#grokModel").value.trim() || "grok-4.3";
+  aiSaveCfg(cfg); aiPaint();
+  showToast(cfg.key ? "Grok key saved on this device only" : "Provider saved. Paste a key to connect Grok.");
+});
+$("#grokRemoveBtn")?.addEventListener("click", () => {
+  const cfg = aiCfg(); delete cfg.key; aiSaveCfg(cfg); aiPaint(); showToast("Grok key removed from this device");
+});
+$("#aiProvider")?.addEventListener("change", () => {
+  const cfg = aiCfg(); cfg.provider = $("#aiProvider").value; aiSaveCfg(cfg); aiPaint();
+});
+$("#grokTestBtn")?.addEventListener("click", async (e) => {
+  const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Testing…";
+  try { const t = await askGrok("Reply with exactly: Grok connected"); showToast(t.slice(0, 80)); }
+  catch (err) { showToast(err.message); }
+  finally { btn.disabled = false; btn.textContent = "Test Grok"; }
+});
+$("#captionGrokBtn")?.addEventListener("click", async (e) => {
+  const f = new FormData($("#captionForm"));
+  const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Asking Grok…";
+  try {
+    const text = await askGrok(`Write 5 social media captions for ${f.get("club") || "our club"} about ${f.get("event") || "our event"}. Type: ${f.get("type")}. Tone: ${f.get("tone")}. Language: ${f.get("lang")}. Details: ${f.get("detail") || "none"}. Keep each short, human, ready to post. Add 3-5 hashtags. Number them 1-5.`);
+    $("#captionOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>Grok captions</h3><span class="badge">AI</span></div><div class="output">${esc(text)}</div><p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button></p></article>`;
+    logActivity("Grok captions", "caption");
+  } catch (err) { showToast(err.message); }
+  finally { btn.disabled = false; btn.textContent = "Ask Grok"; }
+});
+$("#prGrokBtn")?.addEventListener("click", async (e) => {
+  const f = new FormData($("#prForm"));
+  const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Asking Grok…";
+  try {
+    const text = await askGrok(`Polish this into a clean press release. Headline: ${f.get("headline") || ""}. Club: ${f.get("club") || ""}. Place: ${f.get("place") || ""}. Date: ${f.get("date") || ""}. Details: ${f.get("body") || ""}. Quote: ${f.get("quote") || "none"}. Media contact: ${f.get("contact") || "none"}. Use only these facts. Format: FOR IMMEDIATE RELEASE, headline, dateline paragraph, details, quote if given, about the club, media contact if given, ###.`);
+    const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+    $("#prOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>Grok press release</h3><span class="badge">AI</span></div><div class="output">${esc(text)}</div><p><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button> <a class="btn" href="${url}" download="press-release.txt">Download</a></p></article>`;
+    logActivity("Grok press release", "pr");
+  } catch (err) { showToast(err.message); }
+  finally { btn.disabled = false; btn.textContent = "Ask Grok to polish"; }
+});
+aiPaint();

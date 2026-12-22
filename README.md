@@ -328,3 +328,14 @@ QR check-in links for events, role permissions view (Who can do what), one-minut
 Selected theme colour circle fixed: perfect round swatches, one even
 selected ring with padding so it is never clipped. Extra bottom padding
 so page text can scroll clear of the floating Quick add button. Your data decluttered: Import/Export in one card, Club report/alerts/clear sample/reset in a separate More card. Duplicate Home search bar removed; only the top search icon remains. Grok card made flashy featured: gradient, glow, FEATURED ribbon, white readable text.
+
+## v2.4.0 — AI provider settings
+
+Grok (xAI) is the main AI service, used inside Captions (Ask Grok) and
+Press release (Ask Grok to polish). Settings → AI provider: paste your
+own xAI API key from console.x.ai and pick a model (default grok-4.3).
+Honest limit: there is no free Grok API default to bundle and a Grok/X
+subscription is not API credit, so no fake built-in key. The free
+default is the built-in offline templates. The API key is stored on
+the device only — never synced, exported or shared. No password is
+ever asked for.
