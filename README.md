@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.7.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.7.1.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -177,3 +177,15 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   up, Notices, Poll, Recent) moved to their own Club view,
   opened from one card under Tools on Home. About card removed;
   version line is a small footer.
+
+## v1.7.1 — actual AI icons
+
+- AI Tools now use the actual brand icons for Grok, Canva,
+  NotebookLM, CapCut, Gamma and Perplexity, embedded locally
+  as small SVGs so they work offline with no hotlinking.
+  Sources: Gamma official favicon (static.gamma.app),
+  NotebookLM and Perplexity via Simple Icons, Grok, Canva
+  and CapCut via IconPik.
+- All brand names and logos are trademarks of their owners,
+  shown for identification only (nominative use). Campus Klub
+  is not affiliated with or endorsed by them.

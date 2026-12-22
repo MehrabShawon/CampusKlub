@@ -171,7 +171,6 @@ textarea{resize:vertical}
 .choice{padding:15px 16px;border:1.5px solid var(--border);border-radius:var(--r-md);
   background:var(--surface);color:var(--text);font:inherit;font-weight:700;text-align:left;cursor:pointer}
 .choice.selected{border-color:var(--accent);background:var(--surface2)}
-footer{text-align:center;color:var(--muted);padding:26px 16px 8px;font-size:.92rem}
 
 @media(min-width:760px){
   main{padding:26px 24px 8px}
@@ -552,4 +551,12 @@ body{padding-bottom:calc(104px + var(--safe-bottom))}
 .club-entry-text strong{font-size:1.05rem}
 .club-entry-text small{color:var(--muted)}
 .club-entry-arrow{font-size:1.6rem;color:var(--muted);line-height:1}
-.settings-footer{text-align:center;margin:20px 0 4px}
+
+/* v1.7.1 actual AI brand icons */
+.ai-icon{overflow:hidden}
+.ai-icon .brand-mark{width:34px;height:34px;display:block}
+.ai-icon-full .brand-mark{width:52px;height:52px}
+
+/* v1.7.1 FAB plus icon: true square SVG, centred, no font stretch */
+.fab .fab-icon{width:24px;height:24px;flex:none;display:block}
+@media(max-width:430px){.fab{width:56px;height:56px;padding:0;display:grid;place-items:center;border-radius:18px}}
