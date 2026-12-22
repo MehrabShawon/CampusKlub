@@ -1,7 +1,7 @@
 {
   "name": "Campus Klub",
   "short_name": "Campus Klub",
-  "description": "Captions, PR, events, members, meetings, documents, opportunities and AI tools for Bangladeshi campus clubs.",
+  "description": "Run your campus club in one app.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#081423",

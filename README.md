@@ -16,20 +16,20 @@ checklists and deadline tracking.
 
 ## Features
 
-- **Caption Studio** — Bangla, English and Banglish captions by event
+- **Captions** — Bangla, English and Banglish captions by event
   type and tone. Three options, one-tap copy.
-- **PR Dashboard** — press release builder with download, media
+- **PR** — press release builder with download, media
   coverage tracker, and a post calendar.
-- **Event Planner** — instant checklists for orientation, workshops,
+- **Events** — instant checklists for orientation, workshops,
   competitions, seminars and socials, plus wing tasks.
-- **Member Manager** — wings and roles with a privacy rule:
+- **Members** — wings and roles with a privacy rule:
   female members' phone numbers are always hidden by default,
   with optional governing-body-only visibility chosen by the member.
-- **Meeting Tools** — agenda, minutes and action items in one record.
-- **Document Vault** — constitution, templates and handover notes.
-- **Opportunity Board** — campus ambassador, fellowship and
+- **Meetings** — agenda, minutes and action items in one record.
+- **Documents** — constitution, templates and handover notes.
+- **Opportunities** — campus ambassador, fellowship and
   competition deadlines with days-left badges.
-- **AI Tools for Clubs** — Grok first, then tools by task:
+- **AI Tools** — Grok first, then tools by task:
   design, research, video and slides.
 
 Personal touch: pick your 3–6 most-used tabs for the bottom
@@ -77,7 +77,7 @@ To publish free with GitHub Pages:
 3. Source: **Deploy from a branch**, branch `main`, folder `/ (root)`.
 4. Save. Your demo link appears on that page within a minute or two.
 
-<!-- Screenshots: add dashboard, Caption Studio and Member Manager
+<!-- Screenshots: add dashboard, Captions and Members
      screenshots here after first deploy. -->
 
 ## Tech
@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.3.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.5.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -134,3 +134,10 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   snackbar, ripple state layers and M3 motion easing.
 - Appearance picker: blue / violet / teal / rose seed colours recolour
   the whole app in light and dark, saved on device.
+
+## v1.5.0 — simple text
+
+- Short headers everywhere: Captions, PR, Events, Members,
+  Meetings, Documents, Opportunities, AI Tools.
+- Short labels, buttons, empty states and onboarding.
+- No filler. Same tools, same privacy rule.

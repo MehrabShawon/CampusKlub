@@ -27,22 +27,22 @@ window.CAMPUSKIT_SEED = {
       actions: "Draft caption — PR & Media — 5 Jan\nBook venue — Administration — 3 Jan" }
   ],
   docs: [
-    { id: "doc1", title: "Club constitution (demo link)", category: "Constitution", link: "", note: "Replace with your Drive link." },
-    { id: "doc2", title: "Press release template", category: "Template", link: "", note: "Use PR Dashboard builder." }
+    { id: "doc1", title: "Club constitution (demo link)", category: "Constitution", link: "", note: "Add your Drive link." },
+    { id: "doc2", title: "Press release template", category: "Template", link: "", note: "Use the PR tool." }
   ],
 
   announcements: [
-    { id: "ann1", title: "Orientation team, check your tasks", body: "PR owns the recap. Administration confirms the venue.", tag: "Important", date: "2026-12-22" },
-    { id: "ann2", title: "Recruitment post is ready", body: "Review the final visual before publishing.", tag: "PR", date: "2026-12-21" }
+    { id: "ann1", title: "Orientation team, check your tasks", body: "PR: recap. Admin: venue.", tag: "Important", date: "2026-12-22" },
+    { id: "ann2", title: "Recruitment post is ready", body: "Check the design before posting.", tag: "PR", date: "2026-12-21" }
   ],
   polls: [
-    { id: "poll1", question: "What should our next member session focus on?", voted: null,
+    { id: "poll1", question: "Next session topic?", voted: null,
       options: [ { label: "Public speaking", votes: 18 }, { label: "Content writing", votes: 24 }, { label: "Event management", votes: 11 } ] }
   ],
   activity: [
-    { id: "act1", kind: "events", text: "Orientation Programme checklist created", at: "2026-12-22" },
-    { id: "act2", kind: "pr", text: "Recruitment announcement marked ready", at: "2026-12-21" },
-    { id: "act3", kind: "members", text: "Member directory privacy rule checked", at: "2026-12-20" }
+    { id: "act1", kind: "events", text: "Orientation checklist created", at: "2026-12-22" },
+    { id: "act2", kind: "pr", text: "Recruitment post ready", at: "2026-12-21" },
+    { id: "act3", kind: "members", text: "Privacy rule checked", at: "2026-12-20" }
   ],
   opportunities: [
     { id: "opp1", title: "Channel 21 Campus Representative", org: "Channel 21", deadline: "2027-01-02", link: "" },
@@ -52,22 +52,22 @@ window.CAMPUSKIT_SEED = {
 };
 
 window.CAMPUSKIT_AI_TOOLS = [
-  { name: "Grok", tag: "Start here", task: "Captions, ideas, research, workshop teaching",
-    why: "Fast answers, strong reasoning, and image understanding. Great first tool to teach club members: draft captions, brainstorm event ideas, summarise long documents, and prepare workshop material.",
-    link: "https://grok.com/", price: "Free tier available" },
+  { name: "Grok", tag: "Start here", task: "Captions, ideas, research",
+    why: "Start here. Draft captions, plan events, summarise documents.",
+    link: "https://grok.com/", price: "Free tier" },
   { name: "Canva", task: "Posters and social design",
-    why: "Templates for event posters, carousels and certificates. Always check names, dates and numbers after export.",
-    link: "https://www.canva.com/", price: "Free tier available" },
-  { name: "NotebookLM", task: "Study and document research",
-    why: "Upload lecture PDFs or club documents and ask questions grounded in those files.",
-    link: "https://notebooklm.google.com/", price: "Free tier available" },
-  { name: "CapCut", task: "Reels and event video",
-    why: "Quick edits, captions and templates for event recap videos.",
-    link: "https://www.capcut.com/", price: "Free tier available" },
+    why: "Posters and carousels. Check names and dates after export.",
+    link: "https://www.canva.com/", price: "Free tier" },
+  { name: "NotebookLM", task: "Documents and study",
+    why: "Upload PDFs. Ask questions from the files.",
+    link: "https://notebooklm.google.com/", price: "Free tier" },
+  { name: "CapCut", task: "Reels and video",
+    why: "Fast edits for event videos.",
+    link: "https://www.capcut.com/", price: "Free tier" },
   { name: "Gamma", task: "Slides and presentations",
-    why: "Draft a deck outline fast, then fix every fact yourself before presenting.",
-    link: "https://gamma.app/", price: "Free tier available" },
+    why: "Draft slides fast. Fix facts before presenting.",
+    link: "https://gamma.app/", price: "Free tier" },
   { name: "Perplexity", task: "Research with sources",
-    why: "Useful for checking facts and finding sources for press releases and case work.",
-    link: "https://www.perplexity.ai/", price: "Free tier available" }
+    why: "Check facts. Find sources.",
+    link: "https://www.perplexity.ai/", price: "Free tier" }
 ];
