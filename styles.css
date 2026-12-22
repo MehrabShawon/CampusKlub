@@ -991,3 +991,28 @@ html[data-theme="dark"] .pulse-main{background:var(--glass-sheen),var(--glass)}
 html[data-theme="dark"][data-seed="violet"]{--md-primary:#cdbdff;--accent:#cdbdff;--md-primary-container:#3d2a75}
 html[data-theme="dark"][data-seed="teal"]{--md-primary:#7fd8d9;--accent:#7fd8d9;--md-primary-container:#0d4445}
 html[data-theme="dark"][data-seed="rose"]{--md-primary:#ffb2bd;--accent:#ffb2bd;--md-primary-container:#6d2436}
+
+/* v2.7.0 AI Tools top: useful status + quick actions, no forced promotion */
+.summary-banner.ai-top{background:var(--glass-sheen),var(--glass);color:var(--text);
+  border:1px solid var(--glass-border);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  padding:18px;margin:0 0 14px;border-radius:22px}
+.summary-banner.ai-top::before,.summary-banner.ai-top::after{display:none}
+.ai-top-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.ai-top-head h2{margin:0}
+.ai-main-line{color:var(--muted);margin:6px 0 14px}
+.ai-main-line strong{color:var(--text)}
+.ai-top-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.ai-stat{background:var(--glass-soft);border:1px solid var(--glass-border);
+  border-radius:16px;padding:11px;text-align:center;color:var(--text);font:inherit}
+button.ai-stat{cursor:pointer}
+button.ai-stat:hover{border-color:var(--accent)}
+.ai-stat strong{display:block;font-size:1.3rem;line-height:1.1;font-family:"Sora","Google Sans",sans-serif}
+.ai-stat span{font-size:.78rem;font-weight:700;color:var(--muted)}
+.ai-top-actions{display:flex;gap:9px;flex-wrap:wrap}
+.ai-top-actions .btn{flex:1 1 auto;min-height:46px}
+html[data-theme="dark"] .summary-banner.ai-top{background:linear-gradient(160deg,rgba(255,255,255,.05),transparent 46%),rgba(22,30,43,.88);
+  border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 30px rgba(0,0,0,.38)}
+html[data-theme="dark"] .ai-stat{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.09)}
+.summary-banner.ai-top p{color:var(--muted)}
+.summary-banner.ai-top .ai-main-line strong{color:var(--text)}

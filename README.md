@@ -384,3 +384,14 @@ ever asked for.
   solid tonal surfaces with no colour bleed.
 - Light theme unchanged. Text contrast on dark cards: primary ~14:1,
   secondary ~8:1.
+
+## v2.7.0 — AI Tools top, no forced promotion
+
+- Removed the forced "Grok first" promotion: every AI tool card is equal,
+  saved tools come first, Grok stays available with Play Store/Website
+  buttons like any other tool.
+- AI Tools top now shows what matters: main AI provider and whether it is
+  connected, saved-tool count (tap to open Saved), tool count, and today's
+  AI usage against the device limit.
+- Quick actions at the top: Ask AI for captions, Ask AI for a press
+  release, and provider setup.

@@ -41,7 +41,7 @@ const TOOLS = [
   { id: "meetings", icon: "chat", short: "Meetings", color: "#0e7490", color2: "#2563eb", name: "Meetings", desc: "Agenda, minutes, actions" },
   { id: "docs", icon: "folder", short: "Docs", color: "#92400e", color2: "#b45309", name: "Documents", desc: "Templates and handover" },
   { id: "opportunities", icon: "star", short: "Chances", color: "#be185d", color2: "#7c3aed", name: "Opportunities", desc: "Roles and deadlines" },
-  { id: "ai", icon: "spark", short: "AI Tools", color: "#12365e", color2: "#6d28d9", name: "AI Tools", desc: "Grok first" }
+  { id: "ai", icon: "spark", short: "AI Tools", color: "#12365e", color2: "#6d28d9", name: "AI Tools", desc: "Writing, design, video" }
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -519,12 +519,13 @@ function renderAI() {
   const q = ($("#aiSearch")?.value || "").toLowerCase();
   const match = (t) => aiFilter === "All" || (aiFilter === "Saved" ? favouriteAI.includes(t.name)
     : Array.isArray(t.cats) && t.cats.includes(aiFilter));
-  const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q));
-  $("#aiList").innerHTML = tools.length ? tools.map((t) => { const i = window.CAMPUSKIT_AI_TOOLS.indexOf(t);
-    return `<article class="item ${i === 0 ? "ai-featured" : ""}"><div class="ai-row">
+  const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q))
+    .sort((x, y) => Number(favouriteAI.includes(y.name)) - Number(favouriteAI.includes(x.name)));
+  $("#aiList").innerHTML = tools.length ? tools.map((t) => {
+    return `<article class="item"><div class="ai-row">
        <span class="ai-icon ${t.full ? "ai-icon-full" : ""}" style="background:${t.tile || "#111827"}" aria-hidden="true">${BRAND_ICONS[t.brand] || svgIcon(t.icon || "spark")}</span>
        <div class="grow" style="flex:1;min-width:0">
-       <div class="row"><h3>${esc(t.name)}</h3>${i === 0 ? `<span class="badge solid">Start here</span>` : ""}</div>
+       <div class="row"><h3>${esc(t.name)}</h3>${favouriteAI.includes(t.name) ? `<span class="badge good">Saved</span>` : ""}</div>
        <p><span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
        <p>${esc(t.why)}</p>
        ${t.play ? `<p class="ai-actions"><a class="chip" href="${esc(t.play)}" target="_blank" rel="noopener">Play Store</a><a class="chip" href="${esc(t.link)}" target="_blank" rel="noopener">Website</a></p>` : `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>`}
@@ -1117,9 +1118,48 @@ function summaryData(id) {
     docs: ["Documents", "For the next tenure.", [[store.docs.length, "files"], [new Set(store.docs.map((x) => x.category)).size, "types"], [store.docs.filter((x) => x.link).length, "linked"]],
       [...new Set(store.docs.map((x) => x.category))].map((c) => [c, store.docs.filter((x) => x.category === c).length])],
     opportunities: ["Opportunities", "Never miss a deadline.", [[store.opportunities.length, "open"], [savedOpps.length, "saved"], [store.opportunities.filter((x) => (new Date(x.deadline + "T00:00:00") - new Date()) / 86400000 <= 14 && new Date(x.deadline + "T00:00:00") >= new Date()).length, "closing soon"]], []],
-    ai: ["AI Tools", "Grok first.", [[window.CAMPUSKIT_AI_TOOLS.length, "tools"], [favouriteAI.length, "saved"], [6, "free tiers"]], []]
+    ai: ["AI Tools", "", [], []]
   };
   return data[id];
+}
+
+/* AI Tools top panel: main AI status + quick actions (reads device-only
+   provider config directly; keys never shown, synced or exported). */
+function aiTopStatus() {
+  const names = { gemini: "Gemini", grok: "Grok", openrouter: "OpenRouter", groq: "Groq", builtin: "Built-in templates" };
+  let cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem("ck_ai_key_local_only") || localStorage.getItem("ck_grok_key_local_only") || "{}"); } catch (e) {}
+  const id = names[cfg.provider] ? cfg.provider : "gemini";
+  const connected = id === "builtin" || !!(cfg.keys && cfg.keys[id]);
+  const today = new Date().toISOString().slice(0, 10);
+  const used = cfg.usage && cfg.usage.day === today ? cfg.usage.count : 0;
+  return { id, name: names[id], connected, used, limit: cfg.dailyLimit || 30 };
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ai-top]"); if (!b) return;
+  const act = b.dataset.aiTop;
+  if (act === "saved") { aiFilter = "Saved"; renderAI(); $("#aiList")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
+  else if (act === "caption") { go("caption"); setTimeout(() => $("#captionGrokBtn")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }
+  else if (act === "pr") { go("pr"); setTimeout(() => $("#prGrokBtn")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }
+  else if (act === "setup") { go("settings"); setTimeout(() => $("#aiCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }
+});
+function renderAITop(banner) {
+  const s = aiTopStatus();
+  banner.className = "summary-banner ai-top";
+  banner.innerHTML = `<div class="ai-top-head"><h2>AI Tools</h2>
+      <span class="badge ${s.connected ? "good" : "warn"}">${s.connected ? "Ready" : "Setup needed"}</span></div>
+    <p class="ai-main-line">Main AI: <strong>${esc(s.name)}</strong> · ${s.id === "builtin" ? "free, offline templates" : s.connected ? "connected on this device" : "no key yet — add your free key"}</p>
+    <div class="ai-top-stats">
+      <button type="button" class="ai-stat" data-ai-top="saved"><strong>${favouriteAI.length}</strong><span>saved tools</span></button>
+      <div class="ai-stat"><strong>${window.CAMPUSKIT_AI_TOOLS.length}</strong><span>tools</span></div>
+      <div class="ai-stat"><strong>${s.used}/${s.limit}</strong><span>AI today</span></div>
+    </div>
+    <div class="ai-top-actions">
+      <button type="button" class="btn primary" data-ai-top="caption">Ask AI: captions</button>
+      <button type="button" class="btn" data-ai-top="pr">Ask AI: press release</button>
+      <button type="button" class="btn ghost" data-ai-top="setup">${s.connected && s.id !== "builtin" ? "Provider setup" : "Set up AI"}</button>
+    </div>`;
 }
 function renderSummaries() {
   TOOLS.filter((t) => t.id !== "dashboard").forEach((t) => {
@@ -1130,9 +1170,10 @@ function renderSummaries() {
       const head = view.querySelector(".page-head");
       if (head) head.after(banner); else view.prepend(banner);
     }
+    if (t.id === "ai") { banner.style.setProperty("--tool", t.color); banner.style.setProperty("--tool2", t.color2); renderAITop(banner); return; }
+    banner.className = "summary-banner";
     const [title, text, stats, bars] = summaryData(t.id);
     const max = Math.max(1, ...bars.map((x) => x[1]));
-    banner.classList.toggle("summary-compact", t.id === "ai");
     banner.style.setProperty("--tool", t.color); banner.style.setProperty("--tool2", t.color2);
     banner.innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p>
       <div class="summary-stats">${stats.map(([v, l]) => `<div><strong>${v}</strong><span>${esc(l)}</span></div>`).join("")}</div>
@@ -1281,7 +1322,7 @@ const TOUR=[["dashboard","Home","Your club at a glance: alerts, today, tools. St
 ["meetings","Meetings","Agenda, minutes and action items that become tasks in one tap."],
 ["docs","Documents","Constitution, templates, minutes, budget and handover files, by category."],
 ["opportunities","Opportunities","Deadlines nobody should miss, with copy-ready reminders."],
-["ai","AI Tools","Grok first, plus Canva, NotebookLM, CapCut, Gamma and Perplexity."],
+["ai","AI Tools","Your main AI, quick writing actions, and tools for design, video and research."],
 ["settings","Live sync","Create an account, create your club, share the 6-letter code. Everyone sees updates in seconds."]];
 let tourStep=0;
 function renderTour(){const [view,title,body]=TOUR[tourStep];go(view);
@@ -1421,15 +1462,15 @@ $("#grokSaveBtn")?.addEventListener("click", () => {
   if (typed && !typed.startsWith("•")) cfg.keys[id] = typed;
   cfg.models[id] = $("#grokModel").value.trim() || AI_PROVIDERS[id].model;
   cfg.dailyLimit = Math.max(1, Math.min(500, parseInt($("#aiDailyLimit").value, 10) || 30));
-  aiSaveCfg(cfg); aiPaint();
+  aiSaveCfg(cfg); aiPaint(); renderSummaries();
   showToast(cfg.keys[id] ? AI_PROVIDERS[id].name + " key saved on this device only" : "Provider saved. Paste a key to connect.");
 });
 $("#grokRemoveBtn")?.addEventListener("click", () => {
   const cfg = aiCfg(), id = aiProvider(); if (cfg.keys) delete cfg.keys[id];
-  aiSaveCfg(cfg); aiPaint(); showToast(AI_PROVIDERS[id].name + " key removed from this device");
+  aiSaveCfg(cfg); aiPaint(); renderSummaries(); showToast(AI_PROVIDERS[id].name + " key removed from this device");
 });
 $("#aiProvider")?.addEventListener("change", () => {
-  const cfg = aiCfg(); cfg.provider = $("#aiProvider").value; aiSaveCfg(cfg); aiPaint();
+  const cfg = aiCfg(); cfg.provider = $("#aiProvider").value; aiSaveCfg(cfg); aiPaint(); renderSummaries();
 });
 $("#grokTestBtn")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Testing…";
