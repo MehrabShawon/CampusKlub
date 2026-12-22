@@ -1,4 +1,4 @@
-const CACHE = "campus-klub-v2.0.1";
+const CACHE = "campus-klub-v2.0.2";
 const ASSETS = ["./", "index.html", "styles.css", "app.js", "data.js", "config.js", "icon.svg", "icon-192.png", "manifest.webmanifest", "fonts/Audiowide.ttf", "fonts/GoogleSans-Regular.ttf", "fonts/GoogleSans-Medium.ttf", "fonts/GoogleSans-Bold.ttf", "sync.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));

@@ -132,7 +132,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v2.0.1.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v2.0.2.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -268,3 +268,25 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
 - v2.0.1 also makes the app global: first-run setup explains how
   it works, create/join/sample paths, plain roles, guided empty
   states, Help section, and no country-specific defaults.
+
+## v2.0.2 — readable headers, stronger glass, icon fixes
+
+- Heading font: Sora (SIL OFL, bundled TTF) replaces Audiowide —
+  cool but far more readable. Body stays Google Sans.
+- Frosted glass much more visible: more translucent surfaces,
+  stronger blur/saturation, brighter aurora backdrop, light
+  and dark. Text contrast kept strong.
+- Canva and Gamma icons redrawn full-bleed from the official
+  marks (verified against canva.com / gamma.app favicons).
+- Appearance redesigned: 4 equal glass colour tiles, full-width
+  theme button, clear selected ring.
+- Launcher icon: mark shrunk to a mask-safe size — round and
+  squircle masks no longer crop the roof/members. Adaptive icon
+  foreground padded the same way; roundIcon added.
+- Live sync: live testing on 22 Dec 2026 found the SQL actually
+  run on the server created different tables than the repo file
+  (publicly readable, owner-only update — members could not
+  push). The app now uses `ck2_members` + `ck2_workspaces`;
+  run `supabase/fix-live-sync-v2.sql` once in the Supabase SQL
+  Editor to enable it. Signup/sign-in verified live; club
+  create/join/push/pull verify after that one SQL run.
