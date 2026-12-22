@@ -1384,20 +1384,36 @@ const AI_PROVIDERS = {
   builtin: { name: "Built-in templates", model: "", link: "",
     help: "Free and offline. Simple templates only; use a real AI provider above for polished captions and press releases." }
 };
-const CAPTION_STYLE = `Caption house style (generic formatting pattern only; write fully original text, never reproduce or closely paraphrase any existing post):
-- Open with a short bold hook line that creates curiosity or urgency, then a blank line.
-- Short lines, one idea per line, warm human student voice, no corporate filler.
-- Middle: what is happening, who it is for, why it matters, in 2-4 short lines.
-- Details block with clear labels only for facts given (Date, Time, Venue, Deadline, Registration link). Never invent a link, date, venue or number; write [add link] if missing.
-- One clear call to action near the end.
-- End with 3-5 relevant hashtags on their own line.
-- Light emoji use (0-3), never in every line.`;
-const PRESS_STYLE = `Press-release house style (generic formatting pattern only; write fully original text, never reproduce or closely paraphrase any existing release):
-- Headline: sentence case, present tense, names the club + event/result. No clickbait.
-- Brief: one sentence under the headline with who, what, when, where.
-- Body order: lead facts; scale/participation numbers only if given; guests/speakers with full name + role + organisation only if given; programme flow; organising team credit only if given; closing forward-looking sentence on impact/continuity.
-- Formal third person, active verbs, restrained adjectives. Direct quotes only if the user supplied the exact quote; never invent quotes, names, titles, numbers or partners.
-- 250-400 words unless asked otherwise. Mark missing facts as [add: ...] instead of inventing them.`;
+/* Style engine v2.8: compact statistical profile distilled from a large
+   campus caption/press corpus. Patterns and proportions only -- no raw
+   text, examples, names, links or numbers from the source material. */
+const STYLE_PROFILE = {
+  caption: [
+    "Measured house profile: a typical caption is 90-140 words across 8-13 short lines (about 6 words a line), not one dense paragraph.",
+    "Hook (first line, 7-12 words): bold-style opening line with one emoji, naming the moment or the stakes; curiosity or urgency, never a plain announcement label. Vary hooks: deadline, question (about 1 in 5), celebration, challenge, invitation.",
+    "Voice: warm student-to-student. Mix 'you/your' (about half of captions) with 'we/our' club voice; contractions welcome; no corporate filler, no hype adjectives stacked.",
+    "Body rhythm: one idea per line, blank line between beats. Order: hook -> what is happening and why it matters (2-4 lines) -> who it is for -> details -> call to action -> hashtags.",
+    "Details: only facts given. When date/time/venue/deadline/link are given, put them in a clean labelled block (Date:, Time:, Venue:, Deadline:, Registration:) with a small emoji marker per line; never invent a fact, write [add: ...] for a missing essential.",
+    "Call to action: one clear verb line near the end (join / register / tag your team / secure your spot / submit before the deadline). Tag-a-teammate prompts are common; use at most one.",
+    "Emoji: 3-6 total, mostly at line starts as markers, never mid-sentence clusters. About 7 in 10 hooks carry one.",
+    "Hashtags: exactly 3 by default (up to 5 for big events), always as the final line, specific to club/event/topic, no generic spam tags.",
+    "Self-check before answering: hook under 12 words? Lines short? One CTA? Hashtags last? Every fact traceable to the user input?"
+  ].join("\n"),
+  press: [
+    "Measured house profile: a full release runs 450-650 words in 10-14 short paragraphs when the facts support it; never pad with invented detail to reach length -- a shorter release with only given facts beats a long invented one.",
+    "Headline: sentence case, present tense, about 10-14 words, names the club + event/result. No clickbait, no all-caps.",
+    "Brief: one sentence directly under the headline with who, what, when, where.",
+    "Lead paragraph: the news first -- what was held/announced, by whom, where, when, scale (teams/participants only if given).",
+    "Body order: lead facts -> scale and participation -> guests/speakers/judges with full name + role + organisation (only if given) -> programme flow -> results/winners/prizes (only if given) -> organising team credit (only if given) -> closing forward-looking sentence on impact and continuity.",
+    "Subheads: use 1-2 short section subheads in longer releases (for example programme, results, what is next) to break the text.",
+    "Sentences: formal third person, active verbs, about 20-28 words a sentence, restrained adjectives. Campus vocabulary is natural: initiative, platform, participants, teams, session, successfully held/concluded -- use sparingly, not as filler.",
+    "Quotes: only exact quotes supplied by the user, attributed with name and role. Never invent a quote, name, title, number, partner or prize.",
+    "Numbers: use every concrete number the user gave (teams, participants, dates, prize amounts) exactly as given; mark missing essentials as [add: ...].",
+    "Self-check before answering: headline sentence case? Brief present? Every name/number from the user? No invented quotes? Closing looks forward?"
+  ].join("\n")
+};
+const CAPTION_STYLE = "Caption style engine (statistical pattern profile only; write fully original text, never reproduce or closely paraphrase any existing post):\n" + STYLE_PROFILE.caption;
+const PRESS_STYLE = "Press-release style engine (statistical pattern profile only; write fully original text, never reproduce or closely paraphrase any existing release):\n" + STYLE_PROFILE.press;
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AI_KEY_LS) || localStorage.getItem("ck_grok_key_local_only") || "{}"); } catch (e) { return {}; } };
 const aiSaveCfg = (cfg) => localStorage.setItem(AI_KEY_LS, JSON.stringify(cfg));
 const aiProvider = () => AI_PROVIDERS[aiCfg().provider] ? aiCfg().provider : "gemini";

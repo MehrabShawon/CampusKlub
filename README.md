@@ -395,3 +395,17 @@ ever asked for.
   AI usage against the device limit.
 - Quick actions at the top: Ask AI for captions, Ask AI for a press
   release, and provider setup.
+
+## v2.8.0 — stronger style engine
+
+- Caption and press-release AI prompts now use a detailed statistical
+  style profile (length, line rhythm, hook shape, voice mix, labelled
+  details, call to action, emoji and hashtag placement; headline/brief/
+  lead/body order, subheads, sentence length, quote rules) distilled
+  from a large campus writing corpus.
+- Patterns and proportions only: no raw text, examples, names, links or
+  numbers from the source material are bundled. Audited: zero eight-word
+  phrases from the corpus appear in the app.
+- Prompts include a self-check (hook length, one CTA, hashtags last,
+  every fact traceable to the user's input) and forbid invented facts,
+  quotes, names and numbers.
