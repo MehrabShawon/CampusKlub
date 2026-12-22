@@ -1469,12 +1469,13 @@ function pressQuality(text) {
 async function askAIWithQuality(prompt, style, checker, btn) {
   let text = await askAI(prompt, style + "\n" + QUALITY_RUBRIC, { skipCooldown: true });
   const first = checker(text);
-  if (first.score >= 8) return text;
+  if (first.score >= 8) return { text, score: first.score };
   if (btn) btn.textContent = "Polishing draft…";
   try {
     const retry = await askAI(prompt + "\n\nYour previous draft was weak. Fix exactly these points and rewrite fully:\n- " + first.issues.join("\n- ") + "\nPrevious draft:\n" + text, style + "\n" + QUALITY_RUBRIC, { skipCooldown: true });
-    return checker(retry).score >= first.score ? retry : text;
-  } catch (e) { return text; }
+    const second = checker(retry);
+    return second.score >= first.score ? { text: retry, score: second.score } : { text, score: first.score };
+  } catch (e) { return { text, score: first.score }; }
 }
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AI_KEY_LS) || localStorage.getItem("ck_grok_key_local_only") || "{}"); } catch (e) { return {}; } };
 const aiSaveCfg = (cfg) => localStorage.setItem(AI_KEY_LS, JSON.stringify(cfg));
@@ -1561,8 +1562,11 @@ $("#captionGrokBtn")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Asking AI…";
   try {
     const type = f.get("type") || "announcement";
-    const text = await askAIWithQuality(`Write 5 ready-to-post social media captions, each a full caption. Club: ${f.get("club") || "our club"}. Event/topic: ${f.get("event") || "our event"}. Type: ${type}. Tone: ${f.get("tone")}. Language: ${f.get("lang")}. Details given by user: ${f.get("detail") || "none"}. Number them 1-5. Vary the hook angle each time: deadline, question, celebration, challenge, invitation.`, CAPTION_STYLE + "\nType overlay: " + (CAPTION_TYPES[type] || CAPTION_TYPES.announcement), captionQuality, btn);
-    $("#captionOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>AI captions</h3><span class="badge">${esc(AI_PROVIDERS[aiProvider()].name)}</span></div><div class="output">${esc(text)}</div><p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button></p></article>`;
+    const { text, score } = await askAIWithQuality(`Write 5 ready-to-post social media captions, each a full caption. Club: ${f.get("club") || "our club"}. Event/topic: ${f.get("event") || "our event"}. Type: ${type}. Tone: ${f.get("tone")}. Language: ${f.get("lang")}. Details given by user: ${f.get("detail") || "none"}. Number them 1-5. Vary the hook angle each time: deadline, question, celebration, challenge, invitation.`, CAPTION_STYLE + "\nType overlay: " + (CAPTION_TYPES[type] || CAPTION_TYPES.announcement), captionQuality, btn);
+    const blocks = text.split(/\n(?=\s*[1-5][.)]\s)/).map((b) => b.replace(/^\s*[1-5][.)]\s*/, "").trim()).filter((b) => b.length > 30);
+    const cards = (blocks.length >= 2 ? blocks : [text]).map((b, i) =>
+      `<article class="item"><div class="row"><h3>Caption ${i + 1}</h3><span class="badge">${b.split(/\s+/).length} words</span></div><div class="output">${esc(b)}</div><p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(b)}">Copy</button> <button class="btn save-btn ${savedCaptions.includes(b) ? "saved" : ""}" type="button" data-save-caption="${esc(b)}">${savedCaptions.includes(b) ? "Saved" : "Save"}</button></p></article>`).join("");
+    $("#captionOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>AI captions</h3><span class="badge">${esc(AI_PROVIDERS[aiProvider()].name)} · quality ${score}/10</span></div><p>Copy or save the one you like. Quality checked locally; weak drafts are rewritten automatically.</p></article>` + cards;
     logActivity("AI captions", "caption");
   } catch (err) { showToast(err.message); }
   finally { btn.disabled = false; btn.textContent = "Ask AI"; }
@@ -1572,9 +1576,9 @@ $("#prGrokBtn")?.addEventListener("click", async (e) => {
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Asking AI…";
   try {
     const ptype = f.get("ptype") || "report";
-    const text = await askAIWithQuality(`Write a clean press release from only these facts. Headline idea: ${f.get("headline") || ""}. Club: ${f.get("club") || ""}. Place: ${f.get("place") || ""}. Date: ${f.get("date") || ""}. Details: ${f.get("body") || ""}. Exact quote if given: ${f.get("quote") || "none"}. Media contact if given: ${f.get("contact") || "none"}. Format: Headline, Brief, body paragraphs, media contact only if given.`, PRESS_STYLE + "\nType overlay: " + (PRESS_TYPES[ptype] || PRESS_TYPES.report), pressQuality, btn);
+    const { text, score } = await askAIWithQuality(`Write a clean press release from only these facts. Headline idea: ${f.get("headline") || ""}. Club: ${f.get("club") || ""}. Place: ${f.get("place") || ""}. Date: ${f.get("date") || ""}. Details: ${f.get("body") || ""}. Exact quote if given: ${f.get("quote") || "none"}. Media contact if given: ${f.get("contact") || "none"}. Format: Headline, Brief, body paragraphs, media contact only if given.`, PRESS_STYLE + "\nType overlay: " + (PRESS_TYPES[ptype] || PRESS_TYPES.report), pressQuality, btn);
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
-    $("#prOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>AI press release</h3><span class="badge">${esc(AI_PROVIDERS[aiProvider()].name)}</span></div><div class="output">${esc(text)}</div><p><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button> <a class="btn" href="${url}" download="press-release.txt">Download</a></p></article>`;
+    $("#prOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>AI press release</h3><span class="badge">${esc(AI_PROVIDERS[aiProvider()].name)} · quality ${score}/10 · ${text.split(/\s+/).length} words</span></div><div class="output">${esc(text)}</div><p><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button> <a class="btn" href="${url}" download="press-release.txt">Download</a></p></article>`;
     logActivity("AI press release", "pr");
   } catch (err) { showToast(err.message); }
   finally { btn.disabled = false; btn.textContent = "Ask AI to write"; }

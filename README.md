@@ -423,3 +423,14 @@ ever asked for.
   captions, hashtags, CTA, line length, filler; press paragraphs, length,
   headline shape) and automatically asks for one polished rewrite with
   the exact failure points, keeping whichever draft scores higher.
+
+## v3.0.0 — quality and smoothness first
+
+- Priority order: quality/usefulness for club members and governing
+  body first, smoothness second, optimisation/size last. Quality is
+  never traded for a smaller APK.
+- AI captions now arrive as individual cards, each with word count,
+  Copy and Save; the set shows its local quality score. AI press
+  releases show quality score and word count.
+- Smoothness: off-screen cards skip rendering (content-visibility),
+  lighter backdrop blur in dark theme, transform-only motion.

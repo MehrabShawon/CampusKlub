@@ -1016,3 +1016,12 @@ html[data-theme="dark"] .summary-banner.ai-top{background:linear-gradient(160deg
 html[data-theme="dark"] .ai-stat{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.09)}
 .summary-banner.ai-top p{color:var(--muted)}
 .summary-banner.ai-top .ai-main-line strong{color:var(--text)}
+
+/* v3.0.0 smoothness: cheaper blur, off-screen cards skip rendering,
+   transform-only motion. Quality/usefulness first, smoothness second. */
+.item,.tool-card,.card{content-visibility:auto;contain-intrinsic-size:auto 180px}
+#view-settings .card,#view-ai .summary-banner{content-visibility:visible}
+html[data-theme="dark"]{--glass-blur:blur(14px) saturate(120%)}
+.view.active{animation:rise .22s cubic-bezier(.2,0,0,1)}
+.bottom-nav button,.chip,.btn{transition:transform .14s ease,background .14s ease,color .14s ease}
+@media (prefers-reduced-motion:reduce){.view.active{animation:none}}
