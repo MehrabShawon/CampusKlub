@@ -365,3 +365,11 @@ ever asked for.
   device owner, encrypted or not, so the protection is exclusion -- the
   raw material is not in the app at all. AI prompts require fully original
   writing from the user's own facts.
+
+## v2.5.2 — Grok Play Store and Website buttons
+
+- The featured Grok card now has two clear buttons instead of an
+  "Open Grok" text link: Play Store (official listing,
+  play.google.com/store/apps/details?id=ai.x.grok) and Website
+  (grok.com). AI Tools header is compact (no duplicate page title),
+  so the Grok card is visible without scrolling.

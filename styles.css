@@ -842,3 +842,16 @@ html[data-theme="dark"] .item.ai-featured,html[data-theme="light"] .item.ai-feat
     radial-gradient(380px 240px at -60px 115%,rgba(34,211,238,.45),transparent 62%),
     linear-gradient(135deg,#050816 0%,#12365e 42%,#6d28d9 78%,#be185d 115%)}
 .item.ai-featured .badge.solid{display:none}
+
+.ai-actions{display:flex;gap:8px;flex-wrap:wrap}.ai-actions .chip{text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+
+/* Compact AI Tools header: no duplicate page title, Grok card visible sooner */
+.summary-banner.summary-compact{padding:12px 16px;margin:0 0 10px;border-radius:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.summary-compact h2{font-size:1.15rem;margin:0}
+.summary-compact p{margin:0;font-size:.9rem}
+.summary-compact .summary-stats{display:flex;gap:6px;margin:0 0 0 auto}
+.summary-compact .summary-stats div{padding:5px 9px;border-radius:999px;display:flex;gap:5px;align-items:baseline}
+.summary-compact .summary-stats strong{font-size:.95rem}
+.summary-compact .summary-stats span{font-size:.72rem}
+#view-ai .search{margin:0 0 8px}
+#view-ai .chip-row{padding-bottom:8px}

@@ -527,7 +527,7 @@ function renderAI() {
        <div class="row"><h3>${esc(t.name)}</h3>${i === 0 ? `<span class="badge solid">Start here</span>` : ""}</div>
        <p><span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
        <p>${esc(t.why)}</p>
-       <p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>
+       ${t.play ? `<p class="ai-actions"><a class="chip" href="${esc(t.play)}" target="_blank" rel="noopener">Play Store</a><a class="chip" href="${esc(t.link)}" target="_blank" rel="noopener">Website</a></p>` : `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>`}
        <p><button class="chip ${favouriteAI.includes(t.name) ? "active" : ""}" type="button" data-fav-ai="${esc(t.name)}">${favouriteAI.includes(t.name) ? "Saved" : "Save"}</button></p>
        </div></div></article>`; }).join("") : emptyState("No tools found", aiFilter === "Saved" ? " Tap Save on a tool first." : " Try another filter.");
 }
@@ -1127,10 +1127,12 @@ function renderSummaries() {
     let banner = view.querySelector(".summary-banner");
     if (!banner) {
       banner = document.createElement("article"); banner.className = "summary-banner";
-      view.querySelector(".page-head")?.after(banner);
+      const head = view.querySelector(".page-head");
+      if (head) head.after(banner); else view.prepend(banner);
     }
     const [title, text, stats, bars] = summaryData(t.id);
     const max = Math.max(1, ...bars.map((x) => x[1]));
+    banner.classList.toggle("summary-compact", t.id === "ai");
     banner.style.setProperty("--tool", t.color); banner.style.setProperty("--tool2", t.color2);
     banner.innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p>
       <div class="summary-stats">${stats.map(([v, l]) => `<div><strong>${v}</strong><span>${esc(l)}</span></div>`).join("")}</div>

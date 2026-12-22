@@ -58,7 +58,7 @@ window.CAMPUSKIT_SEED = {
 window.CAMPUSKIT_AI_TOOLS = [
   { name: "Grok", brand: "grok", tile: "#000000", tag: "Start here", cats: ["Writing", "Research"], task: "Captions, ideas, research",
     why: "Start here. Draft captions, plan events, summarise documents.",
-    link: "https://grok.com/", price: "Free tier" },
+    link: "https://grok.com/", play: "https://play.google.com/store/apps/details?id=ai.x.grok", price: "Free tier" },
   { name: "Canva", brand: "canva", tile: "#7d2ae7", full: true, cats: ["Design"], task: "Posters and social design",
     why: "Posters and carousels. Check names and dates after export.",
     link: "https://www.canva.com/", price: "Free tier" },
