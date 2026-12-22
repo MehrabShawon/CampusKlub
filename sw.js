@@ -1,5 +1,5 @@
-const CACHE = "campus-klub-v1.9.0";
-const ASSETS = ["./", "index.html", "styles.css", "app.js", "data.js", "config.js", "icon.svg", "icon-192.png", "manifest.webmanifest", "fonts/Audiowide.ttf", "fonts/GoogleSans-Regular.ttf", "fonts/GoogleSans-Medium.ttf", "fonts/GoogleSans-Bold.ttf"];
+const CACHE = "campus-klub-v2.0.0";
+const ASSETS = ["./", "index.html", "styles.css", "app.js", "data.js", "config.js", "icon.svg", "icon-192.png", "manifest.webmanifest", "fonts/Audiowide.ttf", "fonts/GoogleSans-Regular.ttf", "fonts/GoogleSans-Medium.ttf", "fonts/GoogleSans-Bold.ttf", "sync.js"];
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

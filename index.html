@@ -329,6 +329,39 @@
       </div>
     </div>
 
+    <div class="card" id="syncCard">
+      <h2>Live sync</h2>
+      <p class="muted" id="syncStatus">Off. Data stays on this device.</p>
+      <div class="form" style="margin-top:12px">
+        <label>Supabase URL<input id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+        <label>Anon public key<input id="syncKey" placeholder="eyJ..." autocomplete="off"></label>
+      </div>
+      <div class="button-row"><button class="btn" id="syncSaveServer" type="button">Save server</button></div>
+      <div class="form" style="margin-top:14px">
+        <label>Email<input id="syncEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
+        <label>Password<input id="syncPassword" type="password" placeholder="8+ characters" autocomplete="current-password"></label>
+      </div>
+      <div class="button-row">
+        <button class="btn" id="syncSignUp" type="button">Create account</button>
+        <button class="btn primary" id="syncSignIn" type="button">Sign in</button>
+        <button class="btn ghost" id="syncSignOut" type="button">Sign out</button>
+      </div>
+      <div class="form" style="margin-top:14px">
+        <label>Club name (new club)<input id="syncClubName" placeholder="CUESS"></label>
+        <label>Join code (existing club)<input id="syncJoinCode" placeholder="ABC123" autocomplete="off"></label>
+        <label>Your name<input id="syncName" placeholder="Full name"></label>
+        <label>Wing<input id="syncWing" placeholder="PR &amp; Media"></label>
+        <label>Role<select id="syncRole"><option>Governing Body</option><option>Assistant Director</option><option selected>Executive</option><option>Associate</option><option>Member</option></select></label>
+        <label>Gender<select id="syncGender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
+      </div>
+      <div class="button-row">
+        <button class="btn primary" id="syncCreateClub" type="button">Create club</button>
+        <button class="btn" id="syncJoinClub" type="button">Join club</button>
+        <button class="btn" id="syncNow" type="button">Sync now</button>
+      </div>
+      <p class="muted small">Changes sync to club members. Female phone numbers never leave this device. Setup steps: supabase/README.md in the repo.</p>
+    </div>
+
     <div class="card">
       <h2>Your data</h2>
       <p class="muted">Saved on this device.</p>
@@ -382,5 +415,6 @@
 <script src="config.js"></script>
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

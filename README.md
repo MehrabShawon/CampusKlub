@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.9.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v2.0.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -221,3 +221,16 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   Project Authors (github.com/googlefonts/googlesans)" —
   verify the current Google Sans licence before any
   commercial distribution.
+
+## v2.0.0 — live sync (server)
+
+- Settings → Live sync: paste Supabase URL + anon key, create
+  account, create club, share the 6-letter join code. Members
+  join with the code and see changes within about 12 seconds
+  (polling + push on every edit, retry when back online).
+- Server: Supabase free tier, `supabase/schema.sql` — clubs,
+  members, shared workspace, row-level security so only club
+  members read/write. Female phone numbers are stripped on
+  the device before upload and never reach the server.
+- Offline fallback: everything keeps working locally; sync
+  resumes automatically. Setup: `supabase/README.md`.

@@ -36,3 +36,29 @@ shared between 50–100 members. Free tier is enough at that scale.
 - Supabase Auth sign-in screens (email magic link recommended).
 - Replace `localStorage` reads/writes in `app.js` with Supabase queries.
 - Club invite flow: governing body adds members, members claim their row.
+
+## v2.0 live sync — 3 steps for Shawon
+
+The app is ready. Only your free Supabase project is missing.
+No credentials are built in; you paste two values once, in the app.
+
+1. Create the project: https://supabase.com → New project →
+   Name `campus-klub`, generate a database password (save it,
+   never paste it in the app), closest region, Create.
+   Then SQL Editor → New query → paste all of `supabase/schema.sql`
+   → Run. Also Authentication → Providers → Email: turn OFF
+   "Confirm email" so club members can sign in right away.
+2. Copy two values: Project Settings → API →
+   **Project URL** and **anon public** key.
+   In Campus Klub: Settings → Live sync → paste URL, paste anon
+   key, tap **Save server**. Never paste the service_role key.
+3. In the app: email + password → Create account → Sign in →
+   club name + your name → **Create club**. Share the 6-letter
+   join code. Members install the app, paste the same URL + anon
+   key, create account, sign in, paste code → **Join club**.
+   After that, changes sync within about 12 seconds.
+
+Privacy: female phone numbers are removed before upload and
+never reach the server. Row-level security means only club
+members can read or write the shared workspace. Offline edits
+stay on the device and upload when back online.

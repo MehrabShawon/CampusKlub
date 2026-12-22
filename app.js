@@ -54,7 +54,7 @@ function load(key, fallback) {
     return raw ? JSON.parse(raw) : structuredClone(fallback);
   } catch { return structuredClone(fallback); }
 }
-function save(key, value) { localStorage.setItem("ck_" + key, JSON.stringify(value)); }
+function save(key, value) { localStorage.setItem("ck_" + key, JSON.stringify(value)); try { document.dispatchEvent(new CustomEvent("ck-save", { detail: { key } })); } catch (e) {} }
 
 const store = {};
 for (const key of Object.keys(window.CAMPUSKIT_SEED)) store[key] = load(key, window.CAMPUSKIT_SEED[key]);
@@ -944,7 +944,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "1.9.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.0.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");
@@ -993,3 +993,30 @@ renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
     t.appendChild(s); setTimeout(()=>s.remove(),600);
   },{passive:true});
 })();
+
+/* ---------- v2.0 live sync bridge (used by sync.js) ---------- */
+window.CampusKlubSyncBridge = {
+  applying: false,
+  keys: Object.keys(window.CAMPUSKIT_SEED),
+  getState() { return structuredClone(store); },
+  getProfile() { return profile; },
+  applyState(state) {
+    if (!state || typeof state !== "object") return false;
+    const localPhones = {};
+    (store.members || []).forEach((m) => { if (m.gender === "female" && m.phone) localPhones[m.id] = m.phone; });
+    this.applying = true;
+    try {
+      for (const key of this.keys) {
+        if (Array.isArray(state[key])) {
+          store[key] = structuredClone(state[key]);
+          if (key === "members") store.members.forEach((m) => {
+            if (m.gender === "female") m.phone = localPhones[m.id] || "";
+          });
+          save(key, store[key]);
+        }
+      }
+    } finally { this.applying = false; }
+    renderAll();
+    return true;
+  }
+};
