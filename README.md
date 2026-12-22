@@ -123,3 +123,14 @@ MIT — see [LICENSE](LICENSE).
 
 Repository: https://github.com/MehrabShawon/CampusKlub
 Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
+
+## v1.4.0 — Material 3 theme
+
+- Google Material 3 design language, original implementation: colour roles
+  (primary / secondary / tertiary / surface containers / outline), tonal
+  surfaces, elevation, shape scale, typography scale.
+- Navigation bar with active indicator pill, primary-container FAB,
+  filter chips, outlined text fields, bottom sheets with drag handle,
+  snackbar, ripple state layers and M3 motion easing.
+- Appearance picker: blue / violet / teal / rose seed colours recolour
+  the whole app in light and dark, saved on device.

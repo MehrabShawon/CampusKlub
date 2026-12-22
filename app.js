@@ -900,3 +900,34 @@ if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
+
+
+/* ---------- v1.4 Material 3: seed colour + ripple ---------- */
+(function(){
+  const applySeed=(seed)=>{
+    document.documentElement.dataset.seed=seed;
+    document.querySelectorAll(".seed-btn").forEach(b=>{
+      const on=b.dataset.seed===seed;
+      b.classList.toggle("active",on);
+      b.setAttribute("aria-checked",on?"true":"false");
+    });
+  };
+  applySeed(load("seed","blue"));
+  document.querySelectorAll(".seed-btn").forEach(b=>b.addEventListener("click",()=>{
+    applySeed(b.dataset.seed); save("seed",b.dataset.seed);
+    if(typeof showToast==="function") showToast("Theme colour updated");
+  }));
+  document.addEventListener("pointerdown",(e)=>{
+    const t=e.target.closest(".btn,.chip,.icon-btn,.bottom-nav button,.tool-card,.quick-action,.seed-btn");
+    if(!t) return;
+    const r=t.getBoundingClientRect(), d=Math.max(r.width,r.height);
+    const s=document.createElement("span");
+    s.className="ripple";
+    s.style.width=s.style.height=d+"px";
+    s.style.left=(e.clientX-r.left-d/2)+"px";
+    s.style.top=(e.clientY-r.top-d/2)+"px";
+    if(getComputedStyle(t).position==="static") t.style.position="relative";
+    t.style.overflow="hidden";
+    t.appendChild(s); setTimeout(()=>s.remove(),600);
+  },{passive:true});
+})();
