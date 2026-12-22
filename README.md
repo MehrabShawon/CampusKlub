@@ -434,3 +434,23 @@ ever asked for.
   releases show quality score and word count.
 - Smoothness: off-screen cards skip rendering (content-visibility),
   lighter backdrop blur in dark theme, transform-only motion.
+
+## v3.1.0 — Talk: channels, decisions, wiki
+
+Research: clubs live in WhatsApp/Messenger group chats (fast, everyone
+already there) but decisions, confirmations and files get buried in
+scroll; Slack fixes that with channels/threads/pins but free history is
+limited and it has no events/members/budget; Notion is the club brain
+(wiki, minutes, databases) but weak for quick chat. Campus Klub now
+combines the useful parts in one synced workspace:
+
+- Talk channels (#announcements, #events, #pr-media, #general, plus
+  your own) with threaded replies, pins, Saved, and filters.
+- Got it acknowledgement on updates, so leads know who actually saw it
+  instead of guessing from emoji reactions.
+- One-tap Make task and Decision from any message; a Decision log that
+  never scrolls away.
+- Club wiki for how-things-work and handover, searchable globally.
+- Share digest: pinned updates + decisions copied/shared to WhatsApp or
+  Messenger, meeting members where they already are.
+- Everything syncs live with the club workspace and works offline.

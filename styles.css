@@ -1025,3 +1025,8 @@ html[data-theme="dark"]{--glass-blur:blur(14px) saturate(120%)}
 .view.active{animation:rise .22s cubic-bezier(.2,0,0,1)}
 .bottom-nav button,.chip,.btn{transition:transform .14s ease,background .14s ease,color .14s ease}
 @media (prefers-reduced-motion:reduce){.view.active{animation:none}}
+
+.talk-msg.pinned{border-color:var(--accent,#2563eb)}
+.talk-reply{margin-left:22px;border-left:3px solid var(--accent,#2563eb)}
+.small-btn{min-height:40px;padding:8px 12px;font-size:.9rem}
+details.card summary{cursor:pointer;min-height:44px}

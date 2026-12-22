@@ -38,6 +38,7 @@ const TOOLS = [
   { id: "pr", icon: "news", short: "PR", color: "#075985", color2: "#0e7490", name: "PR", desc: "Releases, coverage, posts" },
   { id: "events", icon: "cal", short: "Events", color: "#047857", color2: "#65a30d", name: "Events", desc: "Checklists and tasks" },
   { id: "members", icon: "users", short: "Members", color: "#6d28d9", color2: "#be185d", name: "Members", desc: "Teams, roles, contacts" },
+  { id: "talk", icon: "chat", short: "Talk", color: "#0369a1", color2: "#0891b2", name: "Talk", desc: "Channels, decisions, wiki" },
   { id: "meetings", icon: "chat", short: "Meetings", color: "#0e7490", color2: "#2563eb", name: "Meetings", desc: "Agenda, minutes, actions" },
   { id: "docs", icon: "folder", short: "Docs", color: "#92400e", color2: "#b45309", name: "Documents", desc: "Templates and handover" },
   { id: "opportunities", icon: "star", short: "Chances", color: "#be185d", color2: "#7c3aed", name: "Opportunities", desc: "Roles and deadlines" },
@@ -542,8 +543,65 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderBudget(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
 }
+
+
+/* ---------- Talk: channels, threads, decisions, wiki ---------- */
+let talkChannel = "ch-ann", talkReplyTo = "", talkFilter = "All";
+function myName(){ return (profile && profile.name) || "You"; }
+function renderTalk(){
+  if(!Array.isArray(store.channels)||!store.channels.length) store.channels=[{id:"ch-ann",name:"announcements",purpose:"Important updates."}];
+  ["messages","decisions","wiki"].forEach(k=>{ if(!Array.isArray(store[k])) store[k]=[]; });
+  if(!store.channels.some(c=>c.id===talkChannel)) talkChannel=store.channels[0].id;
+  const ch=store.channels.find(c=>c.id===talkChannel);
+  const unread=store.messages.filter(m=>m.kind==="Update"&&!(m.acks||[]).includes(myName())).length;
+  const el=$("#talkChannels"); if(!el) return;
+  el.innerHTML=store.channels.map(c=>`<button type="button" class="chip ${c.id===talkChannel?"active":""}" data-talk-channel="${c.id}">#${esc(c.name)}</button>`).join("");
+  $("#talkPurpose").textContent="#"+ch.name+" — "+(ch.purpose||"")+(unread?` · ${unread} update${unread>1?"s":""} need Got it`:"");
+  const msgs=store.messages.filter(m=>m.channel===talkChannel&&(talkFilter==="All"||(talkFilter==="Saved"?(m.savedBy||[]).includes(myName()):talkFilter==="Pinned"?m.pinned:m.kind===talkFilter)));
+  const roots=msgs.filter(m=>!m.parent), replies=msgs.filter(m=>m.parent);
+  const card=(m,child)=>`<article class="item talk-msg ${m.pinned?"pinned":""} ${child?"talk-reply":""}">
+    <div class="row"><strong>${esc(m.author||"Member")}</strong><span class="badge">${esc(m.kind||"Update")}</span></div>
+    <p>${esc(m.text)}</p>
+    <p class="muted small">${esc(m.at||"")} · ${(m.acks||[]).length} Got it${m.pinned?" · Pinned":""}</p>
+    <div class="button-row">
+      <button class="btn small-btn" type="button" data-talk-ack="${m.id}">${(m.acks||[]).includes(myName())?"Got it ✓":"Got it"}</button>
+      ${child?"":`<button class="btn small-btn" type="button" data-talk-reply="${m.id}">Reply</button>`}
+      <button class="btn small-btn" type="button" data-talk-pin="${m.id}">${m.pinned?"Unpin":"Pin"}</button>
+      <button class="btn small-btn" type="button" data-talk-save="${m.id}">${(m.savedBy||[]).includes(myName())?"Saved":"Save"}</button>
+      <button class="btn small-btn" type="button" data-talk-task="${m.id}">Make task</button>
+      <button class="btn small-btn" type="button" data-talk-decision="${m.id}">Decision</button>
+    </div></article>`;
+  $("#talkList").innerHTML=roots.length?roots.map(m=>card(m,false)+replies.filter(x=>x.parent===m.id).map(x=>card(x,true)).join("")).join(""):emptyState("Nothing here yet"," Post the first update in #"+ch.name+".");
+  $("#decisionList").innerHTML=store.decisions.length?store.decisions.map(d=>`<article class="item"><strong>${esc(d.title)}</strong><p>${esc(d.detail||"")}</p><p class="muted small">${esc(d.date||"")}</p></article>`).join(""):emptyState("No decisions yet"," Mark a message as Decision so it never gets buried.");
+  $("#wikiList").innerHTML=store.wiki.length?store.wiki.map(w=>`<article class="item"><strong>${esc(w.title)}</strong><p>${esc(w.body||"")}</p></article>`).join(""):emptyState("Wiki is empty"," Add how things work, for new members and handover.");
+  const rb=$("#talkReplyLine"); if(rb){ const p=store.messages.find(m=>m.id===talkReplyTo); rb.textContent=p?("Replying to: "+p.text.slice(0,70)):""; }
+}
+document.addEventListener("click",(e)=>{
+  const chB=e.target.closest("[data-talk-channel]"); if(chB){talkChannel=chB.dataset.talkChannel;talkReplyTo="";renderTalk();return;}
+  const fB=e.target.closest("[data-talk-filter]"); if(fB){talkFilter=fB.dataset.talkFilter;$$("[data-talk-filter]").forEach(b=>b.classList.toggle("active",b===fB));renderTalk();return;}
+  const find=(attr)=>{const b=e.target.closest("["+attr+"]");return b?store.messages.find(m=>m.id===b.getAttribute(attr)):null;};
+  let m;
+  if(m=find("data-talk-ack")){m.acks=m.acks||[];const i=m.acks.indexOf(myName());i>=0?m.acks.splice(i,1):m.acks.push(myName());save("messages",store.messages);renderTalk();}
+  else if(m=find("data-talk-reply")){talkReplyTo=m.id;renderTalk();$("#talkText")?.focus();}
+  else if(m=find("data-talk-pin")){m.pinned=!m.pinned;save("messages",store.messages);renderTalk();}
+  else if(m=find("data-talk-save")){m.savedBy=m.savedBy||[];const i=m.savedBy.indexOf(myName());i>=0?m.savedBy.splice(i,1):m.savedBy.push(myName());save("messages",store.messages);renderTalk();}
+  else if(m=find("data-talk-task")){store.tasks.unshift({id:uid(),title:m.text.slice(0,90),owner:"",due:"",done:false,priority:"Normal"});save("tasks",store.tasks);logActivity("Task from Talk: "+m.text.slice(0,50),"events",false);renderAll();showToast("Task added in Events");}
+  else if(m=find("data-talk-decision")){store.decisions.unshift({id:uid(),title:m.text.slice(0,90),detail:"From #"+(store.channels.find(c=>c.id===m.channel)?.name||"talk")+" · "+(m.author||""),date:new Date().toISOString().slice(0,10)});save("decisions",store.decisions);renderTalk();showToast("Saved to Decision log");}
+});
+$("#talkForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);const text=String(f.get("text")||"").trim();if(!text)return;
+  store.messages.push({id:uid(),channel:talkChannel,author:myName(),kind:f.get("kind")||"Update",text,at:new Date().toISOString().slice(0,10),pinned:false,acks:[],savedBy:[],parent:talkReplyTo});
+  talkReplyTo="";save("messages",store.messages);logActivity("Talk: "+text.slice(0,50),"talk",false);e.target.reset();renderTalk();showToast("Posted");});
+$("#channelForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);const name=String(f.get("name")||"").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");if(!name)return;
+  const c={id:uid(),name,purpose:String(f.get("purpose")||"")};store.channels.push(c);talkChannel=c.id;save("channels",store.channels);e.target.reset();renderTalk();showToast("#"+name+" created");});
+$("#wikiForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);
+  store.wiki.unshift({id:uid(),title:f.get("title"),body:f.get("body")});save("wiki",store.wiki);e.target.reset();renderTalk();showToast("Wiki page saved");});
+$("#shareDigestBtn")?.addEventListener("click",async(e)=>{
+  const pinned=store.messages.filter(m=>m.pinned).slice(-5), dec=store.decisions.slice(0,5);
+  const text=(profile?profile.club:"My club")+" update\n\n"+(pinned.map(m=>"- "+m.text).join("\n")||"No pinned updates")+"\n\nDecisions:\n"+(dec.map(d=>"- "+d.title).join("\n")||"None yet")+"\n\nFull details in Campus Klub.";
+  if(navigator.share){try{await navigator.share({text});return;}catch(err){}}
+  await copyText(text,e.currentTarget);showToast("Digest copied. Paste in WhatsApp or Messenger");});
 
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
@@ -858,6 +916,9 @@ function searchIndex() {
     ...store.meetings.map((x) => ({ title: x.title, sub: `Meeting · ${fmtDate(x.date)}`, kind: "meetings" })),
     ...store.opportunities.map((x) => ({ title: x.title, sub: `Deadline · ${fmtDate(x.deadline)}`, kind: "opportunities" })),
     ...(store.announcements || []).map((x) => ({ title: x.title, sub: "Announcement", kind: "club" })),
+    ...(store.messages || []).map((x) => ({ title: x.text.slice(0,60), sub: `Talk · ${x.kind}`, kind: "talk" })),
+    ...(store.decisions || []).map((x) => ({ title: x.title, sub: "Decision", kind: "talk" })),
+    ...(store.wiki || []).map((x) => ({ title: x.title, sub: "Club wiki", kind: "talk" })),
     ...(store.budget || []).map((x) => ({ title: x.title, sub: `Budget · ${x.kind} ${x.amount}`, kind: "club" }))
   ];
 }
@@ -1118,6 +1179,7 @@ function summaryData(id) {
     docs: ["Documents", "For the next tenure.", [[store.docs.length, "files"], [new Set(store.docs.map((x) => x.category)).size, "types"], [store.docs.filter((x) => x.link).length, "linked"]],
       [...new Set(store.docs.map((x) => x.category))].map((c) => [c, store.docs.filter((x) => x.category === c).length])],
     opportunities: ["Opportunities", "Never miss a deadline.", [[store.opportunities.length, "open"], [savedOpps.length, "saved"], [store.opportunities.filter((x) => (new Date(x.deadline + "T00:00:00") - new Date()) / 86400000 <= 14 && new Date(x.deadline + "T00:00:00") >= new Date()).length, "closing soon"]], []],
+    talk: ["Talk", "Channels, decisions, wiki.", [[(store.channels||[]).length, "channels"], [(store.messages||[]).length, "messages"], [(store.decisions||[]).length, "decisions"]], []],
     ai: ["AI Tools", "", [], []]
   };
   return data[id];

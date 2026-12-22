@@ -48,6 +48,23 @@ window.CAMPUSKIT_SEED = {
     { id: "bud1", title: "Membership fees (sample)", kind: "Income", category: "Fees", amount: 500, date: "2026-12-20" },
     { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21" }
   ],
+  channels: [
+    { id: "ch-ann", name: "announcements", purpose: "Important updates. Read and tap Got it." },
+    { id: "ch-events", name: "events", purpose: "Event planning and day-of coordination." },
+    { id: "ch-pr", name: "pr-media", purpose: "Captions, posters, coverage." },
+    { id: "ch-general", name: "general", purpose: "Everyday club talk." }
+  ],
+  messages: [
+    { id: "msg1", channel: "ch-ann", author: "Demo Member One", kind: "Update", text: "Orientation team, please check your tasks today.", at: "2026-12-22", pinned: true, acks: ["Demo Member Three"], savedBy: [], parent: "" },
+    { id: "msg2", channel: "ch-events", author: "Demo Member Three", kind: "Question", text: "Who is confirming the venue?", at: "2026-12-22", pinned: false, acks: [], savedBy: [], parent: "" }
+  ],
+  decisions: [
+    { id: "dec1", title: "Recap post within 24 hours", detail: "PR team owns the recap after every event.", date: "2026-12-20" }
+  ],
+  wiki: [
+    { id: "wiki1", title: "How we run an event", body: "Book venue, confirm guest, prepare deck, assign photography, attendance, recap in 24 hours." },
+    { id: "wiki2", title: "Handover checklist", body: "Accounts, passwords via lead, documents, budget sheet, contacts, ongoing tasks." }
+  ],
   opportunities: [
     { id: "opp1", title: "Campus Ambassador Programme (sample)", org: "Example Org", deadline: "2027-01-02", link: "" },
     { id: "opp2", title: "Grok Campus Leads", org: "xAI / Grok", deadline: "2027-01-05", link: "https://grok.com/" },

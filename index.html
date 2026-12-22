@@ -36,7 +36,7 @@
       </div>
       <div class="hero-next" id="heroNext"></div>
       <div class="hero-stats">
-        <div><strong>8</strong><span>tools</span></div>
+        <div><strong>9</strong><span>tools</span></div>
         <div><strong>3</strong><span>languages</span></div>
         <div><strong>100%</strong><span>offline</span></div>
       </div>
@@ -210,6 +210,33 @@
     <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
     <div class="card"><h2>Who can do what</h2><p class="muted small" id="yourRoleLine"></p><div class="perm-wrap"><table class="perm-table"><thead><tr><th>Role</th><th>Members</th><th>Events &amp; tasks</th><th>Money</th><th>Posts</th><th>Private phones*</th></tr></thead><tbody id="permBody"></tbody></table></div><p class="muted small">*Only if she allowed club leads. Female phone numbers stay hidden otherwise and never leave her device.</p></div>
+  </section>
+
+  <!-- TALK -->
+  <section class="view" id="view-talk">
+    <div class="page-head" data-head="talk"><div><h1>Talk</h1><p>Channels, not one endless group chat.</p></div></div>
+    <div class="chip-row" id="talkChannels"></div>
+    <p class="muted small" id="talkPurpose"></p>
+    <div class="chip-row"><button class="chip active" data-talk-filter="All">All</button><button class="chip" data-talk-filter="Update">Updates</button><button class="chip" data-talk-filter="Question">Questions</button><button class="chip" data-talk-filter="Pinned">Pinned</button><button class="chip" data-talk-filter="Saved">Saved</button></div>
+    <div id="talkList" class="stack"></div>
+    <form class="card form" id="talkForm">
+      <p class="muted small" id="talkReplyLine"></p>
+      <label>Message <textarea id="talkText" name="text" rows="3" required placeholder="Write an update, question or decision…"></textarea></label>
+      <label>Type <select name="kind"><option>Update</option><option>Question</option><option>Decision</option><option>Help needed</option></select></label>
+      <button class="btn primary" type="submit">Post</button>
+      <button class="btn" type="button" id="shareDigestBtn">Share digest to WhatsApp / Messenger</button>
+      <p class="muted small">Important updates: ask members to tap Got it, so nobody has to guess who saw it.</p>
+    </form>
+    <details class="card"><summary><strong>New channel</strong></summary>
+      <form class="mini-form" id="channelForm"><label>Name <input name="name" required placeholder="e.g. recruitment"></label><label>Purpose <input name="purpose" placeholder="What belongs here?"></label><button class="btn" type="submit">Create channel</button></form>
+    </details>
+    <div class="section-head"><h2>Decision log</h2></div>
+    <p class="muted small">Decisions live here, not buried in chat scroll.</p>
+    <div id="decisionList" class="stack"></div>
+    <div class="section-head"><h2>Club wiki</h2></div>
+    <p class="muted small">How things work. New members and handover start here.</p>
+    <div id="wikiList" class="stack"></div>
+    <form class="card form" id="wikiForm"><h2>Add wiki page</h2><label>Title <input name="title" required placeholder="e.g. How we book a venue"></label><label>Details <textarea name="body" rows="4" required></textarea></label><button class="btn primary" type="submit">Save page</button></form>
   </section>
 
   <!-- MEETINGS -->
