@@ -1,15 +1,33 @@
 "use strict";
 
+const ICONS = {
+  home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+  pen: '<path d="M17 3l4 4L8 20l-5 1 1-5z"/><path d="M15 5l4 4"/>',
+  news: '<rect x="3" y="5" width="15" height="15" rx="2"/><path d="M18 9h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2"/><path d="M7 9h7M7 13h7M7 17h4"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M9 16l2 2 4-4"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-8 8H4l-1 1V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8 11h8M8 14.5h5"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8z"/>',
+  spark: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
+  moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/>'
+};
+const svgIcon = (name) =>
+  `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
 const TOOLS = [
-  { id: "dashboard", icon: "⌂", name: "Dashboard", desc: "All tools and your bottom bar" },
-  { id: "caption", icon: "✎", name: "Caption Studio", desc: "Bangla, English and Banglish captions" },
-  { id: "pr", icon: "▣", name: "PR Dashboard", desc: "Press releases, coverage, post calendar" },
-  { id: "events", icon: "✓", name: "Event Planner", desc: "Checklists and wing tasks" },
-  { id: "members", icon: "◎", name: "Member Manager", desc: "Wings, roles and privacy-safe contacts" },
-  { id: "meetings", icon: "☰", name: "Meeting Tools", desc: "Agenda, minutes, action items" },
-  { id: "docs", icon: "▤", name: "Document Vault", desc: "Constitution, templates, handover" },
-  { id: "opportunities", icon: "★", name: "Opportunity Board", desc: "Deadlines members should not miss" },
-  { id: "ai", icon: "✦", name: "AI Tools for Clubs", desc: "Grok first, then tools by task" }
+  { id: "dashboard", icon: "home", short: "Home", color: "#0b4f8a", name: "Dashboard", desc: "All tools and your bottom bar" },
+  { id: "caption", icon: "pen", short: "Caption", color: "#b45309", name: "Caption Studio", desc: "Bangla, English and Banglish captions" },
+  { id: "pr", icon: "news", short: "PR", color: "#0b4f8a", name: "PR Dashboard", desc: "Press releases, coverage, post calendar" },
+  { id: "events", icon: "cal", short: "Events", color: "#0a6b3a", name: "Event Planner", desc: "Checklists and wing tasks" },
+  { id: "members", icon: "users", short: "Members", color: "#6d28d9", name: "Member Manager", desc: "Wings, roles and privacy-safe contacts" },
+  { id: "meetings", icon: "chat", short: "Meetings", color: "#0e7490", name: "Meeting Tools", desc: "Agenda, minutes, action items" },
+  { id: "docs", icon: "folder", short: "Docs", color: "#9a4a00", name: "Document Vault", desc: "Constitution, templates, handover" },
+  { id: "opportunities", icon: "star", short: "Chances", color: "#be185d", name: "Opportunity Board", desc: "Deadlines members should not miss" },
+  { id: "ai", icon: "spark", short: "AI Tools", color: "#12365e", name: "AI Tools for Clubs", desc: "Grok first, then tools by task" }
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -41,14 +59,16 @@ function renderNav() {
   $("#bottomNav").innerHTML = navTabs.map((id) => {
     const t = TOOLS.find((x) => x.id === id);
     if (!t) return "";
-    return `<button type="button" data-go="${t.id}" class="${currentView === t.id ? "active" : ""}">
-      <span class="icon">${t.icon}</span>${esc(t.name.replace(" for Clubs", ""))}</button>`;
+    return `<button type="button" data-go="${t.id}" class="${currentView === t.id ? "active" : ""}" aria-label="${esc(t.name)}">
+      ${svgIcon(t.icon)}<span>${esc(t.short)}</span></button>`;
   }).join("");
 }
 function renderDashboard() {
   $("#toolGrid").innerHTML = TOOLS.filter((t) => t.id !== "dashboard").map((t) =>
     `<button type="button" class="tool-card" data-go="${t.id}">
-       <span class="icon">${t.icon}</span><strong>${esc(t.name)}</strong><span>${esc(t.desc)}</span>
+       <span class="tile" style="background:${t.color}">${svgIcon(t.icon)}</span>
+       <strong>${esc(t.name)}</strong><span class="desc">${esc(t.desc)}</span>
+       <span class="go">Open ${svgIcon("arrow")}</span>
      </button>`).join("");
   $("#navPicker").innerHTML = TOOLS.map((t) =>
     `<label class="check"><input type="checkbox" value="${t.id}" ${navTabs.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("");
@@ -98,16 +118,18 @@ $("#resetBtn").addEventListener("click", () => {
   Object.keys(localStorage).filter((k) => k.startsWith("ck_")).forEach((k) => localStorage.removeItem(k));
   location.reload();
 });
+function paintThemeBtn() {
+  const dark = document.documentElement.dataset.theme === "dark";
+  $("#themeBtn").innerHTML = svgIcon(dark ? "sun" : "moon") + (dark ? "Light" : "Dark");
+}
 $("#themeBtn").addEventListener("click", () => {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
-  $("#themeBtn").textContent = next === "dark" ? "Light" : "Dark";
+  paintThemeBtn();
   save("theme", next);
 });
-if (load("theme", "light") === "dark") {
-  document.documentElement.dataset.theme = "dark";
-  $("#themeBtn").textContent = "Light";
-}
+if (load("theme", "light") === "dark") document.documentElement.dataset.theme = "dark";
+paintThemeBtn();
 
 /* ---------- caption studio ---------- */
 const CAPTIONS = {
@@ -214,6 +236,8 @@ function addFromForm(formId, key, render) {
     render();
   });
 }
+const emptyState = (title, hint) =>
+  `<p class="empty"><strong>${title}</strong>${hint}</p>`;
 function itemCard(key, item, title, meta) {
   return `<article class="item"><div class="row"><h3>${esc(title)}</h3>
     <button class="delete" type="button" data-del="${key}:${item.id}">Delete</button></div>
@@ -223,13 +247,13 @@ function renderCoverage() {
   $("#coverageList").innerHTML = store.coverage.length ? store.coverage.map((x) =>
     itemCard("coverage", x, x.headline,
       `${esc(x.outlet)}${x.date ? " · " + esc(x.date) : ""}${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">Open link</a>` : ""}`)
-  ).join("") : `<p class="muted">No coverage yet. Add your first story above.</p>`;
+  ).join("") : emptyState("No coverage yet","Add your first story above.");
 }
 function renderPosts() {
   const sorted = [...store.posts].sort((a, b) => a.date.localeCompare(b.date));
   $("#postList").innerHTML = sorted.length ? sorted.map((x) =>
     itemCard("posts", x, x.title, `<span class="badge">${esc(x.platform)}</span><span class="badge">${esc(x.date)}</span><span class="badge">${esc(x.status)}</span>`)
-  ).join("") : `<p class="muted">No posts planned yet.</p>`;
+  ).join("") : emptyState("No posts planned yet","Plan your first post above.");
 }
 
 /* ---------- events and tasks ---------- */
@@ -253,8 +277,8 @@ function renderEvents() {
     `<article class="item"><div class="row"><h3>${esc(x.name)}</h3>
      <button class="delete" type="button" data-del="events:${x.id}">Delete</button></div>
      <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}</p>
-     <ul>${(x.checklist || []).map((c) => `<li>${esc(c)}</li>`).join("")}</ul></article>`).join("")
-    || `<p class="muted">No events yet.</p>`;
+     <ul class="checklist">${(x.checklist || []).map((c) => `<li>${svgIcon("check")}<span>${esc(c)}</span></li>`).join("")}</ul></article>`).join("")
+    || emptyState("No events yet","Create an event to get its checklist.");
 }
 function renderTasks() {
   $("#taskList").innerHTML = store.tasks.length ? store.tasks.map((x) =>
@@ -262,7 +286,7 @@ function renderTasks() {
      <button class="delete" type="button" data-del="tasks:${x.id}">Delete</button></div>
      <p class="muted">${esc(x.owner || "Unassigned")}${x.due ? " · due " + esc(x.due) : ""}</p>
      <button class="btn" type="button" data-done="${x.id}">${x.done ? "Mark not done" : "Mark done"}</button></article>`).join("")
-    : `<p class="muted">No tasks yet.</p>`;
+    : emptyState("No tasks yet","Add a task and assign a wing.");
 }
 
 /* ---------- members with privacy rule ---------- */
@@ -278,12 +302,17 @@ function renderMembers() {
   const q = ($("#memberSearch").value || "").toLowerCase();
   const list = store.members.filter((m) =>
     [m.name, m.wing, m.role].join(" ").toLowerCase().includes(q));
-  $("#memberList").innerHTML = list.length ? list.map((m) =>
-    `<article class="item"><div class="row"><h3>${esc(m.name)}</h3>
+  const palette = ["#0b4f8a", "#0a6b3a", "#6d28d9", "#b45309", "#be185d", "#0e7490"];
+  $("#memberList").innerHTML = list.length ? list.map((m, i) => {
+    const initials = m.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
+    return `<article class="item"><div class="member-row">
+     <span class="avatar" style="background:${palette[i % palette.length]}" aria-hidden="true">${esc(initials)}</span>
+     <div class="grow"><div class="row"><h3>${esc(m.name)}</h3>
      <button class="delete" type="button" data-del="members:${m.id}">Delete</button></div>
      <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span></p>
-     <p class="muted">Email: ${esc(m.email || "Not provided")}<br>Phone: ${esc(visiblePhone(m))}</p></article>`).join("")
-    : `<p class="muted">No members match.</p>`;
+     <p class="muted">Email: ${esc(m.email || "Not provided")}<br>Phone: ${esc(visiblePhone(m))}</p></div></div></article>`;
+  }).join("")
+    : emptyState("No members match","Try another search, or add a member above.");
 }
 $("#memberSearch").addEventListener("input", renderMembers);
 $("#memberForm").addEventListener("submit", (e) => {
@@ -307,13 +336,13 @@ function renderMeetings() {
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
      ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div>` : ""}
-     </article>`).join("") || `<p class="muted">No meetings saved yet.</p>`;
+     </article>`).join("") || emptyState("No meetings saved yet","Save your first agenda and minutes above.");
 }
 function renderDocs() {
   $("#docList").innerHTML = store.docs.map((x) =>
     itemCard("docs", x, x.title,
       `<span class="badge">${esc(x.category)}</span> ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a>` : ""}`)
-  ).join("") || `<p class="muted">No documents yet.</p>`;
+  ).join("") || emptyState("No documents yet","Add your constitution or a template above.");
 }
 function renderOpps() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -323,15 +352,18 @@ function renderOpps() {
     const label = days < 0 ? "Closed" : days === 0 ? "Closes today" : `${days} days left`;
     return itemCard("opportunities", x, x.title,
       `${esc(x.org || "")} · deadline ${esc(x.deadline)} <span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""}`);
-  }).join("") || `<p class="muted">No opportunities yet.</p>`;
+  }).join("") || emptyState("No opportunities yet","Add a deadline members should not miss.");
 }
 function renderAI() {
   $("#aiList").innerHTML = window.CAMPUSKIT_AI_TOOLS.map((t, i) =>
-    `<article class="item">
-       <p>${i === 0 ? `<span class="badge good">Start here</span>` : ""}<span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
-       <h3>${esc(t.name)}</h3><p>${esc(t.why)}</p>
+    `<article class="item"><div class="ai-row">
+       <span class="avatar" style="background:${i === 0 ? "#12365e" : "#3c5875"};border-radius:15px" aria-hidden="true">${esc(t.name[0])}</span>
+       <div class="grow" style="flex:1;min-width:0">
+       <div class="row"><h3>${esc(t.name)}</h3>${i === 0 ? `<span class="badge solid">Start here</span>` : ""}</div>
+       <p><span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
+       <p>${esc(t.why)}</p>
        <p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>
-     </article>`).join("");
+       </div></div></article>`).join("");
 }
 addFromForm("#coverageForm", "coverage", renderCoverage);
 addFromForm("#postForm", "posts", renderPosts);
@@ -364,6 +396,8 @@ function choiceStep(title, options, key) {
 }
 function renderOnboard() {
   $("#onboardStep").textContent = `Step ${obStep + 1} of 6`;
+  $("#onboardProgress").innerHTML =
+    Array.from({ length: 6 }, (_, i) => `<i class="${i <= obStep ? "on" : ""}"></i>`).join("");
   $("#onboardBack").style.visibility = obStep === 0 ? "hidden" : "visible";
   $("#onboardNext").textContent = obStep === 5 ? "Finish" : "Next";
   if (obStep === 0) {
@@ -417,5 +451,10 @@ $("#onboardNext").addEventListener("click", () => {
   obStep++; renderOnboard();
 });
 
+$$("[data-head]").forEach((head) => {
+  const t = TOOLS.find((x) => x.id === head.dataset.head);
+  if (t) head.insertAdjacentHTML("afterbegin",
+    `<span class="tile" style="background:${t.color}">${svgIcon(t.icon)}</span>`);
+});
 renderAll();
 if (!profile) openOnboard();

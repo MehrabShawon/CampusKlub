@@ -36,6 +36,13 @@ Personal touch: pick your 3–6 most-used tabs for the bottom
 navigation bar. A PR executive and a General Secretary see different
 home bars in the same app.
 
+## v1.1 polish
+
+Minimal campus-mark icon, SVG tool icons with coloured tiles,
+structured dashboard with hero stats, floating bottom navigation,
+member avatars, empty states and onboarding progress — same 8 tools,
+same privacy rule, stronger alignment and contrast in light/dark.
+
 ## Live demo
 
 Open `index.html` in any browser. No build step, no server needed.
@@ -85,7 +92,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.0.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.1.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
