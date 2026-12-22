@@ -78,17 +78,17 @@ window.CAMPUSKIT_AI_TOOLS = [
     link: "https://grok.com/", play: "https://play.google.com/store/apps/details?id=ai.x.grok", price: "Free tier" },
   { name: "Canva", brand: "canva", tile: "#7d2ae7", full: true, cats: ["Design"], task: "Posters and social design",
     why: "Posters and carousels. Check names and dates after export.",
-    link: "https://www.canva.com/", price: "Free tier" },
+    link: "https://www.canva.com/", play: "https://play.google.com/store/apps/details?id=com.canva.editor", price: "Free tier" },
   { name: "NotebookLM", brand: "notebooklm", tile: "#ffffff", cats: ["Research"], task: "Documents and study",
     why: "Upload PDFs. Ask questions from the files.",
-    link: "https://notebooklm.google.com/", price: "Free tier" },
+    link: "https://notebooklm.google.com/", play: "https://play.google.com/store/apps/details?id=com.google.android.apps.labs.language.tailwind", price: "Free tier" },
   { name: "CapCut", brand: "capcut", tile: "#000000", cats: ["Video"], task: "Reels and video",
     why: "Fast edits for event videos.",
-    link: "https://www.capcut.com/", price: "Free tier" },
+    link: "https://www.capcut.com/", play: "https://play.google.com/store/apps/details?id=com.lemon.lvoverseas", price: "Free tier" },
   { name: "Gamma", brand: "gamma", tile: "#0540ad", full: true, cats: ["Slides"], task: "Slides and presentations",
     why: "Draft slides fast. Fix facts before presenting.",
-    link: "https://gamma.app/", price: "Free tier" },
+    link: "https://gamma.app/", play: "https://play.google.com/store/apps/details?id=app.gamma.mobile", price: "Free tier" },
   { name: "Perplexity", brand: "perplexity", tile: "#0e2a2d", cats: ["Research"], task: "Research with sources",
     why: "Check facts. Find sources.",
-    link: "https://www.perplexity.ai/", price: "Free tier" }
+    link: "https://www.perplexity.ai/", play: "https://play.google.com/store/apps/details?id=ai.perplexity.app.android", price: "Free tier" }
 ];

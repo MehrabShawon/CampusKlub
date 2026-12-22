@@ -454,3 +454,15 @@ combines the useful parts in one synced workspace:
 - Share digest: pinned updates + decisions copied/shared to WhatsApp or
   Messenger, meeting members where they already are.
 - Everything syncs live with the club workspace and works offline.
+
+## v3.2.0 — Dark frosted glass restored
+
+The v2.6 dark revamp went too far: near-opaque surfaces, faint aurora
+and no blur on controls made dark mode look flat black. v3.2 brings
+back real frosted glass in dark mode — vivid aurora gradient behind,
+translucent tinted cards with strong backdrop blur and saturation,
+bright hairline edges, top sheen, coloured tool-card washes, frosted
+top bar / bottom nav / sheets / FAB, and glass buttons, chips and
+fields. Every surface keeps a deep blue tint so white text stays
+high contrast. Light theme unchanged; reduced-transparency and
+no-backdrop-filter fallbacks still honoured.

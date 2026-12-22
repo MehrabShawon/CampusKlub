@@ -25,6 +25,8 @@ const ICONS = {
   cut: '<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8L20 19M8.2 16.2L20 5"/>',
   slides: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3M8.5 21h7M8 13.5v-3M12 13.5V8M16 13.5v-5"/>',
   compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>',
+  play: '<path d="M7 4.5v15l13-7.5z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 2.6 4 5.7 4 9s-1.3 6.4-4 9c-2.7-2.6-4-5.7-4-9s1.3-6.4 4-9z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/>'
 };
 /* Actual brand icons (nominative use, identification only): Grok/Canva/CapCut via IconPik, NotebookLM/Perplexity via Simple Icons, Gamma official favicon (static.gamma.app). Embedded locally, works offline. */
@@ -65,7 +67,6 @@ let currentView = "dashboard";
 let postFilter = "All", wingFilter = "All", roleFilter = "All", activityFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All", taskFilter = "All";
 let savedCaptions = load("savedCaptions", []);
 let savedOpps = load("savedOpps", []);
-let favouriteAI = load("favouriteAI", []); if (!Array.isArray(favouriteAI)) favouriteAI = [];
 if (!Array.isArray(savedCaptions)) savedCaptions = []; if (!Array.isArray(savedOpps)) savedOpps = [];
 
 /* ---------- navigation + back history ---------- */
@@ -515,23 +516,21 @@ function renderOpps() {
   }).join("") || emptyState("No opportunities yet"," Add a deadline above so nobody misses it.");
 }
 function renderAI() {
-  const filters = ["All", "Design", "Research", "Video", "Slides", "Writing", "Saved"];
+  const filters = ["All", "Design", "Research", "Video", "Slides", "Writing"];
   $("#aiChips").innerHTML = filters.map((f) => `<button type="button" class="chip ${aiFilter === f ? "active" : ""}" data-ai-filter="${f}">${f}</button>`).join("");
   const q = ($("#aiSearch")?.value || "").toLowerCase();
-  const match = (t) => aiFilter === "All" || (aiFilter === "Saved" ? favouriteAI.includes(t.name)
-    : Array.isArray(t.cats) && t.cats.includes(aiFilter));
+  const match = (t) => aiFilter === "All" || (Array.isArray(t.cats) && t.cats.includes(aiFilter));
   const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q))
-    .sort((x, y) => Number(favouriteAI.includes(y.name)) - Number(favouriteAI.includes(x.name)));
+;
   $("#aiList").innerHTML = tools.length ? tools.map((t) => {
-    return `<article class="item"><div class="ai-row">
+    return `<article class="item ai-card brand-${esc(t.brand || "tool")} ${t.brand === "grok" ? "grok-card" : ""}"><div class="ai-row">
        <span class="ai-icon ${t.full ? "ai-icon-full" : ""}" style="background:${t.tile || "#111827"}" aria-hidden="true">${BRAND_ICONS[t.brand] || svgIcon(t.icon || "spark")}</span>
        <div class="grow" style="flex:1;min-width:0">
-       <div class="row"><h3>${esc(t.name)}</h3>${favouriteAI.includes(t.name) ? `<span class="badge good">Saved</span>` : ""}</div>
+       <div class="row"><h3>${esc(t.name)}</h3></div>
        <p><span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
        <p>${esc(t.why)}</p>
-       ${t.play ? `<p class="ai-actions"><a class="chip" href="${esc(t.play)}" target="_blank" rel="noopener">Play Store</a><a class="chip" href="${esc(t.link)}" target="_blank" rel="noopener">Website</a></p>` : `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>`}
-       <p><button class="chip ${favouriteAI.includes(t.name) ? "active" : ""}" type="button" data-fav-ai="${esc(t.name)}">${favouriteAI.includes(t.name) ? "Saved" : "Save"}</button></p>
-       </div></div></article>`; }).join("") : emptyState("No tools found", aiFilter === "Saved" ? " Tap Save on a tool first." : " Try another filter.");
+       <p class="ai-actions"><a class="ai-btn ai-btn-play" href="${esc(t.play)}" target="_blank" rel="noopener">${svgIcon("play")}Play Store</a><a class="ai-btn ai-btn-web" href="${esc(t.link)}" target="_blank" rel="noopener">${svgIcon("globe")}Website</a></p>
+       </div></div></article>`; }).join("") : emptyState("No tools found", " Try another filter.");
 }
 addFromForm("#coverageForm", "coverage", renderCoverage);
 addFromForm("#postForm", "posts", renderPosts);
@@ -1024,12 +1023,6 @@ document.addEventListener("click", async (e) => {
     savedOpps = savedOpps.includes(id) ? savedOpps.filter((x) => x !== id) : [...savedOpps, id];
     save("savedOpps", savedOpps); renderOpps(); showToast(savedOpps.includes(id) ? "Saved" : "Removed");
   }
-  const favAI = e.target.closest("[data-fav-ai]");
-  if (favAI) {
-    const name = favAI.dataset.favAi;
-    favouriteAI = favouriteAI.includes(name) ? favouriteAI.filter((x) => x !== name) : [...favouriteAI, name];
-    save("favouriteAI", favouriteAI); renderAI(); showToast(favouriteAI.includes(name) ? `${name} saved` : `${name} removed`);
-  }
   const postNext = e.target.closest("[data-post-next]");
   if (postNext) {
     const post = store.posts.find((x) => x.id === postNext.dataset.postNext); if (!post) return;
@@ -1201,8 +1194,7 @@ function aiTopStatus() {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ai-top]"); if (!b) return;
   const act = b.dataset.aiTop;
-  if (act === "saved") { aiFilter = "Saved"; renderAI(); $("#aiList")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-  else if (act === "caption") { go("caption"); setTimeout(() => $("#captionGrokBtn")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }
+  if (act === "caption") { go("caption"); setTimeout(() => $("#captionGrokBtn")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }
   else if (act === "pr") { go("pr"); setTimeout(() => $("#prGrokBtn")?.scrollIntoView({ behavior: "smooth", block: "center" }), 80); }
   else if (act === "setup") { go("settings"); setTimeout(() => $("#aiCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }
 });
@@ -1213,8 +1205,7 @@ function renderAITop(banner) {
       <span class="badge ${s.connected ? "good" : "warn"}">${s.connected ? "Ready" : "Setup needed"}</span></div>
     <p class="ai-main-line">Main AI: <strong>${esc(s.name)}</strong> · ${s.id === "builtin" ? "free, offline templates" : s.connected ? "connected on this device" : "no key yet — add your free key"}</p>
     <div class="ai-top-stats">
-      <button type="button" class="ai-stat" data-ai-top="saved"><strong>${favouriteAI.length}</strong><span>saved tools</span></button>
-      <div class="ai-stat"><strong>${window.CAMPUSKIT_AI_TOOLS.length}</strong><span>tools</span></div>
+      <div class="ai-stat"><strong>${window.CAMPUSKIT_AI_TOOLS.length}</strong><span>free-tier tools</span></div>
       <div class="ai-stat"><strong>${s.used}/${s.limit}</strong><span>AI today</span></div>
     </div>
     <div class="ai-top-actions">
@@ -1237,8 +1228,7 @@ function renderSummaries() {
     const [title, text, stats, bars] = summaryData(t.id);
     const max = Math.max(1, ...bars.map((x) => x[1]));
     banner.style.setProperty("--tool", t.color); banner.style.setProperty("--tool2", t.color2);
-    banner.innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p>
-      <div class="summary-stats">${stats.map(([v, l]) => `<div><strong>${v}</strong><span>${esc(l)}</span></div>`).join("")}</div>
+    banner.innerHTML = `<div class="summary-stats">${stats.map(([v, l]) => `<div><strong>${v}</strong><span>${esc(l)}</span></div>`).join("")}</div>
       ${bars.length ? `<div class="mini-bars">${bars.slice(0, 4).map(([label, value]) =>
         `<div class="mini-bar"><span>${esc(label)}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${value / max * 100}%"></span></span><strong>${value}</strong></div>`).join("")}</div>` : ""}`;
   });
