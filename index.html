@@ -96,6 +96,8 @@
       </label>
       <label>Date / venue <input name="detail" placeholder="e.g. 25 Dec, Main Hall"></label>
       <button class="btn primary" type="submit">Make captions</button>
+      <button class="btn" type="button" id="captionPromptBtn">Copy AI prompt</button>
+      <p class="muted small">AI prompt: paste into Grok or any AI for more options.</p>
     </form>
     <div id="captionOut" class="stack"></div>
     <div class="card saved-card"><div class="row"><h2>Saved captions</h2><span class="badge" id="savedCaptionCount">0</span></div><div id="savedCaptionList" class="stack"></div></div>
@@ -163,9 +165,10 @@
       <label>Task <input name="title" required></label>
       <label>Owner <input name="owner" placeholder="e.g. PR &amp; Media"></label>
       <label>Due <input name="due" type="date"></label>
+      <label>Priority <select name="priority"><option>Normal</option><option>High</option><option>Low</option></select></label>
       <button class="btn primary" type="submit">Add task</button>
     </form>
-    <div class="card"><h2>Tasks</h2><div id="taskList" class="stack"></div></div>
+    <div class="card"><h2>Tasks</h2><div class="chip-row"><button class="chip active" data-task-filter="All">All</button><button class="chip" data-task-filter="Open">Open</button><button class="chip" data-task-filter="Overdue">Overdue</button><button class="chip" data-task-filter="Done">Done</button></div><div id="taskList" class="stack"></div></div>
   </section>
 
   <!-- MEMBERS -->
@@ -190,6 +193,7 @@
       <label class="check"><input type="checkbox" name="gbPhone"> Allow club leads to see phone</label>
       <button class="btn primary" type="submit">Add member</button>
     </form>
+    <div class="card"><h2>Import / export members</h2><p class="muted small">CSV columns: name, email, phone, gender, team, role. Female phone numbers are never exported.</p><div class="button-row"><label class="btn file-btn">Import CSV<input id="memberCsv" type="file" accept=".csv,text/csv" hidden></label><button class="btn" id="memberExportBtn" type="button">Export CSV</button></div></div>
     <label class="search">Search <input id="memberSearch" placeholder="Name, team, role"></label>
     <div class="chip-row" id="wingChips"></div>
     <div class="member-stats" id="memberStats"></div>
@@ -295,6 +299,19 @@
       </article>
     </div>
 
+    <div class="section-head"><h2>Budget</h2></div>
+    <article class="card"><div id="budgetSummary" class="member-stats"></div>
+      <form id="budgetForm" class="mini-form">
+        <label>Title <input name="title" required placeholder="e.g. Venue booking"></label>
+        <label>Type <select name="kind"><option>Expense</option><option>Income</option></select></label>
+        <label>Category <input name="category" placeholder="Event, Fees, Food…"></label>
+        <label>Amount <input name="amount" type="number" min="0" step="any" required placeholder="0"></label>
+        <label>Date <input name="date" type="date"></label>
+        <button class="btn primary" type="submit">Add entry</button>
+      </form>
+      <div id="budgetList" class="stack compact-stack"></div>
+    </article>
+
     <div class="section-head"><h2>Recent</h2></div>
     <article class="card activity-card"><div id="activityList" class="timeline"></div></article>
 
@@ -334,7 +351,7 @@
       <p class="muted" id="syncStatus">Server ready. Create an account or sign in.</p>
       <p class="muted small"><strong>Step 1:</strong> Create account (email + password).<br>
       <strong>Step 2:</strong> Club lead taps Create club and shares the 6-letter code. Members type the code and tap Join club.<br>
-      <strong>Step 3:</strong> Add members, events and tasks. Everyone sees updates in about 12 seconds.</p>
+      <strong>Step 3:</strong> Add members, events and tasks. Everyone sees updates in about 5 seconds while the app is open.</p>
       <details style="margin-top:12px">
         <summary class="muted small">Server settings (already set up)</summary>
         <div class="form" style="margin-top:12px">
@@ -375,6 +392,8 @@
       <p><strong>Every day:</strong> add events, tasks, posts and notices. All members see them. Works offline; edits upload when you are back online.</p>
       <p><strong>Roles:</strong> President / Lead runs the club. Secretary keeps notes and the member list. Treasurer handles money. Team Lead runs one team. Member joins and does tasks.</p>
       <p><strong>Privacy:</strong> female members' phone numbers stay hidden and never leave their device.</p>
+      <p><strong>Attendance:</strong> open an event, tap Attendance, tick who came. Share check-in text with your team.</p>
+      <p><strong>Budget:</strong> Club page → Budget. Add income and expenses; balance updates alone.</p>
       <p><strong>Sample data:</strong> only for exploring. Clear it below before starting your real club, or Reset to start over.</p>
     </div>
 
@@ -383,6 +402,8 @@
       <p class="muted">Saved on this device.</p>
       <div class="button-row">
         <button class="btn" id="exportBtn" type="button">Export</button>
+        <button class="btn" id="reportBtn" type="button">Club report</button>
+        <button class="btn" id="notifyBtn" type="button">Turn on alerts</button>
         <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
         <button class="btn" id="clearSampleBtn" type="button">Clear sample data</button>
         <button class="btn" id="resetBtn" type="button">Reset</button>

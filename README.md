@@ -132,7 +132,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v2.0.2.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v2.1.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -290,3 +290,21 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   run `supabase/fix-live-sync-v2.sql` once in the Supabase SQL
   Editor to enable it. Signup/sign-in verified live; club
   create/join/push/pull verify after that one SQL run.
+
+## v2.1.0 — attendance, budget, tasks, CSV, faster sync
+
+- Event attendance check-in: tick members who came, share
+  check-in text. RSVP kept.
+- Simple club budget in Club page: income, expenses, balance.
+  Any currency — amounts only, no country default.
+- Tasks: priority (High/Normal/Low), All/Open/Overdue/Done
+  filters, overdue badge, sorted by priority and due date.
+- Members CSV import (name, email, phone, gender, team, role)
+  with duplicate skip; CSV export never includes female phones.
+- Meeting minutes: copy/share or download as text.
+- Captions: Copy AI prompt for Grok or any AI.
+- Notices can be pinned. Club report download in Settings.
+- Live sync polls every 5 seconds while the app is open
+  (paused when hidden); optional browser alerts for updates.
+- Accessibility: visible focus rings, 44px attendance targets,
+  reduced-motion support. Service worker font list fixed to Sora.

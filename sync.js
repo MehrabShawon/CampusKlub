@@ -1,8 +1,8 @@
-/* Campus Klub v2.0.2 — live sync via Supabase (free tier).
+/* Campus Klub v2.1.0 — live sync via Supabase (free tier).
    No SDK bundle: plain fetch to Supabase Auth + PostgREST.
    Privacy: female members' phone numbers are stripped before upload
    and never leave the device. Offline: local data keeps working,
-   pushes retry when back online. Polls every 12s for club changes. */
+   pushes retry when back online. Polls every 5s while visible for club changes. */
 (function () {
   const $ = (s) => document.querySelector(s);
   const LS = "ck_sync";
@@ -98,7 +98,9 @@
       if (!row) { await push(); if (manual) toast("Uploaded your club data"); return; }
       const mine = cfg.session.user && cfg.session.user.id;
       if (row.updated_by !== mine && (!cfg.lastRemote || row.updated_at > cfg.lastRemote)) {
-        if (window.CampusKlubSyncBridge.applyState(row.state)) toast("Updated from club");
+        if (window.CampusKlubSyncBridge.applyState(row.state)) { toast("Updated from club");
+          try { if ("Notification" in window && Notification.permission === "granted" && document.hidden)
+            new Notification("Campus Klub", { body: "Your club workspace was updated." }); } catch (e) {} }
       }
       cfg.lastRemote = row.updated_at; cfg.lastSync = Date.now(); persist(); paint();
       if (dirty) await push();
@@ -113,7 +115,7 @@
   });
   window.addEventListener("online", () => { if (dirty) push(); pull(false); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) pull(false); });
-  setInterval(() => pull(false), 12000);
+  setInterval(() => { if (!document.hidden) pull(false); }, 5000);
 
   const val = (id) => ($(id) ? $(id).value.trim() : "");
   $("#syncSaveServer")?.addEventListener("click", () => {

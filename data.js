@@ -12,7 +12,7 @@ window.CAMPUSKIT_SEED = {
       checklist: ["Book venue", "Confirm chief guest", "Prepare slide deck", "Assign photography", "Print attendance sheet", "Post recap within 24 hours"] }
   ],
   tasks: [
-    { id: "task1", title: "Draft orientation caption", owner: "Media & PR", due: "2027-01-05", done: false },
+    { id: "task1", title: "Draft orientation caption", owner: "Media & PR", due: "2027-01-05", done: false, priority: "High" },
     { id: "task2", title: "Confirm venue booking", owner: "Operations", due: "2027-01-03", done: true }
   ],
   members: [
@@ -43,6 +43,10 @@ window.CAMPUSKIT_SEED = {
     { id: "act1", kind: "events", text: "Orientation checklist created", at: "2026-12-22" },
     { id: "act2", kind: "pr", text: "Recruitment post ready", at: "2026-12-21" },
     { id: "act3", kind: "members", text: "Privacy rule checked", at: "2026-12-20" }
+  ],
+  budget: [
+    { id: "bud1", title: "Membership fees (sample)", kind: "Income", category: "Fees", amount: 500, date: "2026-12-20" },
+    { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21" }
   ],
   opportunities: [
     { id: "opp1", title: "Campus Ambassador Programme (sample)", org: "Example Org", deadline: "2027-01-02", link: "" },

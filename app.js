@@ -61,7 +61,7 @@ for (const key of Object.keys(window.CAMPUSKIT_SEED)) store[key] = load(key, win
 let profile = load("profile", null);
 let navTabs = load("navTabs", ["dashboard", "caption", "pr", "events", "ai"]);
 let currentView = "dashboard";
-let postFilter = "All", wingFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All";
+let postFilter = "All", wingFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All", taskFilter = "All";
 let savedCaptions = load("savedCaptions", []);
 let savedOpps = load("savedOpps", []);
 let favouriteAI = load("favouriteAI", []); if (!Array.isArray(favouriteAI)) favouriteAI = [];
@@ -283,6 +283,12 @@ $("#captionForm").addEventListener("submit", (e) => {
   logActivity("Made captions", "caption");
 });
 
+$("#captionPromptBtn")?.addEventListener("click", async (e) => {
+  const f = new FormData($("#captionForm"));
+  const prompt = `Write 5 social media captions for ${f.get("club") || "our club"} about ${f.get("event") || "our event"}. Type: ${f.get("type")}. Tone: ${f.get("tone")}. Language: ${f.get("lang")}. Details: ${f.get("detail") || "none"}. Keep each caption short, human and ready to post. Add 3-5 hashtags. Do not invent names, dates or numbers.`;
+  await copyText(prompt, e.currentTarget); showToast("AI prompt copied. Paste into Grok");
+});
+
 /* ---------- PR ---------- */
 $("#prForm").addEventListener("submit", (e) => {
   e.preventDefault();
@@ -371,16 +377,39 @@ function renderEvents() {
      <div class="progress-line" aria-label="${pct}% checklist complete"><i style="width:${pct}%"></i></div>
      <div>${(x.checklist || []).map((c, i) => `<button type="button" class="check-task ${done.has(i) ? "done" : ""}" data-check-event="${x.id}:${i}" aria-pressed="${done.has(i)}"><span class="box">${done.has(i) ? svgIcon("check") : ""}</span><span>${esc(c)}</span></button>`).join("")}</div>
      <div class="rsvp-row"><button class="rsvp ${x.rsvpChoice === "going" ? "selected" : ""}" data-rsvp="${x.id}:going">Going · ${rsvp.going}</button>
-     <button class="rsvp ${x.rsvpChoice === "maybe" ? "selected" : ""}" data-rsvp="${x.id}:maybe">Maybe · ${rsvp.maybe}</button></div></article>`;
+     <button class="rsvp ${x.rsvpChoice === "maybe" ? "selected" : ""}" data-rsvp="${x.id}:maybe">Maybe · ${rsvp.maybe}</button></div>
+     <details class="attendance"><summary>Attendance · ${(x.attendance || []).length} checked in</summary>
+       <div class="attend-grid">${store.members.length ? store.members.map((m) => `<button type="button" class="chip ${(x.attendance || []).includes(m.id) ? "active" : ""}" data-attend="${x.id}:${m.id}" aria-pressed="${(x.attendance || []).includes(m.id)}">${esc(m.name)}</button>`).join("") : "<p class=\"muted small\">Add members first.</p>"}</div>
+       <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button></p>
+     </details></article>`;
   }).join("") || emptyState("No events yet"," Create your first event above.");
 }
 function renderTasks() {
-  $("#taskList").innerHTML = store.tasks.length ? store.tasks.map((x) =>
+  const today = new Date(); today.setHours(0,0,0,0);
+  const overdue = (x) => !x.done && x.due && new Date(x.due + "T00:00:00") < today;
+  const rank = { High: 0, Normal: 1, Low: 2 };
+  const list = [...store.tasks].filter((x) => taskFilter === "All" || (taskFilter === "Open" && !x.done) || (taskFilter === "Done" && x.done) || (taskFilter === "Overdue" && overdue(x)))
+    .sort((a,b) => (a.done - b.done) || ((rank[a.priority] ?? 1) - (rank[b.priority] ?? 1)) || String(a.due||"9999").localeCompare(String(b.due||"9999")));
+  $("#taskList").innerHTML = list.length ? list.map((x) =>
     `<article class="item"><div class="row card-title">${cardIcon("tasks")}<h3>${x.done ? "✓ " : ""}${esc(x.title)}</h3>
      <button class="delete" type="button" data-del="tasks:${x.id}">Delete</button></div>
+     <p><span class="badge ${x.priority === "High" ? "warn" : ""}">${esc(x.priority || "Normal")}</span>${overdue(x) ? '<span class="badge warn">Overdue</span>' : ""}</p>
      <p class="muted">${esc(x.owner || "Unassigned")}${x.due ? " · due " + esc(x.due) : ""}</p>
      <button class="btn" type="button" data-done="${x.id}">${x.done ? "Mark not done" : "Mark done"}</button></article>`).join("")
-    : emptyState("No tasks yet"," Add a task and give it an owner.");
+    : emptyState("No tasks here"," Add a task and give it an owner.");
+}
+
+function renderBudget() {
+  if (!Array.isArray(store.budget)) store.budget = [];
+  const fmt = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const income = store.budget.filter((x) => x.kind === "Income").reduce((a,x) => a + Number(x.amount || 0), 0);
+  const expense = store.budget.filter((x) => x.kind !== "Income").reduce((a,x) => a + Number(x.amount || 0), 0);
+  const sum = $("#budgetSummary"); if (!sum) return;
+  sum.innerHTML = `<div class="mini-stat"><strong>${fmt(income)}</strong><span>Income</span></div><div class="mini-stat"><strong>${fmt(expense)}</strong><span>Expenses</span></div><div class="mini-stat"><strong>${fmt(income - expense)}</strong><span>Balance</span></div>`;
+  $("#budgetList").innerHTML = store.budget.length ? [...store.budget].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).map((x) =>
+    `<article class="item"><div class="row"><h3>${esc(x.title)}</h3><button class="delete" type="button" data-del="budget:${x.id}">Delete</button></div>
+     <p><span class="badge ${x.kind === "Income" ? "good" : "warn"}">${esc(x.kind)}</span><span class="badge">${fmt(x.amount)}</span>${x.category ? `<span class="badge">${esc(x.category)}</span>` : ""}${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}</p></article>`).join("")
+    : emptyState("No budget entries yet"," Add fees, sponsorship or event costs above.");
 }
 
 /* ---------- members with privacy rule ---------- */
@@ -434,6 +463,7 @@ function renderMeetings() {
      ${x.date ? `<p><span class="badge">${esc(x.date)}</span></p>` : ""}
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
+     ${x.minutes || x.agenda ? `<p><button class="btn" type="button" data-share-meeting="${x.id}">Copy minutes</button> <button class="btn" type="button" data-download-meeting="${x.id}">Download</button></p>` : ""}
      ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div><p><button class="btn" type="button" data-meeting-tasks="${x.id}">Make tasks</button></p>` : ""}
      </article>`).join("") || emptyState("No meetings yet"," Add your first meeting above.");
 }
@@ -488,7 +518,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
+  renderDocs(); renderOpps(); renderAI(); renderBudget(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
 }
 
 /* ---------- onboarding: any club, anywhere ---------- */
@@ -742,9 +772,9 @@ function renderPulse() {
       <span class="timeline-icon">${svgIcon(t.icon)}</span><span><strong>${esc(x.title)}</strong><small>${esc(x.label)}</small></span>
       <span class="timeline-date">${fmtDate(x.date)}</span></button>`;
   }).join("") || emptyState("Nothing coming up", " Add an event, task or deadline.");
-  $("#announcementList").innerHTML = (store.announcements || []).slice(0, 4).map((x) =>
-    `<article class="announcement"><div class="row"><strong>${esc(x.title)}</strong><span class="badge">${esc(x.tag || "Notice")}</span></div>
-     ${x.body ? `<p>${esc(x.body)}</p>` : ""}<p class="small muted">${fmtDate(x.date)}</p></article>`).join("")
+  $("#announcementList").innerHTML = [...(store.announcements || [])].sort((a,b)=>(b.pinned||0)-(a.pinned||0)).slice(0, 6).map((x) =>
+    `<article class="announcement"><div class="row"><strong>${x.pinned ? "📌 " : ""}${esc(x.title)}</strong><span class="badge">${esc(x.tag || "Notice")}</span></div>
+     ${x.body ? `<p>${esc(x.body)}</p>` : ""}<p class="small muted">${fmtDate(x.date)} <button class="chip" type="button" data-pin-ann="${x.id}">${x.pinned ? "Unpin" : "Pin"}</button></p></article>`).join("")
     || emptyState("No notices", " Post a notice for your members.");
   const poll = (store.polls || [])[0];
   if (poll) {
@@ -792,7 +822,8 @@ function searchIndex() {
     ...store.docs.map((x) => ({ title: x.title, sub: x.category, kind: "docs" })),
     ...store.meetings.map((x) => ({ title: x.title, sub: `Meeting · ${fmtDate(x.date)}`, kind: "meetings" })),
     ...store.opportunities.map((x) => ({ title: x.title, sub: `Deadline · ${fmtDate(x.deadline)}`, kind: "opportunities" })),
-    ...(store.announcements || []).map((x) => ({ title: x.title, sub: "Announcement", kind: "club" }))
+    ...(store.announcements || []).map((x) => ({ title: x.title, sub: "Announcement", kind: "club" })),
+    ...(store.budget || []).map((x) => ({ title: x.title, sub: `Budget · ${x.kind} ${x.amount}`, kind: "club" }))
   ];
 }
 function renderSearch() {
@@ -831,7 +862,7 @@ $("#pollForm")?.addEventListener("submit", (e) => {
 });
 $("#docSearch")?.addEventListener("input", renderDocs);
 $("#aiSearch")?.addEventListener("input", renderAI);
-document.addEventListener("click", (e) => {
+document.addEventListener("click", async (e) => {
   if (e.target.closest("[data-close-quick]")) $("#quickOverlay").hidden = true;
   if (e.target.closest("[data-close-search]")) $("#searchOverlay").hidden = true;
   const searchGo = e.target.closest("[data-search-go]");
@@ -849,13 +880,14 @@ document.addEventListener("click", (e) => {
     else { poll.options[next].votes++; poll.voted = next; }
     save("polls", store.polls); renderPulse(); showToast(poll.voted === null ? "Vote removed" : "Vote counted");
   }
-  const chip = e.target.closest("[data-post-filter],[data-wing-filter],[data-doc-filter],[data-opp-filter],[data-ai-filter]");
+  const chip = e.target.closest("[data-post-filter],[data-wing-filter],[data-doc-filter],[data-opp-filter],[data-ai-filter],[data-task-filter]");
   if (chip) {
     if (chip.dataset.postFilter) { postFilter = chip.dataset.postFilter; $$("[data-post-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderPosts(); }
     if (chip.dataset.wingFilter) { wingFilter = chip.dataset.wingFilter; renderMembers(); }
     if (chip.dataset.docFilter) { docFilter = chip.dataset.docFilter; renderDocs(); }
     if (chip.dataset.oppFilter) { oppFilter = chip.dataset.oppFilter; $$("[data-opp-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderOpps(); }
     if (chip.dataset.aiFilter) { aiFilter = chip.dataset.aiFilter; renderAI(); }
+    if (chip.dataset.taskFilter) { taskFilter = chip.dataset.taskFilter; $$("[data-task-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderTasks(); }
   }
   const check = e.target.closest("[data-check-event]");
   if (check) {
@@ -900,6 +932,41 @@ document.addEventListener("click", (e) => {
     favouriteAI = favouriteAI.includes(name) ? favouriteAI.filter((x) => x !== name) : [...favouriteAI, name];
     save("favouriteAI", favouriteAI); renderAI(); showToast(favouriteAI.includes(name) ? `${name} saved` : `${name} removed`);
   }
+  const attend = e.target.closest("[data-attend]");
+  if (attend) {
+    const [eid, mid] = attend.dataset.attend.split(":");
+    const event = store.events.find((x) => x.id === eid); if (!event) return;
+    event.attendance = event.attendance || [];
+    event.attendance = event.attendance.includes(mid) ? event.attendance.filter((x) => x !== mid) : [...event.attendance, mid];
+    save("events", store.events); renderEvents();
+    showToast(`${event.attendance.length} checked in`);
+  }
+  const shareEvent = e.target.closest("[data-share-event]");
+  if (shareEvent) {
+    const event = store.events.find((x) => x.id === shareEvent.dataset.shareEvent); if (!event) return;
+    const names = (event.attendance || []).map((id) => store.members.find((m) => m.id === id)?.name).filter(Boolean);
+    const text = `${event.name}${event.date ? " · " + event.date : ""}\nChecked in (${names.length}): ${names.join(", ") || "none yet"}\nOpen Campus Klub → Events → Attendance to check in.`;
+    if (navigator.share) { try { await navigator.share({ title: event.name, text }); } catch {} }
+    else await copyText(text, shareEvent);
+  }
+  const pinAnn = e.target.closest("[data-pin-ann]");
+  if (pinAnn) {
+    const ann = store.announcements.find((x) => x.id === pinAnn.dataset.pinAnn); if (!ann) return;
+    ann.pinned = !ann.pinned; save("announcements", store.announcements); renderPulse();
+    showToast(ann.pinned ? "Pinned" : "Unpinned");
+  }
+  const meetingText = (m) => `${m.title}${m.date ? " · " + m.date : ""}\n\nAgenda\n${m.agenda || "-"}\n\nMinutes\n${m.minutes || "-"}\n\nAction items\n${m.actions || "-"}`;
+  const shareMeeting = e.target.closest("[data-share-meeting]");
+  if (shareMeeting) {
+    const m = store.meetings.find((x) => x.id === shareMeeting.dataset.shareMeeting); if (!m) return;
+    if (navigator.share) { try { await navigator.share({ title: m.title, text: meetingText(m) }); } catch {} }
+    else await copyText(meetingText(m), shareMeeting);
+  }
+  const dlMeeting = e.target.closest("[data-download-meeting]");
+  if (dlMeeting) {
+    const m = store.meetings.find((x) => x.id === dlMeeting.dataset.downloadMeeting); if (!m) return;
+    downloadText(meetingText(m), "meeting-minutes.txt");
+  }
   const meetingTasks = e.target.closest("[data-meeting-tasks]");
   if (meetingTasks) {
     const meeting = store.meetings.find((x) => x.id === meetingTasks.dataset.meetingTasks); if (!meeting) return;
@@ -912,6 +979,68 @@ document.addEventListener("click", (e) => {
     logActivity(`Created ${lines.length} tasks from ${meeting.title}`, "meetings", false);
     renderAll(); showToast(`${lines.length} tasks added`);
   }
+});
+function downloadText(text, name, type = "text/plain") {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$("#budgetForm")?.addEventListener("submit", (e) => {
+  e.preventDefault(); const f = new FormData(e.target);
+  if (!Array.isArray(store.budget)) store.budget = [];
+  store.budget.unshift({ id: uid(), title: f.get("title"), kind: f.get("kind"), category: f.get("category"),
+    amount: Number(f.get("amount") || 0), date: f.get("date") || new Date().toISOString().slice(0,10) });
+  save("budget", store.budget); e.target.reset();
+  logActivity(`Budget: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Budget saved");
+});
+const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+$("#memberExportBtn")?.addEventListener("click", () => {
+  const rows = [["name","email","phone","gender","team","role"],
+    ...store.members.map((m) => [m.name, m.email || "", m.gender === "female" ? "" : (m.phone || ""), m.gender || "", m.wing || "", m.role || ""])];
+  downloadText(rows.map((r) => r.map(csvCell).join(",")).join("\n"), "campus-klub-members.csv", "text/csv");
+  showToast("Members exported. Female phones hidden");
+});
+$("#memberCsv")?.addEventListener("change", async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  const text = await file.text();
+  const lines = text.split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) { showToast("Empty CSV"); return; }
+  const split = (line) => { const out=[]; let cur="", q=false;
+    for (let i=0;i<line.length;i++){ const c=line[i];
+      if (c==='"'){ if(q && line[i+1]==='"'){cur+='"';i++;} else q=!q; }
+      else if (c==="," && !q){ out.push(cur.trim()); cur=""; } else cur+=c; }
+    out.push(cur.trim()); return out; };
+  const head = split(lines[0]).map((h) => h.toLowerCase());
+  const hasHead = head.includes("name");
+  const idx = (names, fallback) => { const i = head.findIndex((h) => names.includes(h)); return i >= 0 ? i : fallback; };
+  const cols = { name: idx(["name","full name"],0), email: idx(["email"],1), phone: idx(["phone","mobile"],2),
+    gender: idx(["gender"],3), wing: idx(["team","wing","department"],4), role: idx(["role"],5) };
+  let added = 0, skipped = 0;
+  for (const line of lines.slice(hasHead ? 1 : 0)) {
+    const c = split(line); const name = c[cols.name]; if (!name) { skipped++; continue; }
+    const email = c[cols.email] || "";
+    if (store.members.some((m) => (email && m.email === email) || m.name.toLowerCase() === name.toLowerCase())) { skipped++; continue; }
+    const g = String(c[cols.gender] || "other").toLowerCase();
+    store.members.unshift({ id: uid(), name, email, phone: c[cols.phone] || "",
+      gender: g.startsWith("f") ? "female" : g.startsWith("m") ? "male" : "other",
+      wing: c[cols.wing] || "General", role: c[cols.role] || "Member", gbPhone: false });
+    added++;
+  }
+  save("members", store.members); e.target.value = "";
+  logActivity(`Imported ${added} members`, "members", false); renderAll();
+  showToast(`${added} members added${skipped ? ", " + skipped + " skipped" : ""}`);
+});
+$("#reportBtn")?.addEventListener("click", () => {
+  const income = (store.budget||[]).filter(x=>x.kind==="Income").reduce((a,x)=>a+Number(x.amount||0),0);
+  const expense = (store.budget||[]).filter(x=>x.kind!=="Income").reduce((a,x)=>a+Number(x.amount||0),0);
+  const text = `Campus Klub report\n${profile ? profile.club : "My club"} · ${new Date().toLocaleDateString()}\n\nMembers: ${store.members.length}\nEvents: ${store.events.length}\nTasks: ${store.tasks.filter(x=>x.done).length}/${store.tasks.length} done\nPosts: ${store.posts.length}\nMeetings: ${store.meetings.length}\nBudget balance: ${income-expense} (income ${income}, expenses ${expense})\n\nComing up\n${upcomingItems().slice(0,10).map(x=>"- "+x.title+" · "+x.date).join("\n") || "Nothing scheduled"}\n\nRecent activity\n${(store.activity||[]).slice(0,10).map(x=>"- "+x.text).join("\n")}`;
+  downloadText(text, "campus-klub-report.txt"); showToast("Report downloaded");
+});
+$("#notifyBtn")?.addEventListener("click", async () => {
+  if (!("Notification" in window)) { showToast("Alerts not supported here"); return; }
+  const p = await Notification.requestPermission();
+  showToast(p === "granted" ? "Alerts on" : "Alerts off");
+  if (p === "granted") new Notification("Campus Klub", { body: "You will see club updates here while the app is open." });
 });
 renderPulse();
 
