@@ -74,6 +74,9 @@
           <option value="recruitment">Recruitment</option>
           <option value="achievement">Achievement / win</option>
           <option value="announcement">Announcement</option>
+          <option value="deadline">Deadline / reminder</option>
+          <option value="recap">Recap / highlights</option>
+          <option value="invitation">Invitation</option>
         </select>
       </label>
       <label>Tone
@@ -107,6 +110,15 @@
     <div class="chip-row subnav"><button class="chip" data-scroll-to="prForm">Press release</button><button class="chip" data-scroll-to="coverageForm">Coverage</button><button class="chip" data-scroll-to="postForm">Posts</button></div>
     <form class="card form" id="prForm">
       <h2>Press release</h2>
+      <label>Release type
+        <select name="ptype">
+          <option value="report">Event report</option>
+          <option value="announcement">Announcement</option>
+          <option value="results">Results / winners</option>
+          <option value="call">Call for participation</option>
+          <option value="partnership">Partnership</option>
+        </select>
+      </label>
       <label>Headline <input name="headline" required placeholder="Club hosts national workshop"></label>
       <label>Club <input name="club" placeholder="e.g. Robotics Club" required></label>
       <label>Place <input name="place" placeholder="Your city" required></label>

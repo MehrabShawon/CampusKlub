@@ -1414,6 +1414,68 @@ const STYLE_PROFILE = {
 };
 const CAPTION_STYLE = "Caption style engine (statistical pattern profile only; write fully original text, never reproduce or closely paraphrase any existing post):\n" + STYLE_PROFILE.caption;
 const PRESS_STYLE = "Press-release style engine (statistical pattern profile only; write fully original text, never reproduce or closely paraphrase any existing release):\n" + STYLE_PROFILE.press;
+
+/* Quality engine v2.9: type overlays + rubric + regenerate-if-weak.
+   Quality first; the app checks structure locally and asks the AI to
+   rewrite once when the draft fails the rubric. */
+const CAPTION_TYPES = {
+  workshop: "Workshop/session: hook on the skill or problem solved, who should attend, what they will walk away with; CTA register/join; labelled date/time/venue if given.",
+  orientation: "Orientation: welcoming hook for newcomers, belonging and what the club does, meet-the-team warmth; CTA join/see you there; low pressure, high warmth.",
+  competition: "Competition: stakes hook (prize, title, deadline), team size and eligibility if given, challenge tone; CTA form your team/register; tag-your-teammates prompt fits.",
+  recruitment: "Recruitment: hook on identity and growth ('your people are here' energy without copying phrases), roles/wings if given, deadline pressure if given; CTA apply now; speak to first-years directly.",
+  achievement: "Achievement/win: celebration hook naming the result first, credit the team, gratitude line, pride without arrogance; CTA congratulate/share; hashtags include the achievement theme.",
+  announcement: "Announcement: news hook in line one (what changed), why it matters to members, what happens next; CTA stay tuned/read more; keep it crisp.",
+  deadline: "Deadline/reminder: urgency hook with the time left if given, what closes, last clear instruction; CTA submit/register before it closes; repeat the deadline in the labelled block.",
+  recap: "Recap: past-tense highlight hook, 2-3 concrete moments or numbers if given, thank participants/guests, forward look to the next one; CTA share your photos/tag us.",
+  invitation: "Invitation: direct personal invite hook, who is invited and why they belong, labelled date/time/venue; CTA see you there/bring a friend."
+};
+const PRESS_TYPES = {
+  report: "Event report: past tense, lead with what was held and scale, programme flow, guests, outcomes, closing continuity.",
+  announcement: "Announcement: present/future tense, lead with the news and effective date, why it matters, what members/public should do next, contact close.",
+  results: "Results/winners: lead with the winning result, then runners-up and prizes exactly as given, judges if given, quotes only if supplied, congratulations close.",
+  call: "Call for participation: lead with the opportunity and deadline, eligibility and process exactly as given, benefits, how to apply, contact close. No invented deadlines or prizes.",
+  partnership: "Partnership/collaboration: lead with both parties and purpose, what each side brings (only if given), expected impact, quotes only if supplied, forward close."
+};
+const QUALITY_RUBRIC = [
+  "Quality rubric -- score your draft silently out of 10 before answering:",
+  "Hook strength 2, structure/rhythm 2, voice/vibe fit 2, facts exact and complete 2, CTA/labels/hashtags or headline/brief/close 2.",
+  "If the score is below 8, rewrite the weak parts first. Output only the final polished text, never the score or your reasoning.",
+  "Vibe guardrails: human, specific, confident; no generic AI filler ('in today's fast-paced world', 'delve', 'unlock your potential', 'game-changer'), no stacked hype adjectives, no repeated sentence openings."
+].join("\n");
+function captionQuality(text) {
+  const issues = []; let score = 10;
+  const blocks = text.split(/\n\s*\n|(?=^\s*[1-5][.)]\s)/m).filter((b) => b.trim().length > 30);
+  if (blocks.length < 3) { score -= 3; issues.push("give 5 clearly separated numbered captions"); }
+  const tags = (text.match(/#\w+/g) || []).length;
+  if (tags < 3) { score -= 2; issues.push("end each caption with 3 specific hashtags"); }
+  if (!/\b(join|register|apply|tag|secure|submit|book|grab|sign up|see you|share|comment|follow)\b/i.test(text)) { score -= 2; issues.push("add one clear call to action per caption"); }
+  const longLines = text.split("\n").filter((l) => l.split(/\s+/).length > 24).length;
+  if (longLines > 2) { score -= 2; issues.push("break long lines into short one-idea lines"); }
+  if (/delve|game-changer|unlock your potential|fast-paced world/i.test(text)) { score -= 2; issues.push("remove generic AI filler phrases"); }
+  if (text.split(/\s+/).length < 180) { score -= 1; issues.push("each caption should be a full 70-130 words"); }
+  return { score, issues };
+}
+function pressQuality(text) {
+  const issues = []; let score = 10;
+  const paras = text.split(/\n\s*\n/).filter((p) => p.trim());
+  if (paras.length < 5) { score -= 3; issues.push("use headline, brief, then at least 4 body paragraphs"); }
+  if (text.split(/\s+/).length < 220) { score -= 2; issues.push("develop the release fully from the given facts (aim 350-650 words when facts allow)"); }
+  if (/delve|game-changer|unlock your potential|fast-paced world/i.test(text)) { score -= 2; issues.push("remove generic AI filler phrases"); }
+  if (!/\b(held|announced|organised|organized|participants|teams|students|initiative|programme|program)\b/i.test(text)) { score -= 1; issues.push("use natural campus press vocabulary"); }
+  const first = (paras[0] || "").trim();
+  if (first.length > 160) { score -= 1; issues.push("headline should be one sentence-case line of about 10-14 words"); }
+  return { score, issues };
+}
+async function askAIWithQuality(prompt, style, checker, btn) {
+  let text = await askAI(prompt, style + "\n" + QUALITY_RUBRIC, { skipCooldown: true });
+  const first = checker(text);
+  if (first.score >= 8) return text;
+  if (btn) btn.textContent = "Polishing draft…";
+  try {
+    const retry = await askAI(prompt + "\n\nYour previous draft was weak. Fix exactly these points and rewrite fully:\n- " + first.issues.join("\n- ") + "\nPrevious draft:\n" + text, style + "\n" + QUALITY_RUBRIC, { skipCooldown: true });
+    return checker(retry).score >= first.score ? retry : text;
+  } catch (e) { return text; }
+}
 const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AI_KEY_LS) || localStorage.getItem("ck_grok_key_local_only") || "{}"); } catch (e) { return {}; } };
 const aiSaveCfg = (cfg) => localStorage.setItem(AI_KEY_LS, JSON.stringify(cfg));
 const aiProvider = () => AI_PROVIDERS[aiCfg().provider] ? aiCfg().provider : "gemini";
@@ -1436,14 +1498,14 @@ function aiPaint() {
     : p.name + " selected. Paste your own free key to write captions and press releases with AI.";
   if ($("#aiUsage")) $("#aiUsage").textContent = "Usage guard: " + u.count + " AI requests today on this device (limit " + (cfg.dailyLimit || 30) + "). This protects a shared quota from running out.";
 }
-async function askAI(prompt, style) {
+async function askAI(prompt, style, opts) {
   const cfg = aiCfg(), id = aiProvider(), p = AI_PROVIDERS[id];
   if (id === "builtin") throw new Error("Built-in templates selected. Choose Gemini or Grok in Settings → AI provider, or use Make captions / Make release.");
   const key = cfg.keys && cfg.keys[id];
   if (!key) { go("settings"); throw new Error("Paste your free " + p.name + " API key in Settings → AI provider first."); }
   const u = aiUsageToday(cfg), limit = cfg.dailyLimit || 30;
   if (u.count >= limit) throw new Error("Daily AI limit reached on this device (" + limit + "). Raise it in Settings → AI provider, or use built-in templates. This guard stops one device draining a shared quota.");
-  if (Date.now() - (u.last || 0) < 3000) throw new Error("Wait a few seconds between AI requests.");
+  if (!(opts && opts.skipCooldown) && Date.now() - (u.last || 0) < 3000) throw new Error("Wait a few seconds between AI requests.");
   u.count++; u.last = Date.now(); aiSaveCfg(cfg); aiPaint();
   const model = (cfg.models && cfg.models[id]) || p.model;
   const system = "You help campus clubs write. Be accurate. Never invent names, dates, numbers, links or quotes. Keep output ready to use.\\n" + (style || "");
@@ -1498,7 +1560,8 @@ $("#captionGrokBtn")?.addEventListener("click", async (e) => {
   const f = new FormData($("#captionForm"));
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Asking AI…";
   try {
-    const text = await askAI(`Write 5 ready-to-post social media captions. Club: ${f.get("club") || "our club"}. Event/topic: ${f.get("event") || "our event"}. Type: ${f.get("type")}. Tone: ${f.get("tone")}. Language: ${f.get("lang")}. Details given by user: ${f.get("detail") || "none"}. Number them 1-5. Vary the hook each time.`, CAPTION_STYLE);
+    const type = f.get("type") || "announcement";
+    const text = await askAIWithQuality(`Write 5 ready-to-post social media captions, each a full caption. Club: ${f.get("club") || "our club"}. Event/topic: ${f.get("event") || "our event"}. Type: ${type}. Tone: ${f.get("tone")}. Language: ${f.get("lang")}. Details given by user: ${f.get("detail") || "none"}. Number them 1-5. Vary the hook angle each time: deadline, question, celebration, challenge, invitation.`, CAPTION_STYLE + "\nType overlay: " + (CAPTION_TYPES[type] || CAPTION_TYPES.announcement), captionQuality, btn);
     $("#captionOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>AI captions</h3><span class="badge">${esc(AI_PROVIDERS[aiProvider()].name)}</span></div><div class="output">${esc(text)}</div><p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button></p></article>`;
     logActivity("AI captions", "caption");
   } catch (err) { showToast(err.message); }
@@ -1508,7 +1571,8 @@ $("#prGrokBtn")?.addEventListener("click", async (e) => {
   const f = new FormData($("#prForm"));
   const btn = e.currentTarget; btn.disabled = true; btn.textContent = "Asking AI…";
   try {
-    const text = await askAI(`Write a clean press release from only these facts. Headline idea: ${f.get("headline") || ""}. Club: ${f.get("club") || ""}. Place: ${f.get("place") || ""}. Date: ${f.get("date") || ""}. Details: ${f.get("body") || ""}. Exact quote if given: ${f.get("quote") || "none"}. Media contact if given: ${f.get("contact") || "none"}. Format: Headline, Brief, body paragraphs, media contact only if given.`, PRESS_STYLE);
+    const ptype = f.get("ptype") || "report";
+    const text = await askAIWithQuality(`Write a clean press release from only these facts. Headline idea: ${f.get("headline") || ""}. Club: ${f.get("club") || ""}. Place: ${f.get("place") || ""}. Date: ${f.get("date") || ""}. Details: ${f.get("body") || ""}. Exact quote if given: ${f.get("quote") || "none"}. Media contact if given: ${f.get("contact") || "none"}. Format: Headline, Brief, body paragraphs, media contact only if given.`, PRESS_STYLE + "\nType overlay: " + (PRESS_TYPES[ptype] || PRESS_TYPES.report), pressQuality, btn);
     const url = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
     $("#prOut").innerHTML = `<article class="item ai-featured"><div class="row"><h3>AI press release</h3><span class="badge">${esc(AI_PROVIDERS[aiProvider()].name)}</span></div><div class="output">${esc(text)}</div><p><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button> <a class="btn" href="${url}" download="press-release.txt">Download</a></p></article>`;
     logActivity("AI press release", "pr");

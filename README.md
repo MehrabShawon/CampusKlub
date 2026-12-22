@@ -409,3 +409,17 @@ ever asked for.
 - Prompts include a self-check (hook length, one CTA, hashtags last,
   every fact traceable to the user's input) and forbid invented facts,
   quotes, names and numbers.
+
+## v2.9.0 — quality engine
+
+- Type-specific style overlays: 9 caption types (workshop, orientation,
+  competition, recruitment, achievement, announcement, deadline, recap,
+  invitation) and 5 press types (event report, announcement, results,
+  call for participation, partnership), selectable in the forms.
+- Quality rubric in every AI writing prompt: hook, structure, voice,
+  fact exactness and CTA/headline/close scored silently; below 8/10 the
+  AI rewrites before answering. Generic AI filler phrases are banned.
+- Regenerate-if-weak: the app checks the draft locally (separated
+  captions, hashtags, CTA, line length, filler; press paragraphs, length,
+  headline shape) and automatically asks for one polished rewrite with
+  the exact failure points, keeping whichever draft scores higher.
