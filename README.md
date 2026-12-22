@@ -43,6 +43,20 @@ structured dashboard with hero stats, floating bottom navigation,
 member avatars, empty states and onboarding progress — same 8 tools,
 same privacy rule, stronger alignment and contrast in light/dark.
 
+## v1.2 deep polish
+
+Research-informed original patterns from modern club/team products:
+global search (Ctrl/Cmd-K), quick actions and floating Quick Add,
+club-pulse metrics with task donut and wing-workload bars, a 7-day
+coming-up calendar, noticeboard announcements, interactive club polls,
+recent-activity timeline, richer gradient tool cards with counts, and
+micro-interactions throughout. Tools also gained saved captions,
+interactive event checklists with progress and RSVP, member wing
+filters and stats, document/AI search and filters, saved opportunities,
+favourite AI tools, post-status filters, and one-tap conversion of
+meeting action items into tasks. Same 8 tools, onboarding, offline
+mode and female-phone privacy rule.
+
 ## Live demo
 
 Open `index.html` in any browser. No build step, no server needed.
@@ -92,7 +106,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.1.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.2.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.

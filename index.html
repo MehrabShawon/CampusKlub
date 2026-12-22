@@ -17,6 +17,7 @@
     <span class="brand-text"><strong>Campus Klub</strong><small id="profileLine">Demo club workspace</small></span>
   </button>
   <div class="top-actions">
+    <button class="icon-btn search-trigger" id="searchBtn" type="button" aria-label="Search Campus Klub"></button>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle theme"></button>
     <button class="icon-btn" id="onboardBtn" type="button">Setup</button>
   </div>
@@ -26,19 +27,73 @@
   <!-- DASHBOARD -->
   <section class="view active" id="view-dashboard">
     <div class="hero">
-      <p class="eyebrow">For governing bodies, executives and associates</p>
+      <p class="eyebrow" id="heroGreeting">For governing bodies, executives and associates</p>
       <h1>Run your club from one place.</h1>
       <p class="lede">Captions, PR, events, members, meetings, documents, opportunities and AI tools — built for Bangladeshi campus clubs.</p>
       <div class="hero-actions">
         <button class="btn primary" data-go="caption">Write a caption</button>
         <button class="btn" data-go="ai">AI tools for clubs</button>
       </div>
+      <div class="hero-next" id="heroNext"></div>
       <div class="hero-stats">
         <div><strong>8</strong><span>club tools</span></div>
         <div><strong>3</strong><span>caption languages</span></div>
         <div><strong>100%</strong><span>offline demo</span></div>
       </div>
     </div>
+
+
+    <button class="command-bar" id="commandBar" type="button">
+      <span class="command-icon" aria-hidden="true"></span>
+      <span><strong>Search anything</strong><small>Members, events, tasks, documents, deadlines…</small></span>
+      <kbd>Ctrl K</kbd>
+    </button>
+
+    <div class="section-head"><h2>Quick actions</h2><span>One tap to start</span></div>
+    <div class="quick-grid" id="quickGrid"></div>
+
+    <div class="section-head"><h2>Club pulse</h2><span>Live from your data</span></div>
+    <div class="pulse-grid">
+      <article class="pulse-card pulse-main">
+        <div class="pulse-copy"><p class="eyebrow">Task momentum</p><h3 id="pulseTitle">Your club at a glance</h3><p class="muted" id="pulseText"></p></div>
+        <div class="donut-wrap" id="taskDonut" aria-label="Task completion chart"></div>
+      </article>
+      <div class="metric-grid" id="metricGrid"></div>
+      <article class="pulse-card workload-card">
+        <div class="row"><div><p class="eyebrow">Wing workload</p><h3>Who is carrying what?</h3></div><span class="live-dot">Live</span></div>
+        <div id="wingBars" class="wing-bars"></div>
+      </article>
+    </div>
+
+    <div class="section-head"><h2>Coming up</h2><span>Next 7 days</span></div>
+    <article class="card calendar-card">
+      <div class="week-strip" id="weekStrip" aria-label="Next seven days"></div>
+      <div id="upcomingList" class="timeline"></div>
+    </article>
+
+    <div class="notice-grid">
+      <article class="card noticeboard">
+        <div class="row"><div><p class="eyebrow">Noticeboard</p><h2>Announcements</h2></div><span class="badge solid">Club-wide</span></div>
+        <div id="announcementList" class="stack compact-stack"></div>
+        <form id="announcementForm" class="mini-form">
+          <label>New announcement <input name="title" required placeholder="e.g. Recruitment closes Friday"></label>
+          <label>Details <input name="body" placeholder="One clear line for members"></label>
+          <button class="btn primary" type="submit">Post announcement</button>
+        </form>
+      </article>
+      <article class="card poll-card">
+        <p class="eyebrow">Decision helper</p><h2>Club poll</h2>
+        <div id="pollBox"></div>
+        <form id="pollForm" class="mini-form">
+          <label>Ask members <input name="question" required placeholder="What should we do next?"></label>
+          <label>Options <input name="options" required placeholder="Option A, Option B, Option C"></label>
+          <button class="btn" type="submit">Start new poll</button>
+        </form>
+      </article>
+    </div>
+
+    <div class="section-head"><h2>Recent activity</h2><span>What changed</span></div>
+    <article class="card activity-card"><div id="activityList" class="timeline"></div></article>
 
     <div class="section-head"><h2>All tools</h2><span>Tap to open</span></div>
     <div class="grid" id="toolGrid"></div>
@@ -92,6 +147,7 @@
       <button class="btn primary" type="submit">Generate 3 captions</button>
     </form>
     <div id="captionOut" class="stack"></div>
+    <div class="card saved-card"><div class="row"><h2>Saved captions</h2><span class="badge" id="savedCaptionCount">0 saved</span></div><div id="savedCaptionList" class="stack"></div></div>
   </section>
 
   <!-- PR DASHBOARD -->
@@ -133,7 +189,7 @@
       </label>
       <button class="btn primary" type="submit">Add to calendar</button>
     </form>
-    <div class="card"><h2>Post calendar</h2><div id="postList" class="stack"></div></div>
+    <div class="card"><h2>Post calendar</h2><div class="chip-row" data-chip-group="posts"><button class="chip active" data-post-filter="All">All</button><button class="chip" data-post-filter="Draft">Draft</button><button class="chip" data-post-filter="Ready">Ready</button><button class="chip" data-post-filter="Posted">Posted</button></div><div id="postList" class="stack"></div></div>
   </section>
 
   <!-- EVENT PLANNER -->
@@ -182,6 +238,8 @@
       <button class="btn primary" type="submit">Add member</button>
     </form>
     <label class="search">Search members <input id="memberSearch" placeholder="Name, wing or role"></label>
+    <div class="chip-row" id="wingChips"></div>
+    <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
   </section>
 
@@ -211,6 +269,8 @@
       <label>Note <input name="note"></label>
       <button class="btn primary" type="submit">Add document</button>
     </form>
+    <label class="search">Search documents <input id="docSearch" placeholder="Title, category or note"></label>
+    <div class="chip-row" id="docChips"></div>
     <div id="docList" class="stack"></div>
   </section>
 
@@ -224,12 +284,15 @@
       <label>Link <input name="link" type="url" placeholder="https://"></label>
       <button class="btn primary" type="submit">Add opportunity</button>
     </form>
+    <div class="chip-row"><button class="chip active" data-opp-filter="all">All</button><button class="chip" data-opp-filter="urgent">Closing soon</button><button class="chip" data-opp-filter="saved">Saved</button></div>
     <div id="oppList" class="stack"></div>
   </section>
 
   <!-- AI TOOLS -->
   <section class="view" id="view-ai">
     <div class="page-head" data-head="ai"><div><h1>AI Tools for Clubs</h1><p>Start with Grok, then pick by task. Always check names, dates and numbers before publishing.</p></div></div>
+    <label class="search">Find an AI tool <input id="aiSearch" placeholder="Design, research, video, slides…"></label>
+    <div class="chip-row" id="aiChips"></div>
     <div id="aiList" class="stack"></div>
   </section>
 </main>
@@ -252,8 +315,25 @@
   </div>
 </div>
 
+
+<button class="fab" id="quickAddBtn" type="button" aria-label="Quick add"><span>+</span><strong>Quick add</strong></button>
+<div class="overlay" id="quickOverlay" hidden>
+  <div class="sheet quick-sheet" role="dialog" aria-modal="true" aria-labelledby="quickTitle">
+    <p class="eyebrow">Create in seconds</p><h2 id="quickTitle">What do you want to add?</h2>
+    <div class="quick-sheet-grid" id="quickSheetGrid"></div>
+    <div class="sheet-actions"><button class="btn ghost" data-close-quick type="button">Close</button></div>
+  </div>
+</div>
+<div class="overlay search-overlay" id="searchOverlay" hidden>
+  <div class="sheet search-sheet" role="dialog" aria-modal="true" aria-label="Search Campus Klub">
+    <label class="command-input"><span>Search Campus Klub</span><input id="globalSearch" placeholder="Try a member, event, task or deadline"></label>
+    <div id="searchResults" class="search-results"></div>
+    <div class="sheet-actions"><button class="btn ghost" data-close-search type="button">Close</button></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer>
-  <p>Campus Klub v1.1 · Built by Mehrab Hossan Shawon · Demo data is fictional.</p>
+  <p>Campus Klub v1.2 · Built by Mehrab Hossan Shawon · Demo data is fictional.</p>
 </footer>
 
 <script src="config.js"></script>

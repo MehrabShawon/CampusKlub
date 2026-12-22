@@ -13,21 +13,26 @@ const ICONS = {
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   check: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  bell: '<path d="M18 16H6c1.2-1.4 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.6 2 6z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
+  chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+  heart: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/>'
 };
 const svgIcon = (name) =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
 
 const TOOLS = [
-  { id: "dashboard", icon: "home", short: "Home", color: "#0b4f8a", name: "Dashboard", desc: "All tools and your bottom bar" },
-  { id: "caption", icon: "pen", short: "Caption", color: "#b45309", name: "Caption Studio", desc: "Bangla, English and Banglish captions" },
-  { id: "pr", icon: "news", short: "PR", color: "#0b4f8a", name: "PR Dashboard", desc: "Press releases, coverage, post calendar" },
-  { id: "events", icon: "cal", short: "Events", color: "#0a6b3a", name: "Event Planner", desc: "Checklists and wing tasks" },
-  { id: "members", icon: "users", short: "Members", color: "#6d28d9", name: "Member Manager", desc: "Wings, roles and privacy-safe contacts" },
-  { id: "meetings", icon: "chat", short: "Meetings", color: "#0e7490", name: "Meeting Tools", desc: "Agenda, minutes, action items" },
-  { id: "docs", icon: "folder", short: "Docs", color: "#9a4a00", name: "Document Vault", desc: "Constitution, templates, handover" },
-  { id: "opportunities", icon: "star", short: "Chances", color: "#be185d", name: "Opportunity Board", desc: "Deadlines members should not miss" },
-  { id: "ai", icon: "spark", short: "AI Tools", color: "#12365e", name: "AI Tools for Clubs", desc: "Grok first, then tools by task" }
+  { id: "dashboard", icon: "home", short: "Home", color: "#0b4f8a", color2: "#6d28d9", name: "Dashboard", desc: "All tools and your bottom bar" },
+  { id: "caption", icon: "pen", short: "Caption", color: "#b45309", color2: "#be185d", name: "Caption Studio", desc: "Bangla, English and Banglish captions" },
+  { id: "pr", icon: "news", short: "PR", color: "#075985", color2: "#0e7490", name: "PR Dashboard", desc: "Press releases, coverage, post calendar" },
+  { id: "events", icon: "cal", short: "Events", color: "#047857", color2: "#65a30d", name: "Event Planner", desc: "Checklists and wing tasks" },
+  { id: "members", icon: "users", short: "Members", color: "#6d28d9", color2: "#be185d", name: "Member Manager", desc: "Wings, roles and privacy-safe contacts" },
+  { id: "meetings", icon: "chat", short: "Meetings", color: "#0e7490", color2: "#2563eb", name: "Meeting Tools", desc: "Agenda, minutes, action items" },
+  { id: "docs", icon: "folder", short: "Docs", color: "#92400e", color2: "#b45309", name: "Document Vault", desc: "Constitution, templates, handover" },
+  { id: "opportunities", icon: "star", short: "Chances", color: "#be185d", color2: "#7c3aed", name: "Opportunity Board", desc: "Deadlines members should not miss" },
+  { id: "ai", icon: "spark", short: "AI Tools", color: "#12365e", color2: "#6d28d9", name: "AI Tools for Clubs", desc: "Grok first, then tools by task" }
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -47,6 +52,10 @@ for (const key of Object.keys(window.CAMPUSKIT_SEED)) store[key] = load(key, win
 let profile = load("profile", null);
 let navTabs = load("navTabs", ["dashboard", "caption", "pr", "events", "ai"]);
 let currentView = "dashboard";
+let postFilter = "All", wingFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All";
+let savedCaptions = load("savedCaptions", []);
+let savedOpps = load("savedOpps", []);
+let favouriteAI = load("favouriteAI", []);
 
 /* ---------- navigation ---------- */
 function go(id) {
@@ -63,10 +72,17 @@ function renderNav() {
       ${svgIcon(t.icon)}<span>${esc(t.short)}</span></button>`;
   }).join("");
 }
+const toolCount = (id) => ({
+  caption: savedCaptions.length, pr: store.coverage.length + store.posts.length,
+  events: store.events.length + store.tasks.filter((x) => !x.done).length,
+  members: store.members.length, meetings: store.meetings.length, docs: store.docs.length,
+  opportunities: store.opportunities.length, ai: window.CAMPUSKIT_AI_TOOLS.length
+}[id] ?? 0);
 function renderDashboard() {
   $("#toolGrid").innerHTML = TOOLS.filter((t) => t.id !== "dashboard").map((t) =>
-    `<button type="button" class="tool-card" data-go="${t.id}">
-       <span class="tile" style="background:${t.color}">${svgIcon(t.icon)}</span>
+    `<button type="button" class="tool-card" data-go="${t.id}" style="--tool:${t.color};--tool2:${t.color2}">
+       <span class="tool-count">${toolCount(t.id)} saved</span>
+       <span class="tile">${svgIcon(t.icon)}</span>
        <strong>${esc(t.name)}</strong><span class="desc">${esc(t.desc)}</span>
        <span class="go">Open ${svgIcon("arrow")}</span>
      </button>`).join("");
@@ -75,10 +91,13 @@ function renderDashboard() {
   $("#profileLine").textContent = profile
     ? `${profile.club} · ${profile.wing} · ${profile.role}`
     : "Demo club workspace";
+  renderPulse();
 }
 document.addEventListener("click", (e) => {
   const goBtn = e.target.closest("[data-go]");
   if (goBtn) go(goBtn.dataset.go);
+  const quickBtn = e.target.closest("[data-quick]");
+  if (quickBtn) openQuickTarget(quickBtn.dataset.quick);
   const copyBtn = e.target.closest("[data-copy]");
   if (copyBtn) copyText(copyBtn.dataset.copy, copyBtn);
   const delBtn = e.target.closest("[data-del]");
@@ -86,12 +105,13 @@ document.addEventListener("click", (e) => {
     const [key, id] = delBtn.dataset.del.split(":");
     store[key] = store[key].filter((x) => x.id !== id);
     save(key, store[key]);
-    renderAll();
+    logActivity("Removed an item", key, false);
+    renderAll(); showToast("Deleted");
   }
   const doneBtn = e.target.closest("[data-done]");
   if (doneBtn) {
     const task = store.tasks.find((x) => x.id === doneBtn.dataset.done);
-    if (task) { task.done = !task.done; save("tasks", store.tasks); renderTasks(); }
+    if (task) { task.done = !task.done; save("tasks", store.tasks); logActivity(task.done ? `Completed task: ${task.title}` : `Reopened task: ${task.title}`, "events", false); renderAll(); showToast(task.done ? "Task completed" : "Task reopened"); }
   }
 });
 async function copyText(text, btn) {
@@ -199,9 +219,12 @@ $("#captionForm").addEventListener("submit", (e) => {
   const templates = CAPTIONS[f.get("lang")][f.get("tone")];
   $("#captionOut").innerHTML = templates.map((make, i) => {
     const text = make(f.get("club"), f.get("event"), f.get("detail")) + "\n\n" + TYPE_TAGS[f.get("type")];
-    return `<article class="item"><h3>Option ${i + 1}</h3><div class="output">${esc(text)}</div>
-      <p><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button></p></article>`;
+    const saved = savedCaptions.includes(text);
+    return `<article class="item"><div class="row"><h3>Option ${i + 1}</h3><span class="badge">${text.length} characters</span></div><div class="output">${esc(text)}</div>
+      <p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button>
+      <button class="btn save-btn ${saved ? "saved" : ""}" type="button" data-save-caption="${esc(text)}">${saved ? "Saved" : "Save caption"}</button></p></article>`;
   }).join("");
+  logActivity("Generated three caption options", "caption");
 });
 
 /* ---------- PR ---------- */
@@ -233,7 +256,8 @@ function addFromForm(formId, key, render) {
     store[key].unshift(item);
     save(key, store[key]);
     e.target.reset();
-    render();
+    logActivity(`Added ${item.title || item.headline || item.name || "a new item"}`, key, false);
+    renderAll(); showToast("Saved to Campus Klub");
   });
 }
 const emptyState = (title, hint) =>
@@ -250,7 +274,7 @@ function renderCoverage() {
   ).join("") : emptyState("No coverage yet","Add your first story above.");
 }
 function renderPosts() {
-  const sorted = [...store.posts].sort((a, b) => a.date.localeCompare(b.date));
+  const sorted = [...store.posts].filter((x) => postFilter === "All" || x.status === postFilter).sort((a, b) => a.date.localeCompare(b.date));
   $("#postList").innerHTML = sorted.length ? sorted.map((x) =>
     itemCard("posts", x, x.title, `<span class="badge">${esc(x.platform)}</span><span class="badge">${esc(x.date)}</span><span class="badge">${esc(x.status)}</span>`)
   ).join("") : emptyState("No posts planned yet","Plan your first post above.");
@@ -273,12 +297,18 @@ $("#eventForm").addEventListener("submit", (e) => {
   e.target.reset(); renderEvents();
 });
 function renderEvents() {
-  $("#eventList").innerHTML = store.events.map((x) =>
-    `<article class="item"><div class="row"><h3>${esc(x.name)}</h3>
+  $("#eventList").innerHTML = store.events.map((x) => {
+    const done = new Set(x.doneItems || []);
+    const pct = x.checklist?.length ? Math.round(done.size / x.checklist.length * 100) : 0;
+    const rsvp = x.rsvp || { going: 0, maybe: 0 };
+    return `<article class="item"><div class="row"><h3>${esc(x.name)}</h3>
      <button class="delete" type="button" data-del="events:${x.id}">Delete</button></div>
-     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}</p>
-     <ul class="checklist">${(x.checklist || []).map((c) => `<li>${svgIcon("check")}<span>${esc(c)}</span></li>`).join("")}</ul></article>`).join("")
-    || emptyState("No events yet","Create an event to get its checklist.");
+     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span></p>
+     <div class="progress-line" aria-label="${pct}% checklist complete"><i style="width:${pct}%"></i></div>
+     <div>${(x.checklist || []).map((c, i) => `<button type="button" class="check-task ${done.has(i) ? "done" : ""}" data-check-event="${x.id}:${i}" aria-pressed="${done.has(i)}"><span class="box">${done.has(i) ? svgIcon("check") : ""}</span><span>${esc(c)}</span></button>`).join("")}</div>
+     <div class="rsvp-row"><button class="rsvp ${x.rsvpChoice === "going" ? "selected" : ""}" data-rsvp="${x.id}:going">Going · ${rsvp.going}</button>
+     <button class="rsvp ${x.rsvpChoice === "maybe" ? "selected" : ""}" data-rsvp="${x.id}:maybe">Maybe · ${rsvp.maybe}</button></div></article>`;
+  }).join("") || emptyState("No events yet","Create an event to get its checklist.");
 }
 function renderTasks() {
   $("#taskList").innerHTML = store.tasks.length ? store.tasks.map((x) =>
@@ -300,7 +330,12 @@ function visiblePhone(member) {
 }
 function renderMembers() {
   const q = ($("#memberSearch").value || "").toLowerCase();
-  const list = store.members.filter((m) =>
+  const wings = ["All", ...new Set(store.members.map((m) => m.wing))];
+  $("#wingChips").innerHTML = wings.map((w) => `<button type="button" class="chip ${wingFilter === w ? "active" : ""}" data-wing-filter="${esc(w)}">${esc(w)}</button>`).join("");
+  $("#memberStats").innerHTML = `<div class="mini-stat"><strong>${store.members.length}</strong><span>Members</span></div>
+    <div class="mini-stat"><strong>${new Set(store.members.map((m) => m.wing)).size}</strong><span>Wings</span></div>
+    <div class="mini-stat"><strong>${store.members.filter((m) => m.role === "Governing Body").length}</strong><span>Governing body</span></div>`;
+  const list = store.members.filter((m) => (wingFilter === "All" || m.wing === wingFilter) &&
     [m.name, m.wing, m.role].join(" ").toLowerCase().includes(q));
   const palette = ["#0b4f8a", "#0a6b3a", "#6d28d9", "#b45309", "#be185d", "#0e7490"];
   $("#memberList").innerHTML = list.length ? list.map((m, i) => {
@@ -335,27 +370,40 @@ function renderMeetings() {
      ${x.date ? `<p><span class="badge">${esc(x.date)}</span></p>` : ""}
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
-     ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div>` : ""}
+     ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div><p><button class="btn" type="button" data-meeting-tasks="${x.id}">Turn actions into tasks</button></p>` : ""}
      </article>`).join("") || emptyState("No meetings saved yet","Save your first agenda and minutes above.");
 }
 function renderDocs() {
-  $("#docList").innerHTML = store.docs.map((x) =>
+  const cats = ["All", ...new Set(store.docs.map((x) => x.category))];
+  $("#docChips").innerHTML = cats.map((c) => `<button type="button" class="chip ${docFilter === c ? "active" : ""}" data-doc-filter="${esc(c)}">${esc(c)}</button>`).join("");
+  const q = ($("#docSearch")?.value || "").toLowerCase();
+  const docs = store.docs.filter((x) => (docFilter === "All" || x.category === docFilter) && [x.title,x.category,x.note].join(" ").toLowerCase().includes(q));
+  $("#docList").innerHTML = docs.map((x) =>
     itemCard("docs", x, x.title,
       `<span class="badge">${esc(x.category)}</span> ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a>` : ""}`)
   ).join("") || emptyState("No documents yet","Add your constitution or a template above.");
 }
 function renderOpps() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const sorted = [...store.opportunities].sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const sorted = [...store.opportunities].filter((x) => oppFilter === "all" || (oppFilter === "saved" && savedOpps.includes(x.id)) || (oppFilter === "urgent" && (new Date(x.deadline + "T00:00:00") - today) / 86400000 <= 14 && (new Date(x.deadline + "T00:00:00") - today) >= 0)).sort((a, b) => a.deadline.localeCompare(b.deadline));
   $("#oppList").innerHTML = sorted.map((x) => {
     const days = Math.round((new Date(x.deadline + "T00:00:00") - today) / 86400000);
     const label = days < 0 ? "Closed" : days === 0 ? "Closes today" : `${days} days left`;
-    return itemCard("opportunities", x, x.title,
-      `${esc(x.org || "")} · deadline ${esc(x.deadline)} <span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""}`);
+    return `<article class="item"><div class="row"><h3>${esc(x.title)}</h3><button class="delete" type="button" data-del="opportunities:${x.id}">Delete</button></div>
+      <p class="muted">${esc(x.org || "")} · deadline ${esc(x.deadline)}</p>
+      <p><span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>
+      <button class="chip ${savedOpps.includes(x.id) ? "active" : ""}" type="button" data-save-opp="${x.id}">${savedOpps.includes(x.id) ? "Saved" : "Save"}</button>
+      ${x.link ? `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""}</p></article>`;
   }).join("") || emptyState("No opportunities yet","Add a deadline members should not miss.");
 }
 function renderAI() {
-  $("#aiList").innerHTML = window.CAMPUSKIT_AI_TOOLS.map((t, i) =>
+  const filters = ["All", "Design", "Research", "Video", "Slides", "Writing", "Favourites"];
+  $("#aiChips").innerHTML = filters.map((f) => `<button type="button" class="chip ${aiFilter === f ? "active" : ""}" data-ai-filter="${f}">${f}</button>`).join("");
+  const q = ($("#aiSearch")?.value || "").toLowerCase();
+  const match = (t) => aiFilter === "All" || (aiFilter === "Favourites" ? favouriteAI.includes(t.name) :
+    ({Design:"poster design social",Research:"research sources document study",Video:"video reels",Slides:"slides presentations deck",Writing:"captions ideas writing"}[aiFilter] || "").split(" ").some((w) => (t.task + " " + t.why).toLowerCase().includes(w)));
+  const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q));
+  $("#aiList").innerHTML = tools.length ? tools.map((t) => { const i = window.CAMPUSKIT_AI_TOOLS.indexOf(t); return
     `<article class="item"><div class="ai-row">
        <span class="avatar" style="background:${i === 0 ? "#12365e" : "#3c5875"};border-radius:15px" aria-hidden="true">${esc(t.name[0])}</span>
        <div class="grow" style="flex:1;min-width:0">
@@ -363,7 +411,8 @@ function renderAI() {
        <p><span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
        <p>${esc(t.why)}</p>
        <p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>
-       </div></div></article>`).join("");
+       <p><button class="chip ${favouriteAI.includes(t.name) ? "active" : ""}" type="button" data-fav-ai="${esc(t.name)}">${favouriteAI.includes(t.name) ? "Favourite" : "Save favourite"}</button></p>
+       </div></div></article>`; }).join("") : emptyState("No AI tools match","Try another task or search.");
 }
 addFromForm("#coverageForm", "coverage", renderCoverage);
 addFromForm("#postForm", "posts", renderPosts);
@@ -375,7 +424,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI();
+  renderDocs(); renderOpps(); renderAI(); renderSavedCaptions();
 }
 
 /* ---------- onboarding ---------- */
@@ -454,7 +503,272 @@ $("#onboardNext").addEventListener("click", () => {
 $$("[data-head]").forEach((head) => {
   const t = TOOLS.find((x) => x.id === head.dataset.head);
   if (t) head.insertAdjacentHTML("afterbegin",
-    `<span class="tile" style="background:${t.color}">${svgIcon(t.icon)}</span>`);
+    `<span class="tile" style="--tool:${t.color};--tool2:${t.color2}">${svgIcon(t.icon)}</span>`);
 });
+
+/* ---------- v1.2 dashboard, search and micro-interactions ---------- */
+const toolById = (id) => TOOLS.find((t) => t.id === id) || TOOLS[0];
+const fmtDate = (value) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+let toastTimer;
+function showToast(message) {
+  const toast = $("#toast"); if (!toast) return;
+  toast.textContent = message; toast.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+}
+function logActivity(text, kind = "dashboard", render = true) {
+  if (!Array.isArray(store.activity)) store.activity = [];
+  store.activity.unshift({ id: uid(), kind, text, at: new Date().toISOString().slice(0, 10) });
+  store.activity = store.activity.slice(0, 30); save("activity", store.activity);
+  if (render) renderPulse();
+}
+function upcomingItems() {
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const rows = [
+    ...store.events.map((x) => ({ title: x.name, date: x.date, kind: "events", label: "Event" })),
+    ...store.tasks.filter((x) => !x.done).map((x) => ({ title: x.title, date: x.due, kind: "events", label: "Task due" })),
+    ...store.posts.map((x) => ({ title: x.title, date: x.date, kind: "pr", label: `${x.platform} post` })),
+    ...store.meetings.map((x) => ({ title: x.title, date: x.date, kind: "meetings", label: "Meeting" })),
+    ...store.opportunities.map((x) => ({ title: x.title, date: x.deadline, kind: "opportunities", label: "Deadline" }))
+  ].filter((x) => x.date && new Date(x.date + "T00:00:00") >= today)
+   .sort((a, b) => a.date.localeCompare(b.date));
+  return rows;
+}
+function renderPulse() {
+  if (!$("#quickGrid")) return;
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+  $("#heroGreeting").textContent = profile?.name ? `${greeting}, ${profile.name.split(" ")[0]}` : "For governing bodies, executives and associates";
+  const upcoming = upcomingItems();
+  $("#heroNext").innerHTML = upcoming.length
+    ? `<button class="next-pill" type="button" data-go="${upcoming[0].kind}"><i></i><span>Next: ${esc(upcoming[0].title)} · ${fmtDate(upcoming[0].date)}</span></button>` : "";
+  const quick = [
+    ["caption", "Caption", "captionForm"], ["events", "Add task", "taskForm"],
+    ["events", "New event", "eventForm"], ["pr", "Plan post", "postForm"],
+    ["members", "Add member", "memberForm"], ["meetings", "Meeting", "meetingForm"]
+  ];
+  $("#quickGrid").innerHTML = quick.map(([id, label, form]) => {
+    const t = toolById(id);
+    return `<button class="quick-action" type="button" data-quick="${id}:${form}" style="--tool:${t.color};--tool2:${t.color2}"><span class="tile">${svgIcon(t.icon)}</span>${label}</button>`;
+  }).join("");
+  $("#quickSheetGrid").innerHTML = quick.concat([["docs", "Document", "docForm"], ["opportunities", "Deadline", "oppForm"]]).map(([id, label, form]) => {
+    const t = toolById(id);
+    return `<button class="quick-action" type="button" data-quick="${id}:${form}" style="--tool:${t.color};--tool2:${t.color2}"><span class="tile">${svgIcon(t.icon)}</span>${label}</button>`;
+  }).join("");
+  const totalTasks = store.tasks.length, doneTasks = store.tasks.filter((x) => x.done).length;
+  const pct = totalTasks ? Math.round(doneTasks / totalTasks * 100) : 0;
+  const circumference = 2 * Math.PI * 46;
+  $("#taskDonut").innerHTML = `<svg viewBox="0 0 112 112" aria-hidden="true">
+    <circle cx="56" cy="56" r="46" fill="none" stroke="var(--surface2)" stroke-width="13"/>
+    <circle cx="56" cy="56" r="46" fill="none" stroke="url(#donutGrad)" stroke-width="13" stroke-linecap="round"
+      stroke-dasharray="${circumference}" stroke-dashoffset="${circumference * (1 - pct / 100)}" style="transition:stroke-dashoffset .8s ease"/>
+    <defs><linearGradient id="donutGrad"><stop offset="0%" stop-color="#0a6b3a"/><stop offset="100%" stop-color="#14b8a6"/></linearGradient></defs></svg>
+    <div class="donut-center"><strong>${pct}%</strong><span>tasks done</span></div>`;
+  $("#pulseText").textContent = totalTasks
+    ? `${doneTasks} of ${totalTasks} tasks complete. ${upcoming.length ? `${upcoming.length} dated items are coming up.` : "No dated items are waiting."}`
+    : "Add your first task and watch club momentum build.";
+  const metrics = [
+    ["members", store.members.length, "Members", "linear-gradient(135deg,#6d28d9,#be185d)"],
+    ["events", store.events.length, "Events planned", "linear-gradient(135deg,#047857,#65a30d)"],
+    ["opportunities", store.opportunities.filter((x) => new Date(x.deadline + "T00:00:00") >= new Date()).length, "Open deadlines", "linear-gradient(135deg,#be185d,#7c3aed)"],
+    ["pr", store.posts.filter((x) => x.status !== "Posted").length, "Posts in pipeline", "linear-gradient(135deg,#075985,#0e7490)"]
+  ];
+  $("#metricGrid").innerHTML = metrics.map(([id, value, label, bg]) => {
+    const t = toolById(id);
+    return `<button class="metric-card" type="button" data-go="${id}" style="background:${bg}">${svgIcon(t.icon)}<span><strong>${value}</strong><span>${label}</span></span></button>`;
+  }).join("");
+  const wingCounts = {};
+  store.tasks.filter((x) => !x.done).forEach((x) => { const k = x.owner || "Unassigned"; wingCounts[k] = (wingCounts[k] || 0) + 1; });
+  if (!Object.keys(wingCounts).length) store.members.forEach((m) => { wingCounts[m.wing] = (wingCounts[m.wing] || 0) + 1; });
+  const wingRows = Object.entries(wingCounts).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const maxWing = Math.max(1, ...wingRows.map((x) => x[1]));
+  const barColors = [["#0b4f8a","#6d28d9"],["#047857","#65a30d"],["#be185d","#f59e0b"],["#0e7490","#2563eb"],["#b45309","#be185d"]];
+  $("#wingBars").innerHTML = wingRows.length ? wingRows.map(([name, count], i) =>
+    `<div class="wing-row"><span>${esc(name)}</span><span class="bar-track"><span class="bar-fill" style="display:block;width:${count / maxWing * 100}%;--bar:${barColors[i][0]};--bar2:${barColors[i][1]}"></span></span><strong>${count}</strong></div>`).join("")
+    : `<p class="muted">No open wing work yet.</p>`;
+  const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + i); return d; });
+  $("#weekStrip").innerHTML = days.map((d, i) => {
+    const iso = d.toISOString().slice(0, 10);
+    const dots = upcoming.filter((x) => x.date === iso).slice(0, 3);
+    return `<button class="day-cell ${i === 0 ? "today" : ""}" type="button" data-day="${iso}" aria-label="${d.toDateString()}">
+      <small>${d.toLocaleDateString("en-GB", { weekday: "short" })}</small><strong>${d.getDate()}</strong>
+      <span class="dots">${dots.map((x) => `<i style="background:${toolById(x.kind).color}"></i>`).join("")}</span></button>`;
+  }).join("");
+  $("#upcomingList").innerHTML = upcoming.slice(0, 6).map((x) => {
+    const t = toolById(x.kind);
+    return `<button class="timeline-item" type="button" data-go="${x.kind}" style="--tool:${t.color};--tool2:${t.color2}">
+      <span class="timeline-icon">${svgIcon(t.icon)}</span><span><strong>${esc(x.title)}</strong><small>${esc(x.label)}</small></span>
+      <span class="timeline-date">${fmtDate(x.date)}</span></button>`;
+  }).join("") || emptyState("Nothing dated yet", "Add an event, task, post or deadline.");
+  $("#announcementList").innerHTML = (store.announcements || []).slice(0, 4).map((x) =>
+    `<article class="announcement"><div class="row"><strong>${esc(x.title)}</strong><span class="badge">${esc(x.tag || "Notice")}</span></div>
+     ${x.body ? `<p>${esc(x.body)}</p>` : ""}<p class="small muted">${fmtDate(x.date)}</p></article>`).join("")
+    || emptyState("No announcements", "Post the first club notice below.");
+  const poll = (store.polls || [])[0];
+  if (poll) {
+    const total = poll.options.reduce((sum, o) => sum + o.votes, 0) || 1;
+    $("#pollBox").innerHTML = `<p><strong>${esc(poll.question)}</strong></p>` + poll.options.map((o, i) => {
+      const pctVote = Math.round(o.votes / total * 100);
+      return `<button class="poll-option ${poll.voted === i ? "selected" : ""}" type="button" data-vote="${i}" style="--pct:${pctVote}%">
+        <span class="row"><span>${esc(o.label)}${poll.voted === i ? " ✓" : ""}</span><strong>${pctVote}%</strong></span></button>`;
+    }).join("") + `<p class="muted small">${total} demo votes · tap to vote or change your vote</p>`;
+  }
+  $("#activityList").innerHTML = (store.activity || []).slice(0, 7).map((x) => {
+    const t = toolById(x.kind);
+    return `<button class="timeline-item" type="button" data-go="${t.id}" style="--tool:${t.color};--tool2:${t.color2}">
+      <span class="timeline-icon">${svgIcon(t.icon)}</span><span><strong>${esc(x.text)}</strong><small>${esc(t.name)}</small></span>
+      <span class="timeline-date">${fmtDate(x.at)}</span></button>`;
+  }).join("") || emptyState("No activity yet", "Your club actions will appear here.");
+}
+function renderSavedCaptions() {
+  const box = $("#savedCaptionList"); if (!box) return;
+  $("#savedCaptionCount").textContent = `${savedCaptions.length} saved`;
+  box.innerHTML = savedCaptions.length ? savedCaptions.map((text, i) =>
+    `<article class="item"><div class="output">${esc(text)}</div>
+     <p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button>
+     <button class="btn" type="button" data-remove-caption="${i}">Remove</button></p></article>`).join("")
+    : emptyState("No saved captions", "Generate captions and save the best one.");
+}
+function openQuickTarget(spec) {
+  const [view, formId] = spec.split(":");
+  $("#quickOverlay").hidden = true; go(view);
+  setTimeout(() => {
+    const form = document.getElementById(formId);
+    form?.scrollIntoView({ behavior: "smooth", block: "center" });
+    form?.querySelector("input,select,textarea")?.focus({ preventScroll: true });
+  }, 80);
+}
+function searchIndex() {
+  return [
+    ...TOOLS.map((t) => ({ title: t.name, sub: t.desc, kind: t.id })),
+    ...store.members.map((m) => ({ title: m.name, sub: `${m.role} · ${m.wing}`, kind: "members" })),
+    ...store.events.map((x) => ({ title: x.name, sub: `Event · ${fmtDate(x.date)}`, kind: "events" })),
+    ...store.tasks.map((x) => ({ title: x.title, sub: `Task · ${x.owner || "Unassigned"}`, kind: "events" })),
+    ...store.posts.map((x) => ({ title: x.title, sub: `${x.platform} · ${x.status}`, kind: "pr" })),
+    ...store.docs.map((x) => ({ title: x.title, sub: x.category, kind: "docs" })),
+    ...store.meetings.map((x) => ({ title: x.title, sub: `Meeting · ${fmtDate(x.date)}`, kind: "meetings" })),
+    ...store.opportunities.map((x) => ({ title: x.title, sub: `Deadline · ${fmtDate(x.deadline)}`, kind: "opportunities" })),
+    ...(store.announcements || []).map((x) => ({ title: x.title, sub: "Announcement", kind: "dashboard" }))
+  ];
+}
+function renderSearch() {
+  const q = $("#globalSearch").value.trim().toLowerCase();
+  const results = searchIndex().filter((x) => !q || (x.title + " " + x.sub).toLowerCase().includes(q)).slice(0, 12);
+  $("#searchResults").innerHTML = results.length ? results.map((x) => {
+    const t = toolById(x.kind);
+    return `<button class="search-result" type="button" data-search-go="${x.kind}" style="--tool:${t.color};--tool2:${t.color2}">
+      <span class="tile">${svgIcon(t.icon)}</span><span><strong>${esc(x.title)}</strong><small>${esc(x.sub)}</small></span></button>`;
+  }).join("") : emptyState("No matches", "Try a shorter search.");
+}
+function openSearch() { $("#searchOverlay").hidden = false; renderSearch(); setTimeout(() => $("#globalSearch").focus(), 40); }
+$("#searchBtn").innerHTML = svgIcon("search");
+$(".command-icon").innerHTML = svgIcon("search");
+$("#commandBar")?.addEventListener("click", openSearch);
+$("#searchBtn")?.addEventListener("click", openSearch);
+$("#globalSearch")?.addEventListener("input", renderSearch);
+$("#quickAddBtn")?.addEventListener("click", () => { $("#quickOverlay").hidden = false; });
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); }
+  if (e.key === "Escape") { $("#searchOverlay").hidden = true; $("#quickOverlay").hidden = true; }
+});
+$("#announcementForm")?.addEventListener("submit", (e) => {
+  e.preventDefault(); const f = new FormData(e.target);
+  store.announcements.unshift({ id: uid(), title: f.get("title"), body: f.get("body"), tag: "Notice", date: new Date().toISOString().slice(0, 10) });
+  save("announcements", store.announcements); e.target.reset();
+  logActivity(`Posted announcement: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Announcement posted");
+});
+$("#pollForm")?.addEventListener("submit", (e) => {
+  e.preventDefault(); const f = new FormData(e.target);
+  const options = String(f.get("options")).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 5);
+  if (options.length < 2) { showToast("Add at least two options"); return; }
+  store.polls.unshift({ id: uid(), question: f.get("question"), voted: null, options: options.map((label) => ({ label, votes: 0 })) });
+  save("polls", store.polls); e.target.reset();
+  logActivity(`Started poll: ${f.get("question")}`, "dashboard", false); renderAll(); showToast("Poll started");
+});
+$("#docSearch")?.addEventListener("input", renderDocs);
+$("#aiSearch")?.addEventListener("input", renderAI);
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-close-quick]")) $("#quickOverlay").hidden = true;
+  if (e.target.closest("[data-close-search]")) $("#searchOverlay").hidden = true;
+  const searchGo = e.target.closest("[data-search-go]");
+  if (searchGo) { $("#searchOverlay").hidden = true; go(searchGo.dataset.searchGo); }
+  const day = e.target.closest("[data-day]");
+  if (day) {
+    const items = upcomingItems().filter((x) => x.date === day.dataset.day);
+    showToast(items.length ? `${items.length} item${items.length > 1 ? "s" : ""}: ${items[0].title}` : "Nothing scheduled that day");
+  }
+  const vote = e.target.closest("[data-vote]");
+  if (vote && store.polls?.[0]) {
+    const poll = store.polls[0], next = Number(vote.dataset.vote);
+    if (poll.voted !== null && poll.options[poll.voted]) poll.options[poll.voted].votes = Math.max(0, poll.options[poll.voted].votes - 1);
+    if (poll.voted === next) poll.voted = null;
+    else { poll.options[next].votes++; poll.voted = next; }
+    save("polls", store.polls); renderPulse(); showToast(poll.voted === null ? "Vote removed" : "Vote counted");
+  }
+  const chip = e.target.closest("[data-post-filter],[data-wing-filter],[data-doc-filter],[data-opp-filter],[data-ai-filter]");
+  if (chip) {
+    if (chip.dataset.postFilter) { postFilter = chip.dataset.postFilter; $$("[data-post-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderPosts(); }
+    if (chip.dataset.wingFilter) { wingFilter = chip.dataset.wingFilter; renderMembers(); }
+    if (chip.dataset.docFilter) { docFilter = chip.dataset.docFilter; renderDocs(); }
+    if (chip.dataset.oppFilter) { oppFilter = chip.dataset.oppFilter; $$("[data-opp-filter]").forEach((x) => x.classList.toggle("active", x === chip)); renderOpps(); }
+    if (chip.dataset.aiFilter) { aiFilter = chip.dataset.aiFilter; renderAI(); }
+  }
+  const check = e.target.closest("[data-check-event]");
+  if (check) {
+    const [id, index] = check.dataset.checkEvent.split(":");
+    const event = store.events.find((x) => x.id === id); if (!event) return;
+    event.doneItems = event.doneItems || [];
+    const i = Number(index);
+    event.doneItems = event.doneItems.includes(i) ? event.doneItems.filter((x) => x !== i) : [...event.doneItems, i];
+    save("events", store.events); renderEvents();
+    if (event.doneItems.length === event.checklist.length) { logActivity(`Event fully ready: ${event.name}`, "events"); showToast("Event checklist complete"); }
+  }
+  const rsvpBtn = e.target.closest("[data-rsvp]");
+  if (rsvpBtn) {
+    const [id, choice] = rsvpBtn.dataset.rsvp.split(":");
+    const event = store.events.find((x) => x.id === id); if (!event) return;
+    event.rsvp = event.rsvp || { going: 0, maybe: 0 };
+    if (event.rsvpChoice) event.rsvp[event.rsvpChoice] = Math.max(0, event.rsvp[event.rsvpChoice] - 1);
+    if (event.rsvpChoice === choice) event.rsvpChoice = null;
+    else { event.rsvp[choice]++; event.rsvpChoice = choice; }
+    save("events", store.events); renderEvents(); showToast(event.rsvpChoice ? `RSVP: ${choice}` : "RSVP removed");
+  }
+  const saveCaption = e.target.closest("[data-save-caption]");
+  if (saveCaption) {
+    const text = saveCaption.dataset.saveCaption;
+    savedCaptions = savedCaptions.includes(text) ? savedCaptions.filter((x) => x !== text) : [text, ...savedCaptions];
+    save("savedCaptions", savedCaptions); renderSavedCaptions(); renderDashboard();
+    saveCaption.textContent = savedCaptions.includes(text) ? "Saved" : "Save caption";
+    saveCaption.classList.toggle("saved", savedCaptions.includes(text));
+    showToast(savedCaptions.includes(text) ? "Caption saved" : "Caption removed");
+  }
+  const removeCaption = e.target.closest("[data-remove-caption]");
+  if (removeCaption) { savedCaptions.splice(Number(removeCaption.dataset.removeCaption), 1); save("savedCaptions", savedCaptions); renderSavedCaptions(); renderDashboard(); }
+  const saveOpp = e.target.closest("[data-save-opp]");
+  if (saveOpp) {
+    const id = saveOpp.dataset.saveOpp;
+    savedOpps = savedOpps.includes(id) ? savedOpps.filter((x) => x !== id) : [...savedOpps, id];
+    save("savedOpps", savedOpps); renderOpps(); showToast(savedOpps.includes(id) ? "Opportunity saved" : "Removed from saved");
+  }
+  const favAI = e.target.closest("[data-fav-ai]");
+  if (favAI) {
+    const name = favAI.dataset.favAi;
+    favouriteAI = favouriteAI.includes(name) ? favouriteAI.filter((x) => x !== name) : [...favouriteAI, name];
+    save("favouriteAI", favouriteAI); renderAI(); showToast(favouriteAI.includes(name) ? `${name} saved` : `${name} removed`);
+  }
+  const meetingTasks = e.target.closest("[data-meeting-tasks]");
+  if (meetingTasks) {
+    const meeting = store.meetings.find((x) => x.id === meetingTasks.dataset.meetingTasks); if (!meeting) return;
+    const lines = String(meeting.actions || "").split("\n").map((x) => x.trim()).filter(Boolean);
+    lines.forEach((line) => {
+      const parts = line.split("—").map((x) => x.trim());
+      store.tasks.unshift({ id: uid(), title: parts[0], owner: parts[1] || "Unassigned", due: "", done: false });
+    });
+    save("tasks", store.tasks);
+    logActivity(`Created ${lines.length} tasks from ${meeting.title}`, "meetings", false);
+    renderAll(); showToast(`${lines.length} action items added to tasks`);
+  }
+});
+renderPulse();
+
 renderAll();
 if (!profile) openOnboard();

@@ -30,6 +30,20 @@ window.CAMPUSKIT_SEED = {
     { id: "doc1", title: "Club constitution (demo link)", category: "Constitution", link: "", note: "Replace with your Drive link." },
     { id: "doc2", title: "Press release template", category: "Template", link: "", note: "Use PR Dashboard builder." }
   ],
+
+  announcements: [
+    { id: "ann1", title: "Orientation team, check your tasks", body: "PR owns the recap. Administration confirms the venue.", tag: "Important", date: "2026-12-22" },
+    { id: "ann2", title: "Recruitment post is ready", body: "Review the final visual before publishing.", tag: "PR", date: "2026-12-21" }
+  ],
+  polls: [
+    { id: "poll1", question: "What should our next member session focus on?", voted: null,
+      options: [ { label: "Public speaking", votes: 18 }, { label: "Content writing", votes: 24 }, { label: "Event management", votes: 11 } ] }
+  ],
+  activity: [
+    { id: "act1", kind: "events", text: "Orientation Programme checklist created", at: "2026-12-22" },
+    { id: "act2", kind: "pr", text: "Recruitment announcement marked ready", at: "2026-12-21" },
+    { id: "act3", kind: "members", text: "Member directory privacy rule checked", at: "2026-12-20" }
+  ],
   opportunities: [
     { id: "opp1", title: "Channel 21 Campus Representative", org: "Channel 21", deadline: "2027-01-02", link: "" },
     { id: "opp2", title: "Grok Campus Leads", org: "xAI / Grok", deadline: "2027-01-05", link: "https://grok.com/" },
