@@ -43,11 +43,6 @@
     </div>
 
 
-    <button class="command-bar" id="commandBar" type="button">
-      <span class="command-icon" aria-hidden="true"></span>
-      <span><strong>Search</strong><small>Members, events, tasks…</small></span>
-      <kbd>Ctrl K</kbd>
-    </button>
 
     <div id="homeAlerts" class="stack"></div>
     <div class="section-head"><h2>Today</h2><span id="healthScore"></span></div>
@@ -404,16 +399,22 @@
 
     <div class="card">
       <h2>Your data</h2>
-      <p class="muted">Saved on this device.</p>
+      <p class="muted">Saved on this device. Back it up or bring a backup in.</p>
       <div class="button-row">
-        <button class="btn" id="exportBtn" type="button">Export</button>
+        <button class="btn primary" id="exportBtn" type="button">Export</button>
+        <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
+      </div>
+      <p class="muted small">Export hides female phone numbers.</p>
+    </div>
+
+    <div class="card">
+      <h2>More</h2>
+      <div class="button-row">
         <button class="btn" id="reportBtn" type="button">Club report</button>
         <button class="btn" id="notifyBtn" type="button">Turn on alerts</button>
-        <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
         <button class="btn" id="clearSampleBtn" type="button">Clear sample data</button>
         <button class="btn" id="resetBtn" type="button">Reset</button>
       </div>
-      <p class="muted small">Export hides female phone numbers.</p>
     </div>
 
   </section>

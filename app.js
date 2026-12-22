@@ -871,7 +871,7 @@ function renderSearch() {
 }
 function openSearch() { $("#searchOverlay").hidden = false; renderSearch(); setTimeout(() => $("#globalSearch").focus(), 40); }
 $("#searchBtn").innerHTML = svgIcon("search");
-$(".command-icon").innerHTML = svgIcon("search");
+const _ci=$(".command-icon"); if(_ci) _ci.innerHTML = svgIcon("search");
 $("#commandBar")?.addEventListener("click", openSearch);
 $("#searchBtn")?.addEventListener("click", openSearch);
 $("#globalSearch")?.addEventListener("input", renderSearch);
@@ -1203,7 +1203,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.3.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.3.1", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");

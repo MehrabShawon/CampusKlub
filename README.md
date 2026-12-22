@@ -322,3 +322,9 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
 ## v2.3.0
 
 QR check-in links for events, role permissions view (Who can do what), one-minute demo tour, document category counts (Minutes/Budget/Design added), dark-mode contrast polish.
+
+## v2.3.1
+
+Selected theme colour circle fixed: perfect round swatches, one even
+selected ring with padding so it is never clipped. Extra bottom padding
+so page text can scroll clear of the floating Quick add button. Your data decluttered: Import/Export in one card, Club report/alerts/clear sample/reset in a separate More card. Duplicate Home search bar removed; only the top search icon remains. Grok card made flashy featured: gradient, glow, FEATURED ribbon, white readable text.
