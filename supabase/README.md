@@ -62,3 +62,13 @@ Privacy: female phone numbers are removed before upload and
 never reach the server. Row-level security means only club
 members can read or write the shared workspace. Offline edits
 stay on the device and upload when back online.
+
+## v2.0.1 — server baked in, one-time fix
+
+Project `campus-klub` exists and its URL + anon key are baked
+into `config.js`. Confirm email is OFF. The project already had
+profiles/clubs/club_members/events/posts, so run
+`supabase/fix-live-sync.sql` once in the SQL Editor: it only adds
+`clubs.join_code`, `ck_members`, `ck_workspaces`, the
+create_club/join_club functions and their row-level security.
+After that, members just create an account and create/join a club.

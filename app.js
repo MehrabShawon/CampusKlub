@@ -34,10 +34,10 @@ const svgIcon = (name) =>
 
 const TOOLS = [
   { id: "dashboard", icon: "home", short: "Home", color: "#0b4f8a", color2: "#6d28d9", name: "Home", desc: "Overview and tools" },
-  { id: "caption", icon: "pen", short: "Caption", color: "#b45309", color2: "#be185d", name: "Captions", desc: "Bangla, English, Banglish" },
+  { id: "caption", icon: "pen", short: "Caption", color: "#b45309", color2: "#be185d", name: "Captions", desc: "Posts in any language" },
   { id: "pr", icon: "news", short: "PR", color: "#075985", color2: "#0e7490", name: "PR", desc: "Releases, coverage, posts" },
   { id: "events", icon: "cal", short: "Events", color: "#047857", color2: "#65a30d", name: "Events", desc: "Checklists and tasks" },
-  { id: "members", icon: "users", short: "Members", color: "#6d28d9", color2: "#be185d", name: "Members", desc: "Wings, roles, contacts" },
+  { id: "members", icon: "users", short: "Members", color: "#6d28d9", color2: "#be185d", name: "Members", desc: "Teams, roles, contacts" },
   { id: "meetings", icon: "chat", short: "Meetings", color: "#0e7490", color2: "#2563eb", name: "Meetings", desc: "Agenda, minutes, actions" },
   { id: "docs", icon: "folder", short: "Docs", color: "#92400e", color2: "#b45309", name: "Documents", desc: "Templates and handover" },
   { id: "opportunities", icon: "star", short: "Chances", color: "#be185d", color2: "#7c3aed", name: "Opportunities", desc: "Roles and deadlines" },
@@ -137,7 +137,7 @@ function renderDashboard() {
     `<label class="check"><input type="checkbox" value="${t.id}" ${navTabs.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("");
   const profileText = profile
     ? `${profile.club} · ${profile.wing} · ${profile.role}`
-    : "Demo club";
+    : "Sample data — set up your club in Settings";
   $("#profileLine").textContent = profileText;
   const sp = $("#settingsProfile"); if (sp) sp.textContent = profileText;
   renderPulse();
@@ -186,6 +186,11 @@ $("#saveNavBtn").addEventListener("click", () => {
 $("#resetBtn").addEventListener("click", () => {
   Object.keys(localStorage).filter((k) => k.startsWith("ck_")).forEach((k) => localStorage.removeItem(k));
   location.reload();
+});
+$("#clearSampleBtn")?.addEventListener("click", () => {
+  for (const key of Object.keys(window.CAMPUSKIT_SEED)) { store[key] = []; save(key, []); }
+  savedCaptions = []; save("savedCaptions", []);
+  renderAll(); showToast("Sample data cleared. Start your club");
 });
 function paintThemeBtn() {
   const dark = document.documentElement.dataset.theme === "dark";
@@ -282,7 +287,7 @@ $("#captionForm").addEventListener("submit", (e) => {
 $("#prForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
-  const date = new Date(f.get("date") + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const date = new Date(f.get("date") + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
   const lines = [
     "FOR IMMEDIATE RELEASE", "",
     String(f.get("headline")).toUpperCase(), "",
@@ -330,13 +335,13 @@ function renderCoverage() {
   $("#coverageList").innerHTML = store.coverage.length ? store.coverage.map((x) =>
     itemCard("coverage", x, x.headline,
       `${esc(x.outlet)}${x.date ? " · " + esc(x.date) : ""}${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">Open link</a>` : ""}`)
-  ).join("") : emptyState("No coverage yet","");
+  ).join("") : emptyState("No coverage yet"," Add your first news mention above.");
 }
 function renderPosts() {
   const sorted = [...store.posts].filter((x) => postFilter === "All" || x.status === postFilter).sort((a, b) => a.date.localeCompare(b.date));
   $("#postList").innerHTML = sorted.length ? sorted.map((x) =>
     itemCard("posts", x, x.title, `<span class="badge">${esc(x.platform)}</span><span class="badge">${esc(x.date)}</span><span class="badge">${esc(x.status)}</span>`)
-  ).join("") : emptyState("No posts yet","");
+  ).join("") : emptyState("No posts yet"," Plan your first post above.");
 }
 
 /* ---------- events and tasks ---------- */
@@ -367,7 +372,7 @@ function renderEvents() {
      <div>${(x.checklist || []).map((c, i) => `<button type="button" class="check-task ${done.has(i) ? "done" : ""}" data-check-event="${x.id}:${i}" aria-pressed="${done.has(i)}"><span class="box">${done.has(i) ? svgIcon("check") : ""}</span><span>${esc(c)}</span></button>`).join("")}</div>
      <div class="rsvp-row"><button class="rsvp ${x.rsvpChoice === "going" ? "selected" : ""}" data-rsvp="${x.id}:going">Going · ${rsvp.going}</button>
      <button class="rsvp ${x.rsvpChoice === "maybe" ? "selected" : ""}" data-rsvp="${x.id}:maybe">Maybe · ${rsvp.maybe}</button></div></article>`;
-  }).join("") || emptyState("No events yet","");
+  }).join("") || emptyState("No events yet"," Create your first event above.");
 }
 function renderTasks() {
   $("#taskList").innerHTML = store.tasks.length ? store.tasks.map((x) =>
@@ -375,13 +380,13 @@ function renderTasks() {
      <button class="delete" type="button" data-del="tasks:${x.id}">Delete</button></div>
      <p class="muted">${esc(x.owner || "Unassigned")}${x.due ? " · due " + esc(x.due) : ""}</p>
      <button class="btn" type="button" data-done="${x.id}">${x.done ? "Mark not done" : "Mark done"}</button></article>`).join("")
-    : emptyState("No tasks yet","");
+    : emptyState("No tasks yet"," Add a task and give it an owner.");
 }
 
 /* ---------- members with privacy rule ---------- */
 function visiblePhone(member) {
   if (member.gender === "female") {
-    const viewerIsGB = profile && profile.role === "Governing Body";
+    const viewerIsGB = profile && ["President / Lead", "Vice President", "Secretary", "Governing Body"].includes(profile.role);
     if (member.gbPhone && viewerIsGB) return member.phone || "—";
     return "Hidden for privacy";
   }
@@ -392,8 +397,8 @@ function renderMembers() {
   const wings = ["All", ...new Set(store.members.map((m) => m.wing))];
   $("#wingChips").innerHTML = wings.map((w) => `<button type="button" class="chip ${wingFilter === w ? "active" : ""}" data-wing-filter="${esc(w)}">${esc(w)}</button>`).join("");
   $("#memberStats").innerHTML = `<div class="mini-stat"><strong>${store.members.length}</strong><span>Members</span></div>
-    <div class="mini-stat"><strong>${new Set(store.members.map((m) => m.wing)).size}</strong><span>Wings</span></div>
-    <div class="mini-stat"><strong>${store.members.filter((m) => m.role === "Governing Body").length}</strong><span>GB</span></div>`;
+    <div class="mini-stat"><strong>${new Set(store.members.map((m) => m.wing)).size}</strong><span>Teams</span></div>
+    <div class="mini-stat"><strong>${store.members.filter((m) => ["President / Lead", "Vice President", "Secretary", "Treasurer"].includes(m.role)).length}</strong><span>Leads</span></div>`;
   const list = store.members.filter((m) => (wingFilter === "All" || m.wing === wingFilter) &&
     [m.name, m.wing, m.role].join(" ").toLowerCase().includes(q));
   const palette = ["#0b4f8a", "#0a6b3a", "#6d28d9", "#b45309", "#be185d", "#0e7490"];
@@ -406,7 +411,7 @@ function renderMembers() {
      <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span></p>
      <p class="muted">Email: ${esc(m.email || "—")}<br>Phone: ${esc(visiblePhone(m))}</p></div></div></article>`;
   }).join("")
-    : emptyState("No members found","");
+    : emptyState("No members found"," Add members above, or clear the filter.");
 }
 $("#memberSearch").addEventListener("input", renderMembers);
 $("#memberForm").addEventListener("submit", (e) => {
@@ -430,7 +435,7 @@ function renderMeetings() {
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
      ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div><p><button class="btn" type="button" data-meeting-tasks="${x.id}">Make tasks</button></p>` : ""}
-     </article>`).join("") || emptyState("No meetings yet","");
+     </article>`).join("") || emptyState("No meetings yet"," Add your first meeting above.");
 }
 function renderDocs() {
   const cats = ["All", ...new Set(store.docs.map((x) => x.category))];
@@ -440,7 +445,7 @@ function renderDocs() {
   $("#docList").innerHTML = docs.map((x) =>
     itemCard("docs", x, x.title,
       `<span class="badge">${esc(x.category)}</span> ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a>` : ""}`)
-  ).join("") || emptyState("No documents yet","");
+  ).join("") || emptyState("No documents yet"," Add a document link above.");
 }
 function renderOpps() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -453,7 +458,7 @@ function renderOpps() {
       <p><span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>
       <button class="chip ${savedOpps.includes(x.id) ? "active" : ""}" type="button" data-save-opp="${x.id}">${savedOpps.includes(x.id) ? "Saved" : "Save"}</button>
       ${x.link ? `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""}</p></article>`;
-  }).join("") || emptyState("No opportunities yet","");
+  }).join("") || emptyState("No opportunities yet"," Add a deadline above so nobody misses it.");
 }
 function renderAI() {
   const filters = ["All", "Design", "Research", "Video", "Slides", "Writing", "Saved"];
@@ -486,16 +491,24 @@ function renderAll() {
   renderDocs(); renderOpps(); renderAI(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
 }
 
-/* ---------- onboarding ---------- */
-const CLUBS = ["CU Entrepreneur Society", "CU Human Resource Club", "Hult Prize CU", "CU Career Club", "Other club"];
-const WINGS = ["PR & Media", "Research & Documentation", "Event Management", "Finance", "Administration", "Other wing"];
-const ROLES = ["Governing Body", "Assistant Director", "Executive", "Associate"];
+/* ---------- onboarding: any club, anywhere ---------- */
+const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
+const ROLE_INFO = [
+  ["President / Lead", "Runs the club. Sets up this workspace."],
+  ["Vice President", "Helps the lead. Runs meetings."],
+  ["Secretary", "Notes, documents, member list."],
+  ["Treasurer", "Money and budgets."],
+  ["Team Lead", "Runs one team, like Media or Events."],
+  ["Member", "Joins events and does tasks."]
+];
+const ROLES = ROLE_INFO.map((r) => r[0]);
 let obStep = 0;
-const ob = { club: "", wing: "", role: "", name: "", phone: "", email: "" };
+const ob = { mode: "", club: "", code: "", wing: "", role: "", name: "", phone: "", email: "" };
 
-function choiceStep(title, options, key) {
+function choiceStep(title, options, key, hint = "") {
   $("#onboardTitle").textContent = title;
-  $("#onboardBody").innerHTML = `<div class="choice-grid">${options.map((o) =>
+  $("#onboardBody").innerHTML = (hint ? `<p class="muted">${hint}</p>` : "") +
+    `<div class="choice-grid">${options.map((o) =>
     `<button type="button" class="choice ${ob[key] === o ? "selected" : ""}" data-choice="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
   $$("#onboardBody .choice").forEach((b) => b.addEventListener("click", () => {
     ob[key] = b.dataset.choice;
@@ -503,27 +516,71 @@ function choiceStep(title, options, key) {
   }));
 }
 function renderOnboard() {
-  $("#onboardStep").textContent = `Step ${obStep + 1} of 6`;
+  $("#onboardStep").textContent = `Step ${obStep + 1} of 7`;
   $("#onboardProgress").innerHTML =
-    Array.from({ length: 6 }, (_, i) => `<i class="${i <= obStep ? "on" : ""}"></i>`).join("");
+    Array.from({ length: 7 }, (_, i) => `<i class="${i <= obStep ? "on" : ""}"></i>`).join("");
   $("#onboardBack").style.visibility = obStep === 0 ? "hidden" : "visible";
-  $("#onboardNext").textContent = obStep === 5 ? "Finish" : "Next";
+  $("#onboardNext").textContent = obStep === 6 ? "Finish" : "Next";
   if (obStep === 0) {
-    $("#onboardTitle").textContent = "Welcome";
-    $("#onboardBody").innerHTML = `<p>Run your club in one app.</p><p class="muted">Takes under a minute.</p>`;
-  } else if (obStep === 1) choiceStep("Your club", CLUBS, "club");
-  else if (obStep === 2) choiceStep("Your wing", WINGS, "wing");
-  else if (obStep === 3) choiceStep("Your role", ROLES, "role");
+    $("#onboardTitle").textContent = "How Campus Klub works";
+    $("#onboardBody").innerHTML = `
+      <div class="how-steps">
+        <p><strong>1. One club, one workspace.</strong><br><span class="muted">Members, events, tasks, posts and documents live here.</span></p>
+        <p><strong>2. Invite with a code.</strong><br><span class="muted">The club lead creates the club and shares a 6-letter code. Members join with it.</span></p>
+        <p><strong>3. Everyone sees updates.</strong><br><span class="muted">Changes sync to all members in about 12 seconds. Offline edits upload later.</span></p>
+        <p class="muted small">Sample data is only for exploring. Your real club starts empty and clean.</p>
+      </div>`;
+  } else if (obStep === 1) {
+    $("#onboardTitle").textContent = "Start your club";
+    const opts = [
+      ["create", "Create a new club", "You lead it. You get the join code."],
+      ["join", "Join my club", "Your lead gave you a 6-letter code."],
+      ["demo", "Explore sample data", "Look around first. Nothing is shared."]
+    ];
+    $("#onboardBody").innerHTML = `<div class="choice-grid">${opts.map(([v, t, d]) =>
+      `<button type="button" class="choice ${ob.mode === v ? "selected" : ""}" data-mode="${v}"><strong>${t}</strong><br><span class="muted small">${d}</span></button>`).join("")}</div>
+      <p class="muted small" id="obMsg"></p>`;
+    $$("#onboardBody .choice").forEach((b) => b.addEventListener("click", () => {
+      ob.mode = b.dataset.mode;
+      $$("#onboardBody .choice").forEach((x) => x.classList.toggle("selected", x === b));
+    }));
+  } else if (obStep === 2) {
+    if (ob.mode === "join") {
+      $("#onboardTitle").textContent = "Join code";
+      $("#onboardBody").innerHTML = `<div class="form">
+        <label>6-letter code <input id="obCode" value="${esc(ob.code)}" placeholder="e.g. K7P2QX" autocomplete="off" style="text-transform:uppercase"></label>
+        <p class="muted small">Ask your club lead for the code. After setup, create your account and tap Join club.</p>
+        <p class="muted small" id="obMsg"></p></div>`;
+    } else if (ob.mode === "demo") {
+      $("#onboardTitle").textContent = "Sample data";
+      $("#onboardBody").innerHTML = `<p>This is a pretend club with sample members and events.</p>
+        <p class="muted">Nothing is shared. When you are ready, open Settings, then Live sync, to create your real club. Reset in Settings clears sample data.</p>`;
+    } else {
+      $("#onboardTitle").textContent = "Your club";
+      $("#onboardBody").innerHTML = `<div class="form">
+        <label>Club name <input id="obClub" value="${esc(ob.club)}" placeholder="e.g. Robotics Club"></label>
+        <p class="muted small">Any school, university or community club, anywhere in the world. After setup, create your account and tap Create club to get your join code.</p>
+        <p class="muted small" id="obMsg"></p></div>`;
+    }
+  } else if (obStep === 3) choiceStep("Your team", TEAMS, "wing", "The group you work in. Pick the closest one.");
   else if (obStep === 4) {
+    $("#onboardTitle").textContent = "Your role";
+    $("#onboardBody").innerHTML = `<div class="choice-grid">${ROLE_INFO.map(([r, d]) =>
+      `<button type="button" class="choice ${ob.role === r ? "selected" : ""}" data-choice="${esc(r)}"><strong>${esc(r)}</strong><br><span class="muted small">${esc(d)}</span></button>`).join("")}</div>`;
+    $$("#onboardBody .choice").forEach((b) => b.addEventListener("click", () => {
+      ob.role = b.dataset.choice;
+      $$("#onboardBody .choice").forEach((x) => x.classList.toggle("selected", x === b));
+    }));
+  } else if (obStep === 5) {
     $("#onboardTitle").textContent = "Your details";
     $("#onboardBody").innerHTML = `<div class="form">
-      <label>Name <input id="obName" value="${esc(ob.name)}" autocomplete="name"></label>
-      <label>Phone <input id="obPhone" value="${esc(ob.phone)}" autocomplete="tel"></label>
-      <label>Email <input id="obEmail" type="email" value="${esc(ob.email)}" autocomplete="email"></label>
-      <p class="muted small">Female phone numbers stay hidden.</p></div>`;
+      <label>Name <input id="obName" value="${esc(ob.name)}" autocomplete="name" placeholder="Your name"></label>
+      <label>Email <input id="obEmail" type="email" value="${esc(ob.email)}" autocomplete="email" placeholder="you@example.com"></label>
+      <label>Phone (optional) <input id="obPhone" value="${esc(ob.phone)}" autocomplete="tel" placeholder="+1 555 000 1234"></label>
+      <p class="muted small">Female members' phone numbers stay hidden and never leave their device.</p></div>`;
   } else {
     $("#onboardTitle").textContent = "Bottom bar";
-    $("#onboardBody").innerHTML = `<p class="muted">Pick 3–6 tabs.</p>
+    $("#onboardBody").innerHTML = `<p class="muted">Pick 3–6 tabs you use most. You can change this later in Settings.</p>
       <div class="check-grid">${TOOLS.map((t) =>
         `<label class="check"><input type="checkbox" value="${t.id}" ${navTabs.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("")}</div>
       <p class="muted small" id="obMsg"></p>`;
@@ -535,24 +592,50 @@ $("#onboardBtn").addEventListener("click", openOnboard);
 $("#onboardSkip").addEventListener("click", closeOnboard);
 $("#onboardBack").addEventListener("click", () => { if (obStep > 0) { obStep--; renderOnboard(); } });
 $("#onboardNext").addEventListener("click", () => {
-  if (obStep === 4) {
+  const msg = (t) => { const m = $("#obMsg"); if (m) m.textContent = t; };
+  if (obStep === 1 && !ob.mode) { msg("Pick one to continue."); return; }
+  if (obStep === 2) {
+    if (ob.mode === "create") {
+      ob.club = $("#obClub").value.trim();
+      if (!ob.club) { msg("Type your club name."); return; }
+    }
+    if (ob.mode === "join") {
+      ob.code = $("#obCode").value.trim().toUpperCase();
+      if (ob.code.length < 4) { msg("Type the join code from your club lead."); return; }
+    }
+  }
+  if (obStep === 5) {
     ob.name = $("#obName").value.trim();
     ob.phone = $("#obPhone").value.trim();
     ob.email = $("#obEmail").value.trim();
   }
-  if (obStep === 5) {
+  if (obStep === 6) {
     const picked = $$("#onboardBody input:checked").map((i) => i.value);
-    if (picked.length < 3 || picked.length > 6) {
-      $("#obMsg").textContent = "Pick 3–6 tabs.";
-      return;
-    }
+    if (picked.length < 3 || picked.length > 6) { msg("Pick 3–6 tabs."); return; }
     if (!picked.includes("dashboard")) picked.unshift("dashboard");
     navTabs = picked.slice(0, 6);
     save("navTabs", navTabs);
-    profile = { club: ob.club || "Demo club", wing: ob.wing || "PR & Media",
-      role: ob.role || "Executive", name: ob.name, phone: ob.phone, email: ob.email };
+    profile = { club: ob.mode === "demo" ? "Sample club" : (ob.club || "My club"),
+      wing: ob.wing || "Media & PR", role: ob.role || "Member",
+      name: ob.name, phone: ob.phone, email: ob.email, mode: ob.mode };
     save("profile", profile);
-    closeOnboard(); renderAll(); go("dashboard", true);
+    closeOnboard(); renderAll();
+    if (ob.mode === "create" || ob.mode === "join") {
+      // Prefill Live sync so the next step is one tap.
+      if ($("#syncClubName")) $("#syncClubName").value = ob.club;
+      if ($("#syncJoinCode")) $("#syncJoinCode").value = ob.code;
+      if ($("#syncName")) $("#syncName").value = ob.name;
+      if ($("#syncWing")) $("#syncWing").value = ob.wing;
+      if ($("#syncEmail") && ob.email) $("#syncEmail").value = ob.email;
+      go("settings", true);
+      setTimeout(() => $("#syncCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 350);
+      showToast(ob.mode === "create"
+        ? "Next: create account, then Create club"
+        : "Next: create account, then Join club");
+    } else {
+      go("dashboard", true);
+      showToast("Sample data. Settings → Live sync for your real club");
+    }
     return;
   }
   obStep++; renderOnboard();
@@ -568,7 +651,7 @@ $$("[data-head]").forEach((head) => {
 const toolById = (id) => id === "settings" ? { id: "settings", icon: "gear", name: "Settings", color: "#334155", color2: "#0b4f8a" }
   : id === "club" ? { id: "club", icon: "users", name: "Club", color: "#6d28d9", color2: "#be185d" }
   : (TOOLS.find((t) => t.id === id) || TOOLS[0]);
-const fmtDate = (value) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+const fmtDate = (value) => value ? new Date(value + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short" }) : "";
 let toastTimer;
 function showToast(message) {
   const toast = $("#toast"); if (!toast) return;
@@ -650,7 +733,7 @@ function renderPulse() {
     const iso = d.toISOString().slice(0, 10);
     const dots = upcoming.filter((x) => x.date === iso).slice(0, 3);
     return `<button class="day-cell ${i === 0 ? "today" : ""}" type="button" data-day="${iso}" aria-label="${d.toDateString()}">
-      <small>${d.toLocaleDateString("en-GB", { weekday: "short" })}</small><strong>${d.getDate()}</strong>
+      <small>${d.toLocaleDateString(undefined, { weekday: "short" })}</small><strong>${d.getDate()}</strong>
       <span class="dots">${dots.map((x) => `<i style="background:${toolById(x.kind).color}"></i>`).join("")}</span></button>`;
   }).join("");
   $("#upcomingList").innerHTML = upcoming.slice(0, 6).map((x) => {
@@ -658,11 +741,11 @@ function renderPulse() {
     return `<button class="timeline-item" type="button" data-go="${x.kind}" style="--tool:${t.color};--tool2:${t.color2}">
       <span class="timeline-icon">${svgIcon(t.icon)}</span><span><strong>${esc(x.title)}</strong><small>${esc(x.label)}</small></span>
       <span class="timeline-date">${fmtDate(x.date)}</span></button>`;
-  }).join("") || emptyState("Nothing coming up", "");
+  }).join("") || emptyState("Nothing coming up", " Add an event, task or deadline.");
   $("#announcementList").innerHTML = (store.announcements || []).slice(0, 4).map((x) =>
     `<article class="announcement"><div class="row"><strong>${esc(x.title)}</strong><span class="badge">${esc(x.tag || "Notice")}</span></div>
      ${x.body ? `<p>${esc(x.body)}</p>` : ""}<p class="small muted">${fmtDate(x.date)}</p></article>`).join("")
-    || emptyState("No notices", "");
+    || emptyState("No notices", " Post a notice for your members.");
   const poll = (store.polls || [])[0];
   if (poll) {
     const total = poll.options.reduce((sum, o) => sum + o.votes, 0) || 1;
@@ -677,7 +760,7 @@ function renderPulse() {
     return `<button class="timeline-item" type="button" data-go="${t.id}" style="--tool:${t.color};--tool2:${t.color2}">
       <span class="timeline-icon">${svgIcon(t.icon)}</span><span><strong>${esc(x.text)}</strong><small>${esc(t.name)}</small></span>
       <span class="timeline-date">${fmtDate(x.at)}</span></button>`;
-  }).join("") || emptyState("Nothing yet", "");
+  }).join("") || emptyState("Nothing yet", " Your club activity will show here.");
 }
 function renderSavedCaptions() {
   const box = $("#savedCaptionList"); if (!box) return;
@@ -686,7 +769,7 @@ function renderSavedCaptions() {
     `<article class="item"><div class="output">${esc(text)}</div>
      <p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button>
      <button class="btn" type="button" data-remove-caption="${i}">Remove</button></p></article>`).join("")
-    : emptyState("No saved captions", "");
+    : emptyState("No saved captions", " Make captions above, then tap Save.");
 }
 function openQuickTarget(spec) {
   const [view, formId] = spec.split(":");
@@ -719,7 +802,7 @@ function renderSearch() {
     const t = toolById(x.kind);
     return `<button class="search-result" type="button" data-search-go="${x.kind}" style="--tool:${t.color};--tool2:${t.color2}">
       <span class="tile">${svgIcon(t.icon)}</span><span><strong>${esc(x.title)}</strong><small>${esc(x.sub)}</small></span></button>`;
-  }).join("") : emptyState("No results", "");
+  }).join("") : emptyState("No results", " Try a shorter search.");
 }
 function openSearch() { $("#searchOverlay").hidden = false; renderSearch(); setTimeout(() => $("#globalSearch").focus(), 40); }
 $("#searchBtn").innerHTML = svgIcon("search");
@@ -908,7 +991,7 @@ function renderTemplates() {
 function renderMonth() {
   const grid = $("#monthGrid"); if (!grid) return;
   const now = new Date(), year = now.getFullYear(), month = now.getMonth();
-  $("#monthTitle").textContent = now.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  $("#monthTitle").textContent = now.toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const first = new Date(year, month, 1), start = (first.getDay() + 6) % 7;
   const count = new Date(year, month + 1, 0).getDate();
   const dated = new Set(upcomingItems().map((x) => x.date));
@@ -944,7 +1027,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.0.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.0.1", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");

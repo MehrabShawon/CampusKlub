@@ -226,69 +226,8 @@ create policy "self or governing body update phone" on public.member_contacts
   );
 
 -- ================= v2.0 live sync additions =================
--- Run this whole file once; safe to re-run the v2 section.
-alter table public.clubs add column if not exists join_code text unique;
-alter table public.clubs add column if not exists created_by uuid references auth.users(id);
-
--- Shared club workspace: the app state everyone in the club sees.
--- The client strips female phone numbers before upload, so they
--- never reach this table. RLS: only club members read/write.
-create table if not exists public.club_workspaces (
-  club_id uuid primary key references public.clubs(id) on delete cascade,
-  state jsonb not null default '{}'::jsonb,
-  updated_by uuid references auth.users(id),
-  updated_at timestamptz not null default now()
-);
-alter table public.club_workspaces enable row level security;
-drop policy if exists "members read workspace" on public.club_workspaces;
-create policy "members read workspace" on public.club_workspaces
-  for select using (public.is_club_member(club_id));
-drop policy if exists "members insert workspace" on public.club_workspaces;
-create policy "members insert workspace" on public.club_workspaces
-  for insert with check (public.is_club_member(club_id));
-drop policy if exists "members update workspace" on public.club_workspaces;
-create policy "members update workspace" on public.club_workspaces
-  for update using (public.is_club_member(club_id));
-
--- Create a club + join code + your governing-body member row.
-create or replace function public.create_club(
-  club_name text, member_name text, member_wing text,
-  member_gender text, member_email text)
-returns table (id uuid, name text, join_code text)
-language plpgsql security definer set search_path = public as $$
-declare new_id uuid; code text;
-begin
-  if auth.uid() is null then raise exception 'sign in first'; end if;
-  code := upper(substr(md5(random()::text || clock_timestamp()::text), 1, 6));
-  insert into public.clubs (name, join_code, created_by)
-    values (club_name, code, auth.uid()) returning clubs.id into new_id;
-  insert into public.members (club_id, user_id, full_name, gender, role, email)
-    values (new_id, auth.uid(), member_name,
-      case when member_gender in ('female','male','other') then member_gender else 'other' end,
-      'Governing Body', member_email);
-  return query select new_id, club_name, code;
-end $$;
-
--- Join a club by code; adds your member row.
-create or replace function public.join_club(
-  code text, member_name text, member_wing text, member_role text,
-  member_gender text, member_email text)
-returns table (id uuid, name text, join_code text)
-language plpgsql security definer set search_path = public as $$
-declare target public.clubs%rowtype;
-begin
-  if auth.uid() is null then raise exception 'sign in first'; end if;
-  select * into target from public.clubs where clubs.join_code = upper(code);
-  if not found then raise exception 'wrong join code'; end if;
-  insert into public.members (club_id, user_id, full_name, gender, role, email)
-    values (target.id, auth.uid(), member_name,
-      case when member_gender in ('female','male','other') then member_gender else 'other' end,
-      case when member_role in ('Governing Body','Assistant Director','Executive','Associate','Member')
-           then member_role else 'Executive' end,
-      member_email)
-    on conflict (club_id, user_id) do nothing;
-  return query select target.id, target.name, target.join_code;
-end $$;
-
-grant execute on function public.create_club(text,text,text,text,text) to authenticated;
-grant execute on function public.join_club(text,text,text,text,text,text) to authenticated;
+-- The live project already had its own tables, so live sync uses
+-- additive ck_ tables. Run supabase/fix-live-sync.sql for that
+-- section (clubs.join_code, ck_members, ck_workspaces,
+-- create_club/join_club, row-level security). It is safe to
+-- re-run and changes nothing existing.

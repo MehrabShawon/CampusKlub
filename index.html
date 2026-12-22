@@ -15,7 +15,7 @@
 <header class="topbar">
   <button class="brand" data-go="dashboard" aria-label="Campus Klub home">
     <img class="logo" src="icon.svg" alt="">
-    <span class="brand-text"><strong>Campus Klub</strong><small id="profileLine">Demo club</small></span>
+    <span class="brand-text"><strong>Campus Klub</strong><small id="profileLine">Sample data</small></span>
   </button>
   <div class="top-actions">
     <button class="icon-btn search-trigger" id="searchBtn" type="button" aria-label="Search Campus Klub"></button>
@@ -68,8 +68,8 @@
     <div class="page-head" data-head="caption"><div><h1>Captions</h1><p>Pick tone and language. Get 3 options.</p></div></div>
     <div class="template-strip" id="captionTemplates" aria-label="Caption templates"></div>
     <form class="card form" id="captionForm">
-      <label>Club name <input name="club" value="CU Entrepreneur Society" required></label>
-      <label>Event name <input name="event" value="Startup Unscripted" required></label>
+      <label>Club name <input name="club" placeholder="e.g. Robotics Club" required></label>
+      <label>Event name <input name="event" placeholder="e.g. Welcome Workshop" required></label>
       <label>Event type
         <select name="type">
           <option value="workshop">Workshop / session</option>
@@ -94,7 +94,7 @@
           <option value="banglish">Banglish</option>
         </select>
       </label>
-      <label>Date / venue <input name="detail" placeholder="e.g. 25 Dec, FBA Gallery"></label>
+      <label>Date / venue <input name="detail" placeholder="e.g. 25 Dec, Main Hall"></label>
       <button class="btn primary" type="submit">Make captions</button>
     </form>
     <div id="captionOut" class="stack"></div>
@@ -109,8 +109,8 @@
     <form class="card form" id="prForm">
       <h2>Press release</h2>
       <label>Headline <input name="headline" required placeholder="Club hosts national workshop"></label>
-      <label>Club <input name="club" value="CU Entrepreneur Society" required></label>
-      <label>Place <input name="place" value="Chattogram" required></label>
+      <label>Club <input name="club" placeholder="e.g. Robotics Club" required></label>
+      <label>Place <input name="place" placeholder="Your city" required></label>
       <label>Date <input name="date" type="date" required></label>
       <label>Details <textarea name="body" rows="4" required placeholder="Who, what, when, where."></textarea></label>
       <label>Quote (optional) <textarea name="quote" rows="2" placeholder="Short quote"></textarea></label>
@@ -121,7 +121,7 @@
 
     <form class="card form" id="coverageForm">
       <h2>Add coverage</h2>
-      <label>Outlet <input name="outlet" required placeholder="e.g. The Business Standard"></label>
+      <label>Outlet <input name="outlet" required placeholder="e.g. Campus Newspaper"></label>
       <label>Headline <input name="headline" required></label>
       <label>Link <input name="link" type="url" placeholder="https://"></label>
       <label>Date <input name="date" type="date"></label>
@@ -173,7 +173,7 @@
     <div class="page-head" data-head="members"><div><h1>Members</h1><p>Wings, roles, contacts.</p></div></div>
     <div class="notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg><div>
       <strong>Privacy:</strong> female phone numbers stay hidden.
-      Only the governing body may see them, if she allows.</div>
+      Only club leads may see them, if she allows.</div>
     </div>
     <form class="card form" id="memberForm">
       <h2>Add member</h2>
@@ -181,16 +181,16 @@
       <label>Gender
         <select name="gender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select>
       </label>
-      <label>Wing <input name="wing" required placeholder="e.g. Research &amp; Documentation"></label>
+      <label>Team <input name="wing" required placeholder="e.g. Media &amp; PR"></label>
       <label>Role
-        <select name="role"><option>Governing Body</option><option>Assistant Director</option><option>Executive</option><option>Associate</option><option>Member</option></select>
+        <select name="role"><option>President / Lead</option><option>Vice President</option><option>Secretary</option><option>Treasurer</option><option>Team Lead</option><option selected>Member</option></select>
       </label>
       <label>Email <input name="email" type="email"></label>
       <label>Phone <input name="phone" type="tel" placeholder="Hidden for female members"></label>
-      <label class="check"><input type="checkbox" name="gbPhone"> Allow governing body to see phone</label>
+      <label class="check"><input type="checkbox" name="gbPhone"> Allow club leads to see phone</label>
       <button class="btn primary" type="submit">Add member</button>
     </form>
-    <label class="search">Search <input id="memberSearch" placeholder="Name, wing, role"></label>
+    <label class="search">Search <input id="memberSearch" placeholder="Name, team, role"></label>
     <div class="chip-row" id="wingChips"></div>
     <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
@@ -305,7 +305,7 @@
 
     <div class="card">
       <h2>Profile</h2>
-      <p class="muted" id="settingsProfile">Demo club</p>
+      <p class="muted" id="settingsProfile">Sample data</p>
       <button class="btn primary" id="onboardBtn" type="button">Setup</button>
     </div>
 
@@ -331,12 +331,18 @@
 
     <div class="card" id="syncCard">
       <h2>Live sync</h2>
-      <p class="muted" id="syncStatus">Off. Data stays on this device.</p>
-      <div class="form" style="margin-top:12px">
-        <label>Supabase URL<input id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
-        <label>Anon public key<input id="syncKey" placeholder="eyJ..." autocomplete="off"></label>
-      </div>
-      <div class="button-row"><button class="btn" id="syncSaveServer" type="button">Save server</button></div>
+      <p class="muted" id="syncStatus">Server ready. Create an account or sign in.</p>
+      <p class="muted small"><strong>Step 1:</strong> Create account (email + password).<br>
+      <strong>Step 2:</strong> Club lead taps Create club and shares the 6-letter code. Members type the code and tap Join club.<br>
+      <strong>Step 3:</strong> Add members, events and tasks. Everyone sees updates in about 12 seconds.</p>
+      <details style="margin-top:12px">
+        <summary class="muted small">Server settings (already set up)</summary>
+        <div class="form" style="margin-top:12px">
+          <label>Supabase URL<input id="syncUrl" placeholder="https://xxxx.supabase.co" autocomplete="off"></label>
+          <label>Anon public key<input id="syncKey" placeholder="eyJ..." autocomplete="off"></label>
+        </div>
+        <div class="button-row"><button class="btn" id="syncSaveServer" type="button">Save server</button></div>
+      </details>
       <div class="form" style="margin-top:14px">
         <label>Email<input id="syncEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
         <label>Password<input id="syncPassword" type="password" placeholder="8+ characters" autocomplete="current-password"></label>
@@ -347,11 +353,11 @@
         <button class="btn ghost" id="syncSignOut" type="button">Sign out</button>
       </div>
       <div class="form" style="margin-top:14px">
-        <label>Club name (new club)<input id="syncClubName" placeholder="CUESS"></label>
+        <label>Club name (new club)<input id="syncClubName" placeholder="e.g. Robotics Club"></label>
         <label>Join code (existing club)<input id="syncJoinCode" placeholder="ABC123" autocomplete="off"></label>
         <label>Your name<input id="syncName" placeholder="Full name"></label>
-        <label>Wing<input id="syncWing" placeholder="PR &amp; Media"></label>
-        <label>Role<select id="syncRole"><option>Governing Body</option><option>Assistant Director</option><option selected>Executive</option><option>Associate</option><option>Member</option></select></label>
+        <label>Team<input id="syncWing" placeholder="e.g. Media team"></label>
+        <label>Role<select id="syncRole"><option>President / Lead</option><option>Vice President</option><option>Secretary</option><option>Treasurer</option><option>Team Lead</option><option selected>Member</option></select></label>
         <label>Gender<select id="syncGender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
       </div>
       <div class="button-row">
@@ -359,7 +365,17 @@
         <button class="btn" id="syncJoinClub" type="button">Join club</button>
         <button class="btn" id="syncNow" type="button">Sync now</button>
       </div>
-      <p class="muted small">Changes sync to club members. Female phone numbers never leave this device. Setup steps: supabase/README.md in the repo.</p>
+      <p class="muted small">Server is built in. Create an account, then create a club or join with a code. Female phone numbers never leave this device.</p>
+    </div>
+
+    <div class="card" id="helpCard">
+      <h2>How it works</h2>
+      <p><strong>Lead:</strong> Create account → Create club → share the 6-letter code.</p>
+      <p><strong>Member:</strong> Create account → type the code → Join club.</p>
+      <p><strong>Every day:</strong> add events, tasks, posts and notices. All members see them. Works offline; edits upload when you are back online.</p>
+      <p><strong>Roles:</strong> President / Lead runs the club. Secretary keeps notes and the member list. Treasurer handles money. Team Lead runs one team. Member joins and does tasks.</p>
+      <p><strong>Privacy:</strong> female members' phone numbers stay hidden and never leave their device.</p>
+      <p><strong>Sample data:</strong> only for exploring. Clear it below before starting your real club, or Reset to start over.</p>
     </div>
 
     <div class="card">
@@ -368,6 +384,7 @@
       <div class="button-row">
         <button class="btn" id="exportBtn" type="button">Export</button>
         <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
+        <button class="btn" id="clearSampleBtn" type="button">Clear sample data</button>
         <button class="btn" id="resetBtn" type="button">Reset</button>
       </div>
       <p class="muted small">Export hides female phone numbers.</p>
@@ -383,11 +400,11 @@
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="onboardTitle">
     <img class="logo" src="icon.svg" alt="">
     <div class="progress" id="onboardProgress" aria-hidden="true"></div>
-    <p class="eyebrow" id="onboardStep">Step 1 of 6</p>
+    <p class="eyebrow" id="onboardStep">Step 1 of 7</p>
     <h2 id="onboardTitle">Welcome to Campus Klub</h2>
     <div id="onboardBody"></div>
     <div class="sheet-actions">
-      <button class="btn ghost" id="onboardSkip" type="button">Use demo</button>
+      <button class="btn ghost" id="onboardSkip" type="button">Explore sample</button>
       <button class="btn" id="onboardBack" type="button">Back</button>
       <button class="btn primary" id="onboardNext" type="button">Next</button>
     </div>

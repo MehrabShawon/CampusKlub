@@ -1,17 +1,35 @@
 # Campus Klub
 
-A free toolkit for Bangladeshi campus clubs — captions, PR, events,
+A free toolkit for campus clubs anywhere in the world — captions, PR, events,
 members, meetings, documents, opportunities and AI tools in one place.
 
 Built from scratch by **Mehrab Hossan Shawon**, BBA in Human Resource
 Management at the University of Chittagong, from real club PR and
 content work.
 
+## Quick start (any club, anywhere)
+
+1. **Club lead:** open the app, follow setup, create an account
+   (email + password), tap **Create club**. You get a 6-letter code.
+2. **Members:** install the app, create an account, type the code,
+   tap **Join club**.
+3. **Work together:** add members, events, tasks, posts and notices.
+   Everyone sees updates in about 12 seconds. Offline edits upload
+   when you are back online.
+4. **Roles in plain words:** President / Lead runs the club,
+   Secretary keeps notes and the member list, Treasurer handles
+   money, Team Lead runs one team, Member joins and does tasks.
+5. **Sample data** is only for exploring. Clear it in
+   Settings → Your data → Clear sample data before real use.
+
+No server setup for users: the live server is built into the app.
+Dates use your device language and timezone.
+
 ## The problem
 
 Campus clubs run on scattered group chats, sheets and memory.
 When a tenure ends, templates, contacts and lessons disappear with it.
-Executives spend hours on repetitive captions, press releases,
+Club teams spend hours on repetitive captions, press releases,
 checklists and deadline tracking.
 
 ## Features
@@ -21,10 +39,10 @@ checklists and deadline tracking.
 - **PR** — press release builder with download, media
   coverage tracker, and a post calendar.
 - **Events** — instant checklists for orientation, workshops,
-  competitions, seminars and socials, plus wing tasks.
-- **Members** — wings and roles with a privacy rule:
+  competitions, seminars and socials, plus team tasks.
+- **Members** — teams and plain roles with a privacy rule:
   female members' phone numbers are always hidden by default,
-  with optional governing-body-only visibility chosen by the member.
+  with optional club-lead-only visibility chosen by the member.
 - **Meetings** — agenda, minutes and action items in one record.
 - **Documents** — constitution, templates and handover notes.
 - **Opportunities** — campus ambassador, fellowship and
@@ -114,7 +132,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v2.0.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v2.0.1.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -234,3 +252,19 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   the device before upload and never reach the server.
 - Offline fallback: everything keeps working locally; sync
   resumes automatically. Setup: `supabase/README.md`.
+
+## v2.0.1 — live server baked in
+
+- The Supabase server is built into the app (`config.js`):
+  users only create an account, then create a club or join
+  with the 6-letter code. No URL/key pasting. Settings →
+  Live sync → Server settings can still override it.
+- The live project already had profiles/clubs/club_members/
+  events/posts tables, so sync uses additive `ck_members` +
+  `ck_workspaces` tables and `clubs.join_code`
+  (`supabase/fix-live-sync.sql`, one-time, safe to re-run).
+  Female phone numbers are stripped before upload.
+
+- v2.0.1 also makes the app global: first-run setup explains how
+  it works, create/join/sample paths, plain roles, guided empty
+  states, Help section, and no country-specific defaults.

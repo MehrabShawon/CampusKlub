@@ -1,4 +1,4 @@
-/* Campus Klub v2.0 — live sync via Supabase (free tier).
+/* Campus Klub v2.0.1 — live sync via Supabase (free tier).
    No SDK bundle: plain fetch to Supabase Auth + PostgREST.
    Privacy: female members' phone numbers are stripped before upload
    and never leave the device. Offline: local data keeps working,
@@ -26,8 +26,8 @@
     if ($("#syncKey")) $("#syncKey").value = cfg.key || "";
     if ($("#syncEmail") && cfg.email) $("#syncEmail").value = cfg.email;
     if ($("#syncJoinCode") && cfg.code) $("#syncJoinCode").value = cfg.code;
-    if (!ready()) status("Off. Add your Supabase URL and anon key below.");
-    else if (!signedIn()) status("Server saved. Create an account or sign in.");
+    if (!ready()) status("Off. Server values missing — add them below.");
+    else if (!signedIn()) status("Server ready. Create an account or sign in.");
     else if (!inClub()) status("Signed in as " + (cfg.email || "") + ". Create a club or join with a code.");
     else status("Live: " + (cfg.clubName || "club") + " · code " + (cfg.code || "") +
       (cfg.lastSync ? " · synced " + new Date(cfg.lastSync).toLocaleTimeString() : "") +
@@ -73,7 +73,7 @@
     if (!ready() || !signedIn() || !inClub() || pushing) return;
     pushing = true;
     try {
-      await apiAuth("/rest/v1/club_workspaces", {
+      await apiAuth("/rest/v1/ck_workspaces", {
         method: "POST",
         headers: { Prefer: "resolution=merge-duplicates,return=representation" },
         body: JSON.stringify({ club_id: cfg.clubId, state: sanitizedState(),
@@ -93,7 +93,7 @@
   async function pull(manual) {
     if (!ready() || !signedIn() || !inClub()) { if (manual) toast("Set up live sync first"); return; }
     try {
-      const rows = await apiAuth("/rest/v1/club_workspaces?club_id=eq." + cfg.clubId + "&select=state,updated_at,updated_by");
+      const rows = await apiAuth("/rest/v1/ck_workspaces?club_id=eq." + cfg.clubId + "&select=state,updated_at,updated_by");
       const row = rows && rows[0];
       if (!row) { await push(); if (manual) toast("Uploaded your club data"); return; }
       const mine = cfg.session.user && cfg.session.user.id;
