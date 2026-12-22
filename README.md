@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.6.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.7.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -154,3 +154,26 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   Grok first, with explicit category tags per tool so the
   Design / Research / Video / Slides / Writing / Saved
   filters are exact.
+
+## v1.7.0 — icons for the AIs
+
+- Every AI tool has its own minimal icon, drawn as an original
+  SVG glyph in brand-ish colours (no copied logos): Grok orbit,
+  Canva shapes, NotebookLM notebook, CapCut scissors, Gamma
+  slides, Perplexity compass.
+- Other cards got small icon tiles too: coverage, posts, events,
+  tasks, meetings, documents and opportunities. Members keep
+  initial avatars; tool, quick-action, timeline and search
+  cards already had icons.
+- Fixed: header hidden under the Android status bar
+  (edge-to-edge on targetSdk 35). Native window insets now feed
+  CSS safe-area padding for the top bar, bottom nav, FAB and
+  toast; status-bar icons follow the light/dark theme.
+- Back button fixed: sheets close first, then back returns to
+  the previous tab/view instead of jumping Home. Back at Home
+  minimises the app.
+- Settings simplified: Profile, Bottom bar, Appearance and
+  Your data only. Club sections (Quick add, Overview, Coming
+  up, Notices, Poll, Recent) moved to their own Club view,
+  opened from one card under Tools on Home. About card removed;
+  version line is a small footer.

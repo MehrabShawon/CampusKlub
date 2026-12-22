@@ -19,6 +19,12 @@ const ICONS = {
   chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   heart: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
   gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>',
+  orbit: '<circle cx="12" cy="12" r="3.2"/><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-24 12 12)"/><circle cx="19.2" cy="7.6" r="1.2" fill="currentColor" stroke="none"/>',
+  shapes: '<circle cx="9" cy="9" r="4.5"/><rect x="12.5" y="12.5" width="8" height="8" rx="1.5"/><path d="M17.5 3.5l3.5 6h-7z"/>',
+  notebook: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v18M12.5 8h3.5M12.5 12h3.5"/>',
+  cut: '<circle cx="6" cy="6" r="2.6"/><circle cx="6" cy="18" r="2.6"/><path d="M8.2 7.8L20 19M8.2 16.2L20 5"/>',
+  slides: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v3M8.5 21h7M8 13.5v-3M12 13.5V8M16 13.5v-5"/>',
+  compass: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/><circle cx="12" cy="12" r=".9" fill="currentColor" stroke="none"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/>'
 };
 const svgIcon = (name) =>
@@ -59,13 +65,50 @@ let savedOpps = load("savedOpps", []);
 let favouriteAI = load("favouriteAI", []); if (!Array.isArray(favouriteAI)) favouriteAI = [];
 if (!Array.isArray(savedCaptions)) savedCaptions = []; if (!Array.isArray(savedOpps)) savedOpps = [];
 
-/* ---------- navigation ---------- */
-function go(id) {
+/* ---------- navigation + back history ---------- */
+let viewStack = ["dashboard"];
+let suppressPop = false;
+function showView(id) {
   currentView = id;
   $$(".view").forEach((v) => v.classList.toggle("active", v.id === "view-" + id));
   renderNav();
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+function go(id, reset = false) {
+  if (reset) {
+    viewStack = [id];
+    try { history.replaceState({ view: id }, "", "#" + id); } catch (e) { /* file:// */ }
+    showView(id);
+    return;
+  }
+  if (id === currentView) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  viewStack.push(id);
+  try { history.pushState({ view: id }, "", "#" + id); } catch (e) { /* file:// */ }
+  showView(id);
+}
+/* Back: sheets first, then previous view. False only at Home (exit). */
+function handleBack(fromPop = false) {
+  const repush = () => { if (fromPop) { try { history.pushState({ view: currentView }, "", "#" + currentView); } catch (e) { /* file:// */ } } };
+  if (!$("#onboardOverlay").hidden) {
+    if (obStep > 0) { obStep--; renderOnboard(); } else closeOnboard();
+    repush(); return true;
+  }
+  if (!$("#searchOverlay").hidden) { $("#searchOverlay").hidden = true; repush(); return true; }
+  if (!$("#quickOverlay").hidden) { $("#quickOverlay").hidden = true; repush(); return true; }
+  if (viewStack.length > 1) {
+    viewStack.pop();
+    showView(viewStack[viewStack.length - 1]);
+    if (!fromPop) { suppressPop = true; try { history.back(); } catch (e) { suppressPop = false; } }
+    return true;
+  }
+  return false;
+}
+window.__campusKlubBack = () => handleBack(false);
+window.addEventListener("popstate", () => {
+  if (suppressPop) { suppressPop = false; return; }
+  handleBack(true);
+});
+try { history.replaceState({ view: "dashboard" }, "", "#dashboard"); } catch (e) { /* file:// */ }
 function renderNav() {
   $("#bottomNav").innerHTML = navTabs.map((id) => {
     const t = TOOLS.find((x) => x.id === id);
@@ -144,6 +187,8 @@ $("#resetBtn").addEventListener("click", () => {
 });
 function paintThemeBtn() {
   const dark = document.documentElement.dataset.theme === "dark";
+  try { if (window.CampusKlub && window.CampusKlub.setStatusBarAppearance)
+    window.CampusKlub.setStatusBarAppearance(!dark); } catch (e) { /* web */ }
   $("#themeBtn").innerHTML = svgIcon(dark ? "sun" : "moon") + (dark ? "Light" : "Dark");
 }
 $("#themeBtn").addEventListener("click", () => {
@@ -266,8 +311,16 @@ function addFromForm(formId, key, render) {
 }
 const emptyState = (title, hint) =>
   `<p class="empty"><strong>${title}</strong>${hint}</p>`;
+const CARD_ICONS = {
+  coverage: ["news", "#075985", "#0e7490"], posts: ["pen", "#b45309", "#be185d"],
+  docs: ["folder", "#92400e", "#b45309"], events: ["cal", "#047857", "#65a30d"],
+  tasks: ["check", "#047857", "#0e7490"], meetings: ["chat", "#0e7490", "#2563eb"],
+  opportunities: ["star", "#be185d", "#7c3aed"]
+};
+const cardIcon = (key) => { const c = CARD_ICONS[key]; return c
+  ? `<span class="card-icon" style="background:linear-gradient(135deg,${c[1]},${c[2]})" aria-hidden="true">${svgIcon(c[0])}</span>` : ""; };
 function itemCard(key, item, title, meta) {
-  return `<article class="item"><div class="row"><h3>${esc(title)}</h3>
+  return `<article class="item"><div class="row card-title">${cardIcon(key)}<h3>${esc(title)}</h3>
     <button class="delete" type="button" data-del="${key}:${item.id}">Delete</button></div>
     <p class="muted">${meta}</p></article>`;
 }
@@ -305,7 +358,7 @@ function renderEvents() {
     const done = new Set(x.doneItems || []);
     const pct = x.checklist?.length ? Math.round(done.size / x.checklist.length * 100) : 0;
     const rsvp = x.rsvp || { going: 0, maybe: 0 };
-    return `<article class="item"><div class="row"><h3>${esc(x.name)}</h3>
+    return `<article class="item"><div class="row card-title">${cardIcon("events")}<h3>${esc(x.name)}</h3>
      <button class="delete" type="button" data-del="events:${x.id}">Delete</button></div>
      <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span>${x.date ? `<span class="badge countdown-badge">${Math.max(0, Math.ceil((new Date(x.date + "T00:00:00") - new Date()) / 86400000))} days to go</span>` : ""}</p>
      <div class="progress-line" aria-label="${pct}% checklist complete"><i style="width:${pct}%"></i></div>
@@ -316,7 +369,7 @@ function renderEvents() {
 }
 function renderTasks() {
   $("#taskList").innerHTML = store.tasks.length ? store.tasks.map((x) =>
-    `<article class="item"><div class="row"><h3>${x.done ? "✓ " : ""}${esc(x.title)}</h3>
+    `<article class="item"><div class="row card-title">${cardIcon("tasks")}<h3>${x.done ? "✓ " : ""}${esc(x.title)}</h3>
      <button class="delete" type="button" data-del="tasks:${x.id}">Delete</button></div>
      <p class="muted">${esc(x.owner || "Unassigned")}${x.due ? " · due " + esc(x.due) : ""}</p>
      <button class="btn" type="button" data-done="${x.id}">${x.done ? "Mark not done" : "Mark done"}</button></article>`).join("")
@@ -369,7 +422,7 @@ $("#memberForm").addEventListener("submit", (e) => {
 /* ---------- meetings, docs, opportunities, AI ---------- */
 function renderMeetings() {
   $("#meetingList").innerHTML = store.meetings.map((x) =>
-    `<article class="item"><div class="row"><h3>${esc(x.title)}</h3>
+    `<article class="item"><div class="row card-title">${cardIcon("meetings")}<h3>${esc(x.title)}</h3>
      <button class="delete" type="button" data-del="meetings:${x.id}">Delete</button></div>
      ${x.date ? `<p><span class="badge">${esc(x.date)}</span></p>` : ""}
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
@@ -393,7 +446,7 @@ function renderOpps() {
   $("#oppList").innerHTML = sorted.map((x) => {
     const days = Math.round((new Date(x.deadline + "T00:00:00") - today) / 86400000);
     const label = days < 0 ? "Closed" : days === 0 ? "Closes today" : `${days} days left`;
-    return `<article class="item"><div class="row"><h3>${esc(x.title)}</h3><button class="delete" type="button" data-del="opportunities:${x.id}">Delete</button></div>
+    return `<article class="item"><div class="row card-title">${cardIcon("opportunities")}<h3>${esc(x.title)}</h3><button class="delete" type="button" data-del="opportunities:${x.id}">Delete</button></div>
       <p class="muted">${esc(x.org || "")} · deadline ${esc(x.deadline)}</p>
       <p><span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>
       <button class="chip ${savedOpps.includes(x.id) ? "active" : ""}" type="button" data-save-opp="${x.id}">${savedOpps.includes(x.id) ? "Saved" : "Save"}</button>
@@ -409,7 +462,7 @@ function renderAI() {
   const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q));
   $("#aiList").innerHTML = tools.length ? tools.map((t) => { const i = window.CAMPUSKIT_AI_TOOLS.indexOf(t);
     return `<article class="item ${i === 0 ? "ai-featured" : ""}"><div class="ai-row">
-       <span class="avatar" style="background:${i === 0 ? "#12365e" : "#3c5875"};border-radius:15px" aria-hidden="true">${esc(t.name[0])}</span>
+       <span class="ai-icon" style="background:linear-gradient(135deg,${t.color || "#12365e"},${t.color2 || "#6d28d9"})" aria-hidden="true">${svgIcon(t.icon || "spark")}</span>
        <div class="grow" style="flex:1;min-width:0">
        <div class="row"><h3>${esc(t.name)}</h3>${i === 0 ? `<span class="badge solid">Start here</span>` : ""}</div>
        <p><span class="badge">${esc(t.task)}</span><span class="badge">${esc(t.price)}</span></p>
@@ -497,7 +550,7 @@ $("#onboardNext").addEventListener("click", () => {
     profile = { club: ob.club || "Demo club", wing: ob.wing || "PR & Media",
       role: ob.role || "Executive", name: ob.name, phone: ob.phone, email: ob.email };
     save("profile", profile);
-    closeOnboard(); renderAll(); go("dashboard");
+    closeOnboard(); renderAll(); go("dashboard", true);
     return;
   }
   obStep++; renderOnboard();
@@ -510,7 +563,9 @@ $$("[data-head]").forEach((head) => {
 });
 
 /* ---------- v1.2 dashboard, search and micro-interactions ---------- */
-const toolById = (id) => id === "settings" ? { id: "settings", icon: "gear", name: "Settings", color: "#334155", color2: "#0b4f8a" } : (TOOLS.find((t) => t.id === id) || TOOLS[0]);
+const toolById = (id) => id === "settings" ? { id: "settings", icon: "gear", name: "Settings", color: "#334155", color2: "#0b4f8a" }
+  : id === "club" ? { id: "club", icon: "users", name: "Club", color: "#6d28d9", color2: "#be185d" }
+  : (TOOLS.find((t) => t.id === id) || TOOLS[0]);
 const fmtDate = (value) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 let toastTimer;
 function showToast(message) {
@@ -644,6 +699,7 @@ function searchIndex() {
   return [
     ...TOOLS.map((t) => ({ title: t.name, sub: t.desc, kind: t.id })),
     { title: "Settings", sub: "Profile, appearance, bottom bar, your data", kind: "settings" },
+    { title: "Club", sub: "Quick add, overview, notices, poll", kind: "club" },
     ...store.members.map((m) => ({ title: m.name, sub: `${m.role} · ${m.wing}`, kind: "members" })),
     ...store.events.map((x) => ({ title: x.name, sub: `Event · ${fmtDate(x.date)}`, kind: "events" })),
     ...store.tasks.map((x) => ({ title: x.title, sub: `Task · ${x.owner || "Unassigned"}`, kind: "events" })),
@@ -651,7 +707,7 @@ function searchIndex() {
     ...store.docs.map((x) => ({ title: x.title, sub: x.category, kind: "docs" })),
     ...store.meetings.map((x) => ({ title: x.title, sub: `Meeting · ${fmtDate(x.date)}`, kind: "meetings" })),
     ...store.opportunities.map((x) => ({ title: x.title, sub: `Deadline · ${fmtDate(x.deadline)}`, kind: "opportunities" })),
-    ...(store.announcements || []).map((x) => ({ title: x.title, sub: "Announcement", kind: "dashboard" }))
+    ...(store.announcements || []).map((x) => ({ title: x.title, sub: "Announcement", kind: "club" }))
   ];
 }
 function renderSearch() {
@@ -886,7 +942,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "1.6.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "1.7.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");

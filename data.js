@@ -52,22 +52,22 @@ window.CAMPUSKIT_SEED = {
 };
 
 window.CAMPUSKIT_AI_TOOLS = [
-  { name: "Grok", tag: "Start here", cats: ["Writing", "Research"], task: "Captions, ideas, research",
+  { name: "Grok", icon: "orbit", color: "#111827", color2: "#4b5563", tag: "Start here", cats: ["Writing", "Research"], task: "Captions, ideas, research",
     why: "Start here. Draft captions, plan events, summarise documents.",
     link: "https://grok.com/", price: "Free tier" },
-  { name: "Canva", cats: ["Design"], task: "Posters and social design",
+  { name: "Canva", icon: "shapes", color: "#7c3aed", color2: "#06b6d4", cats: ["Design"], task: "Posters and social design",
     why: "Posters and carousels. Check names and dates after export.",
     link: "https://www.canva.com/", price: "Free tier" },
-  { name: "NotebookLM", cats: ["Research"], task: "Documents and study",
+  { name: "NotebookLM", icon: "notebook", color: "#2563eb", color2: "#38bdf8", cats: ["Research"], task: "Documents and study",
     why: "Upload PDFs. Ask questions from the files.",
     link: "https://notebooklm.google.com/", price: "Free tier" },
-  { name: "CapCut", cats: ["Video"], task: "Reels and video",
+  { name: "CapCut", icon: "cut", color: "#111827", color2: "#0d9488", cats: ["Video"], task: "Reels and video",
     why: "Fast edits for event videos.",
     link: "https://www.capcut.com/", price: "Free tier" },
-  { name: "Gamma", cats: ["Slides"], task: "Slides and presentations",
+  { name: "Gamma", icon: "slides", color: "#9333ea", color2: "#ec4899", cats: ["Slides"], task: "Slides and presentations",
     why: "Draft slides fast. Fix facts before presenting.",
     link: "https://gamma.app/", price: "Free tier" },
-  { name: "Perplexity", cats: ["Research"], task: "Research with sources",
+  { name: "Perplexity", icon: "compass", color: "#134e4a", color2: "#14b8a6", cats: ["Research"], task: "Research with sources",
     why: "Check facts. Find sources.",
     link: "https://www.perplexity.ai/", price: "Free tier" }
 ];

@@ -2,7 +2,7 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Campus Klub</title>
 <meta name="description" content="Run your campus club in one app.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -54,6 +54,12 @@
 
     <div class="section-head"><h2>Tools</h2></div>
     <div class="grid" id="toolGrid"></div>
+
+    <button class="club-entry" type="button" data-go="club">
+      <span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span>
+      <span class="club-entry-text"><strong>Club</strong><small>Quick add, overview, notices, poll</small></span>
+      <span class="club-entry-arrow" aria-hidden="true">›</span>
+    </button>
 
   </section>
 
@@ -242,53 +248,10 @@
     <div class="chip-row" id="aiChips"></div>
     <div id="aiList" class="stack"></div>
   </section>
-  <!-- SETTINGS -->
-  <section class="view" id="view-settings">
-    <div class="page-head"><span class="tile" style="--tool:#334155;--tool2:#0b4f8a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span><div><h1>Settings</h1><p>Profile, look, tabs and data.</p></div></div>
+  <!-- CLUB -->
+  <section class="view" id="view-club">
+    <div class="page-head"><span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span><div><h1>Club</h1><p>Quick add, overview, notices and poll.</p></div></div>
 
-    <div class="card">
-      <h2>Profile</h2>
-      <p class="muted" id="settingsProfile">Demo club</p>
-      <button class="btn primary" id="onboardBtn" type="button">Setup</button>
-    </div>
-
-    <div class="card">
-      <h2>Bottom bar</h2>
-      <p class="muted">Pick 3–6 tabs.</p>
-      <div id="navPicker" class="check-grid"></div>
-      <button class="btn primary" id="saveNavBtn" type="button">Save</button>
-      <p class="muted small" id="navMsg" role="status"></p>
-    </div>
-
-    <div class="card">
-      <h2>Appearance</h2>
-      <p class="muted">Pick a colour.</p>
-      <p><button class="btn" id="themeBtn" type="button" aria-label="Toggle theme"></button></p>
-      <div class="seed-row" id="seedRow" role="radiogroup" aria-label="Theme colour">
-        <button class="seed-btn" type="button" data-seed="blue"><i class="seed-blue"></i>Blue</button>
-        <button class="seed-btn" type="button" data-seed="violet"><i class="seed-violet"></i>Violet</button>
-        <button class="seed-btn" type="button" data-seed="teal"><i class="seed-teal"></i>Teal</button>
-        <button class="seed-btn" type="button" data-seed="rose"><i class="seed-rose"></i>Rose</button>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>Your data</h2>
-      <p class="muted">Saved on this device.</p>
-      <div class="button-row">
-        <button class="btn" id="exportBtn" type="button">Export</button>
-        <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
-        <button class="btn" id="resetBtn" type="button">Reset</button>
-      </div>
-      <p class="muted small">Export hides female phone numbers.</p>
-    </div>
-    <div class="card">
-      <h2>About</h2>
-      <p class="muted">Campus Klub v1.6 · Mehrab Hossan Shawon</p>
-      <p class="muted small">Data stays on this device. Female phone numbers stay hidden.</p>
-    </div>
-
-    <div class="section-head"><h2>Club</h2></div>
     <div class="section-head"><h2>Quick add</h2></div>
     <div class="quick-grid" id="quickGrid"></div>
 
@@ -336,6 +299,49 @@
     <article class="card activity-card"><div id="activityList" class="timeline"></div></article>
 
   </section>
+  <!-- SETTINGS -->
+  <section class="view" id="view-settings">
+    <div class="page-head"><span class="tile" style="--tool:#334155;--tool2:#0b4f8a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></span><div><h1>Settings</h1><p>Profile, look, tabs and data.</p></div></div>
+
+    <div class="card">
+      <h2>Profile</h2>
+      <p class="muted" id="settingsProfile">Demo club</p>
+      <button class="btn primary" id="onboardBtn" type="button">Setup</button>
+    </div>
+
+    <div class="card">
+      <h2>Bottom bar</h2>
+      <p class="muted">Pick 3–6 tabs.</p>
+      <div id="navPicker" class="check-grid"></div>
+      <button class="btn primary" id="saveNavBtn" type="button">Save</button>
+      <p class="muted small" id="navMsg" role="status"></p>
+    </div>
+
+    <div class="card">
+      <h2>Appearance</h2>
+      <p class="muted">Pick a colour.</p>
+      <p><button class="btn" id="themeBtn" type="button" aria-label="Toggle theme"></button></p>
+      <div class="seed-row" id="seedRow" role="radiogroup" aria-label="Theme colour">
+        <button class="seed-btn" type="button" data-seed="blue"><i class="seed-blue"></i>Blue</button>
+        <button class="seed-btn" type="button" data-seed="violet"><i class="seed-violet"></i>Violet</button>
+        <button class="seed-btn" type="button" data-seed="teal"><i class="seed-teal"></i>Teal</button>
+        <button class="seed-btn" type="button" data-seed="rose"><i class="seed-rose"></i>Rose</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Your data</h2>
+      <p class="muted">Saved on this device.</p>
+      <div class="button-row">
+        <button class="btn" id="exportBtn" type="button">Export</button>
+        <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
+        <button class="btn" id="resetBtn" type="button">Reset</button>
+      </div>
+      <p class="muted small">Export hides female phone numbers.</p>
+    </div>
+    <p class="muted small settings-footer">Campus Klub v1.7 · Mehrab Hossan Shawon</p>
+
+  </section>
 </main>
 
 <nav class="bottom-nav" id="bottomNav" aria-label="Main"></nav>
@@ -374,7 +380,7 @@
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <footer>
-  <p>Campus Klub v1.6 · Mehrab Hossan Shawon</p>
+  <p>Campus Klub v1.7 · Mehrab Hossan Shawon</p>
 </footer>
 
 <script src="config.js"></script>
