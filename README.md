@@ -354,3 +354,14 @@ ever asked for.
   lines, labelled details, CTA, hashtags; sentence-case headline, brief,
   formal third-person body). No private corpus text is bundled.
 - Usage guard: per-device daily AI limit (default 30) and request cooldown.
+
+## v2.5.1 — writing-style privacy audit
+
+- Audited the repository and APK: no reference captions or press releases,
+  examples, names, links or numbers from the source material are bundled.
+  Only generic formatting patterns (hook, short lines, labelled details,
+  CTA, hashtags; headline, brief, formal body order) ship in the app.
+- Honest limit: anything bundled in a client app can be extracted by the
+  device owner, encrypted or not, so the protection is exclusion -- the
+  raw material is not in the app at all. AI prompts require fully original
+  writing from the user's own facts.

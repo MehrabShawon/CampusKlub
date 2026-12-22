@@ -1319,10 +1319,12 @@ window.CampusKlubSyncBridge = {
   }
 };
 
-/* ---------- v2.5.0 AI: reliable BYOK providers + house style ----------
-   Style distilled from Shawon's caption corpus (131 captions on file) and
-   press-release archive (22 releases): patterns only, no private names,
-   links, numbers or copied text are baked into the app.
+/* ---------- AI: reliable BYOK providers + house style ----------
+   Privacy by exclusion: reference writing used to distil this style is
+   NOT bundled in the app, repository, APK or web build in any form --
+   no raw text, examples, names, links or numbers. Only the generic
+   formatting patterns below ship. Client-side encryption could not hide
+   bundled text from a device owner, so the raw material stays out.
    No bundled/shared key: a shared key shares one quota and can stop work
    for 50-60 members. Each member's own free key = own quota. Keys live in
    a device-only localStorage entry, never club store/sync/export. */
@@ -1339,7 +1341,7 @@ const AI_PROVIDERS = {
   builtin: { name: "Built-in templates", model: "", link: "",
     help: "Free and offline. Simple templates only; use a real AI provider above for polished captions and press releases." }
 };
-const CAPTION_STYLE = `Caption house style (learned from a large campus-club caption corpus; follow the pattern, never copy old posts):
+const CAPTION_STYLE = `Caption house style (generic formatting pattern only; write fully original text, never reproduce or closely paraphrase any existing post):
 - Open with a short bold hook line that creates curiosity or urgency, then a blank line.
 - Short lines, one idea per line, warm human student voice, no corporate filler.
 - Middle: what is happening, who it is for, why it matters, in 2-4 short lines.
@@ -1347,7 +1349,7 @@ const CAPTION_STYLE = `Caption house style (learned from a large campus-club cap
 - One clear call to action near the end.
 - End with 3-5 relevant hashtags on their own line.
 - Light emoji use (0-3), never in every line.`;
-const PRESS_STYLE = `Press-release house style (learned from a campus press archive; follow the pattern, never copy old releases):
+const PRESS_STYLE = `Press-release house style (generic formatting pattern only; write fully original text, never reproduce or closely paraphrase any existing release):
 - Headline: sentence case, present tense, names the club + event/result. No clickbait.
 - Brief: one sentence under the headline with who, what, when, where.
 - Body order: lead facts; scale/participation numbers only if given; guests/speakers with full name + role + organisation only if given; programme flow; organising team credit only if given; closing forward-looking sentence on impact/continuity.
