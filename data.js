@@ -52,22 +52,22 @@ window.CAMPUSKIT_SEED = {
 };
 
 window.CAMPUSKIT_AI_TOOLS = [
-  { name: "Grok", tag: "Start here", task: "Captions, ideas, research",
+  { name: "Grok", tag: "Start here", cats: ["Writing", "Research"], task: "Captions, ideas, research",
     why: "Start here. Draft captions, plan events, summarise documents.",
     link: "https://grok.com/", price: "Free tier" },
-  { name: "Canva", task: "Posters and social design",
+  { name: "Canva", cats: ["Design"], task: "Posters and social design",
     why: "Posters and carousels. Check names and dates after export.",
     link: "https://www.canva.com/", price: "Free tier" },
-  { name: "NotebookLM", task: "Documents and study",
+  { name: "NotebookLM", cats: ["Research"], task: "Documents and study",
     why: "Upload PDFs. Ask questions from the files.",
     link: "https://notebooklm.google.com/", price: "Free tier" },
-  { name: "CapCut", task: "Reels and video",
+  { name: "CapCut", cats: ["Video"], task: "Reels and video",
     why: "Fast edits for event videos.",
     link: "https://www.capcut.com/", price: "Free tier" },
-  { name: "Gamma", task: "Slides and presentations",
+  { name: "Gamma", cats: ["Slides"], task: "Slides and presentations",
     why: "Draft slides fast. Fix facts before presenting.",
     link: "https://gamma.app/", price: "Free tier" },
-  { name: "Perplexity", task: "Research with sources",
+  { name: "Perplexity", cats: ["Research"], task: "Research with sources",
     why: "Check facts. Find sources.",
     link: "https://www.perplexity.ai/", price: "Free tier" }
 ];

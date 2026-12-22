@@ -18,6 +18,7 @@ const ICONS = {
   bell: '<path d="M18 16H6c1.2-1.4 2-3 2-6a4 4 0 0 1 8 0c0 3 .8 4.6 2 6z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
   heart: '<path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.5 4.5l1.5 1.5M18 18l1.5 1.5M19.5 4.5L18 6M6 18l-1.5 1.5"/>'
 };
 const svgIcon = (name) =>
@@ -55,7 +56,8 @@ let currentView = "dashboard";
 let postFilter = "All", wingFilter = "All", docFilter = "All", oppFilter = "all", aiFilter = "All";
 let savedCaptions = load("savedCaptions", []);
 let savedOpps = load("savedOpps", []);
-let favouriteAI = load("favouriteAI", []);
+let favouriteAI = load("favouriteAI", []); if (!Array.isArray(favouriteAI)) favouriteAI = [];
+if (!Array.isArray(savedCaptions)) savedCaptions = []; if (!Array.isArray(savedOpps)) savedOpps = [];
 
 /* ---------- navigation ---------- */
 function go(id) {
@@ -88,9 +90,11 @@ function renderDashboard() {
      </button>`).join("");
   $("#navPicker").innerHTML = TOOLS.map((t) =>
     `<label class="check"><input type="checkbox" value="${t.id}" ${navTabs.includes(t.id) ? "checked" : ""}> ${esc(t.name)}</label>`).join("");
-  $("#profileLine").textContent = profile
+  const profileText = profile
     ? `${profile.club} · ${profile.wing} · ${profile.role}`
     : "Demo club";
+  $("#profileLine").textContent = profileText;
+  const sp = $("#settingsProfile"); if (sp) sp.textContent = profileText;
   renderPulse();
 }
 document.addEventListener("click", (e) => {
@@ -400,11 +404,11 @@ function renderAI() {
   const filters = ["All", "Design", "Research", "Video", "Slides", "Writing", "Saved"];
   $("#aiChips").innerHTML = filters.map((f) => `<button type="button" class="chip ${aiFilter === f ? "active" : ""}" data-ai-filter="${f}">${f}</button>`).join("");
   const q = ($("#aiSearch")?.value || "").toLowerCase();
-  const match = (t) => aiFilter === "All" || (aiFilter === "Saved" ? favouriteAI.includes(t.name) :
-    ({Design:"poster design social",Research:"research sources document study",Video:"video reels",Slides:"slides presentations deck",Writing:"captions ideas writing"}[aiFilter] || "").split(" ").some((w) => (t.task + " " + t.why).toLowerCase().includes(w)));
+  const match = (t) => aiFilter === "All" || (aiFilter === "Saved" ? favouriteAI.includes(t.name)
+    : Array.isArray(t.cats) && t.cats.includes(aiFilter));
   const tools = window.CAMPUSKIT_AI_TOOLS.filter((t) => match(t) && (t.name + " " + t.task + " " + t.why).toLowerCase().includes(q));
-  $("#aiList").innerHTML = tools.length ? tools.map((t) => { const i = window.CAMPUSKIT_AI_TOOLS.indexOf(t); return
-    `<article class="item ${i === 0 ? "ai-featured" : ""}"><div class="ai-row">
+  $("#aiList").innerHTML = tools.length ? tools.map((t) => { const i = window.CAMPUSKIT_AI_TOOLS.indexOf(t);
+    return `<article class="item ${i === 0 ? "ai-featured" : ""}"><div class="ai-row">
        <span class="avatar" style="background:${i === 0 ? "#12365e" : "#3c5875"};border-radius:15px" aria-hidden="true">${esc(t.name[0])}</span>
        <div class="grow" style="flex:1;min-width:0">
        <div class="row"><h3>${esc(t.name)}</h3>${i === 0 ? `<span class="badge solid">Start here</span>` : ""}</div>
@@ -412,7 +416,7 @@ function renderAI() {
        <p>${esc(t.why)}</p>
        <p><a href="${esc(t.link)}" target="_blank" rel="noopener">Open ${esc(t.name)}</a></p>
        <p><button class="chip ${favouriteAI.includes(t.name) ? "active" : ""}" type="button" data-fav-ai="${esc(t.name)}">${favouriteAI.includes(t.name) ? "Saved" : "Save"}</button></p>
-       </div></div></article>`; }).join("") : emptyState("No tools found","");
+       </div></div></article>`; }).join("") : emptyState("No tools found", aiFilter === "Saved" ? " Tap Save on a tool first." : " Try another filter.");
 }
 addFromForm("#coverageForm", "coverage", renderCoverage);
 addFromForm("#postForm", "posts", renderPosts);
@@ -506,7 +510,7 @@ $$("[data-head]").forEach((head) => {
 });
 
 /* ---------- v1.2 dashboard, search and micro-interactions ---------- */
-const toolById = (id) => TOOLS.find((t) => t.id === id) || TOOLS[0];
+const toolById = (id) => id === "settings" ? { id: "settings", icon: "gear", name: "Settings", color: "#334155", color2: "#0b4f8a" } : (TOOLS.find((t) => t.id === id) || TOOLS[0]);
 const fmtDate = (value) => value ? new Date(value + "T00:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
 let toastTimer;
 function showToast(message) {
@@ -639,6 +643,7 @@ function openQuickTarget(spec) {
 function searchIndex() {
   return [
     ...TOOLS.map((t) => ({ title: t.name, sub: t.desc, kind: t.id })),
+    { title: "Settings", sub: "Profile, appearance, bottom bar, your data", kind: "settings" },
     ...store.members.map((m) => ({ title: m.name, sub: `${m.role} · ${m.wing}`, kind: "members" })),
     ...store.events.map((x) => ({ title: x.name, sub: `Event · ${fmtDate(x.date)}`, kind: "events" })),
     ...store.tasks.map((x) => ({ title: x.title, sub: `Task · ${x.owner || "Unassigned"}`, kind: "events" })),
@@ -881,7 +886,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "1.5.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "1.6.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");

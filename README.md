@@ -114,7 +114,7 @@ MIT — see [LICENSE](LICENSE).
 
 ## Phone apps
 
-- **Android:** `campus-klub-v1.5.0.apk` in Releases — offline WebView
+- **Android:** `campus-klub-v1.6.0.apk` in Releases — offline WebView
   shell (`android/`), same 8 tabs, onboarding and privacy rules,
   data saved on-device. Build: `android/build-apk.sh`.
 - **iOS:** SwiftUI/WKWebView shell in `ios/` with build steps.
@@ -141,3 +141,16 @@ Live demo (GitHub Pages): https://mehrabshawon.github.io/CampusKlub/
   Meetings, Documents, Opportunities, AI Tools.
 - Short labels, buttons, empty states and onboarding.
 - No filler. Same tools, same privacy rule.
+
+## v1.6.0 — short Home, Settings, AI list fix
+
+- Home is short now: hero, Today, Tools.
+- New Settings view (gear, top bar): Profile and Setup,
+  Appearance (dark/light + seed colour), Bottom bar picker,
+  Your data (export / import / reset), About, and the Club
+  sections (Quick add, Overview, Coming up, Notices, Poll, Recent).
+- Fixed: AI Tools list was empty. A line break after `return`
+  made every AI card render as nothing. List shows again,
+  Grok first, with explicit category tags per tool so the
+  Design / Research / Video / Slides / Writing / Saved
+  filters are exact.
