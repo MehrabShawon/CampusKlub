@@ -43,9 +43,19 @@ checklists and deadline tracking.
 - **Members** — teams and plain roles with a privacy rule:
   female members' phone numbers are always hidden by default,
   with optional club-lead-only visibility chosen by the member.
-- **Meetings** — agenda, minutes and action items in one record.
+- **Meetings** — agenda, minutes and action items in one record,
+  carried-forward actions reviewed first, copy-ready readback.
+- **Load check + role cards** — open tasks per person with
+  one-tap rebalancing, and one-page role cards with a named
+  backup for every key role.
 - **Dues** — who paid, who has not, copy-ready reminders, and
   one-tap banking of the collected amount into Budget.
+- **Welcome tracker + quiet members** — new members get a welcome,
+  a named buddy and a first small task on a clock; members who stop
+  coming get a kind personal check-in, never a group call-out.
+- **Expected turnout** — plan food and seats for how many will
+  actually come, not the sign-up list, with a day-before reminder
+  that makes cancelling easy.
 - **Documents** — constitution, templates and handover notes.
 - **Opportunities** — campus ambassador, fellowship and
   competition deadlines with days-left badges.
@@ -524,3 +534,88 @@ results buried within a day.
   now an allowlist (club data + preferences only), and Import
   refuses to overwrite AI keys or the session. Also fixed:
   a poll with no votes claimed "1 votes".
+
+## v3.5.0 — Load check, role cards, carry-forward
+
+Research: club burnout comes from the same small group carrying
+multiple portfolios, unclear roles, knowledge held by one person,
+rare recognition and no debriefs. Prevention is boring and works:
+one-page role descriptions with a definition of done, a visible
+load check, and two-deep backups for key roles (Lifesaving
+Australia club burnout guide; Team Game Finder volunteer guide).
+Meeting actions die when they are vague: each one needs a verb,
+one owner, a due date and a definition of done, read back at the
+end and reviewed first at the next meeting, with open items
+carried forward (Attunefy, Anto, Coplain meeting-action guides).
+
+- Load check (Club page): open tasks per person with bars. Anyone
+  carrying far more than others (5+ open, or at least double the
+  typical load) is flagged, unassigned tasks are counted, and one
+  tap moves a task to the member with the lightest load. Copy
+  suggestion sends the same summary to WhatsApp/Messenger — names
+  only, never phone numbers. Overload and no-backup roles also
+  appear in Needs attention and Copy nudge.
+- Role cards (Members page): one short editable card per key role
+  — responsibilities, time per week, what done means, holder and
+  a named backup. Key roles with no card or no backup are flagged
+  in Load check, Needs attention and the role list, and cards are
+  included in the Handover pack. Syncs and exports like all other
+  club data.
+- Meetings: Carried forward — review first sits at the top with
+  overdue and due-this-week actions (owner + due date, mark done
+  in place). Copy readback gives recent decisions plus open
+  actions with owner and date, per meeting or overall, ready to
+  read out and paste into the group chat. Action items written as
+  "Book venue — Sara — 2027-01-03" now keep their due date when
+  turned into tasks.
+
+## v3.6.0 — Welcome tracker, quiet members, expected turnout
+
+Research: new-member retention is decided early — the first 72
+hours and the first 90 days. What works is a welcome within a
+day, a named buddy who greets them at the second event, a tiny
+first task within the first month, and an invite to the next
+event within 7 days (whos-in.app club retention and first-time
+attendees guides; somiti.net member onboarding;
+thanaelfontaine.eu student community retention). Members who
+skip 3+ events in a row, or go quiet for about 30 days, need a
+personal check-in before they silently leave. On events, about
+27% of advance sign-ups do not come, and day-before sign-ups are
+the most reliable at 86% (Helptivo QR check-in data, 169
+sign-ups across 8 events). The fixes: plan food and seats for
+the expected headcount, not the list; one clear day-before
+reminder with an easy cancel line; a kind private follow-up
+with no-shows, never a public call-out (helptivo.com
+reduce-no-shows guide; realevents.co RSVP guide).
+
+- Welcome tracker (Members page): adding a member can start the
+  tracker (untick for existing rosters; existing members can be
+  marked as new). Four steps on a clock — welcome sent within 1
+  day, buddy named in 3 days, first small task in 2 weeks, first
+  event attended in a month (ticked automatically from event
+  attendance). Copy welcome gives a warm ready-to-send message
+  with the buddy's name and the next event, and marks the step
+  sent. Late steps appear in Needs attention and Copy nudge.
+- Quiet members (Club page): from ticked attendance on past
+  events, flags members who missed the last 3 events or have
+  not come in 30+ days. Copy a kind one-to-one check-in, then
+  mark them checked on (quiet for 2 weeks before it asks again).
+  These names appear in Needs attention for leads, but are
+  deliberately never put in the group Copy nudge.
+- Expected turnout (Events page): events now take an optional
+  time and venue. With RSVPs, the card says how many to plan
+  for — your club's own show-up rate from past events once
+  there is enough history (with the raw numbers shown), else a
+  clearly labelled planning estimate of about 73% of sign-ups.
+  Copy day-before reminder includes time, venue and an easy
+  "can't make it? just reply" cancel line. Past events show
+  their show-up count. No waitlist: RSVP here is counts only
+  with no capacity, so expected turnout is the honest planning
+  help instead of a list nobody can join.
+- Handover pack gains a "People to look after" section: new
+  members mid-welcome (with buddy and late steps) and quiet
+  members to check on. Names only, as always — phone numbers
+  never enter any of these texts, and the new fields live on
+  member/event records so they sync, export and import like all
+  other club data, with female phone numbers still stripped
+  before sync and export.

@@ -166,6 +166,8 @@
         <select name="type"><option>Orientation</option><option>Workshop</option><option>Competition</option><option>Seminar</option><option>Social</option></select>
       </label>
       <label>Date <input name="date" type="date"></label>
+      <label>Time <input name="time" placeholder="e.g. 4:00 PM"></label>
+      <label>Venue <input name="venue" placeholder="e.g. Room 121, main building"></label>
       <button class="btn primary" type="submit">Create event</button>
     </form>
     <div id="eventList" class="stack"></div>
@@ -173,7 +175,7 @@
     <form class="card form" id="taskForm">
       <h2>Add task</h2>
       <label>Task <input name="title" required></label>
-      <label>Owner <input name="owner" placeholder="e.g. PR &amp; Media"></label>
+      <label>Owner <input name="owner" list="memberNames" placeholder="One person, e.g. Sara"></label>
       <label>Due <input name="due" type="date"></label>
       <label>Priority <select name="priority"><option>Normal</option><option>High</option><option>Low</option></select></label>
       <button class="btn primary" type="submit">Add task</button>
@@ -201,6 +203,8 @@
       <label>Email <input name="email" type="email"></label>
       <label>Phone <input name="phone" type="tel" placeholder="Hidden for female members"></label>
       <label class="check"><input type="checkbox" name="gbPhone"> Allow club leads to see phone</label>
+      <label class="check"><input type="checkbox" name="isNew" checked> New member — start welcome tracker</label>
+      <p class="muted small">Untick when adding existing members. New members get a welcome, a buddy and a first small task, tracked below.</p>
       <button class="btn primary" type="submit">Add member</button>
     </form>
     <div class="card"><h2>Import / export members</h2><p class="muted small">CSV columns: name, email, phone, gender, team, role. Female phone numbers are never exported.</p><div class="button-row"><label class="btn file-btn">Import CSV<input id="memberCsv" type="file" accept=".csv,text/csv" hidden></label><button class="btn" id="memberExportBtn" type="button">Export CSV</button></div></div>
@@ -209,6 +213,29 @@
     <div class="chip-row" id="roleChips"></div>
     <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
+    <div class="section-head"><h2>Welcome tracker</h2><span id="welcomeSummary"></span></div>
+    <article class="card">
+      <p class="muted">New members stay when the first weeks feel personal: a welcome within a day, a named buddy, a first small task within two weeks, and a first event within a month. Tap a step when it is done. Copying the welcome marks it sent. Names only — phone numbers are never included.</p>
+      <div id="welcomeList" class="stack compact-stack"></div>
+    </article>
+    <div class="section-head"><h2>Role cards</h2></div>
+    <article class="card">
+      <p class="muted">One short card per key role: what it does, time per week, what done means, and a named backup. Two people deep, so work survives an absence or a tenure change.</p>
+      <form class="mini-form" id="roleCardForm">
+        <label>Role <input name="role" list="roleNames" required placeholder="e.g. Secretary"></label>
+        <label>Held by <input name="holder" list="memberNames" placeholder="One person"></label>
+        <label>Responsibilities <textarea name="responsibilities" rows="2" placeholder="The few things this role owns"></textarea></label>
+        <label>Time per week (hours) <input name="hours" inputmode="decimal" placeholder="e.g. 3"></label>
+        <label>Done means <input name="doneMeans" placeholder="How everyone knows it is working"></label>
+        <label>Backup person <input name="backup" list="memberNames" placeholder="Who steps in if they are away"></label>
+        <div class="button-row"><button class="btn primary" id="roleCardSubmit" type="submit">Save role card</button>
+        <button class="btn" id="roleCardCancel" type="button" hidden>Cancel edit</button></div>
+      </form>
+      <p class="muted small" id="roleCardHint"></p>
+      <div id="roleCardList" class="stack compact-stack"></div>
+      <datalist id="memberNames"></datalist>
+      <datalist id="roleNames"></datalist>
+    </article>
     <div class="card"><h2>Who can do what</h2><p class="muted small" id="yourRoleLine"></p><div class="perm-wrap"><table class="perm-table"><thead><tr><th>Role</th><th>Members</th><th>Events &amp; tasks</th><th>Money</th><th>Posts</th><th>Private phones*</th></tr></thead><tbody id="permBody"></tbody></table></div><p class="muted small">*Only if she allowed club leads. Female phone numbers stay hidden otherwise and never leave her device.</p></div>
   </section>
 
@@ -242,13 +269,22 @@
   <!-- MEETINGS -->
   <section class="view" id="view-meetings">
     <div class="page-head" data-head="meetings"><div><h1>Meetings</h1><p>Agenda, minutes, actions.</p></div></div>
+    <div class="section-head"><h2>Carried forward — review first</h2><span id="carrySummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Unfinished actions from before, overdue and due this week. Review these first, before new business.</p>
+      <div id="carryList" class="follow-list"></div>
+      <div class="button-row follow-actions">
+        <button class="btn primary" id="copyReadbackBtn" type="button">Copy readback</button>
+      </div>
+      <p class="muted small">Readback = recent decisions + open actions with owner and date. Read it out at the end, then paste it in the group chat.</p>
+    </article>
     <form class="card form" id="meetingForm">
       <label>Title <input name="title" required placeholder="Weekly meeting"></label>
       <label>Date <input name="date" type="date"></label>
       <label>Attendees <input name="attendees" placeholder="Names, separated by commas"></label>
       <label>Agenda <textarea name="agenda" rows="3" placeholder="One point per line"></textarea></label>
       <label>Minutes <textarea name="minutes" rows="3"></textarea></label>
-      <label>Action items <textarea name="actions" rows="3" placeholder="Task — owner, one per line"></textarea></label>
+      <label>Action items <textarea name="actions" rows="3" placeholder="Verb + task — one owner — date, one per line. e.g. Book venue — Sara — 2027-01-03"></textarea></label>
       <button class="btn primary" type="submit">Save meeting</button>
     </form>
     <div id="meetingList" class="stack"></div>
@@ -293,7 +329,7 @@
   </section>
   <!-- CLUB -->
   <section class="view" id="view-club">
-    <div class="page-head"><span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span><div><h1>Club</h1><p>Needs attention, quick add, overview and handover.</p></div></div>
+    <div class="page-head"><span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span><div><h1>Club</h1><p>Needs attention, people, load check and handover.</p></div></div>
 
     <div class="section-head"><h2>Needs attention</h2><span id="followSummary"></span></div>
     <article class="card follow-card">
@@ -303,6 +339,23 @@
         <button class="btn primary" id="copyNudgeBtn" type="button">Copy nudge</button>
       </div>
       <p class="muted small">Paste the nudge into WhatsApp or Messenger. Names only — phone numbers are never included.</p>
+    </article>
+
+    <div class="section-head"><h2>Load check</h2><span id="loadSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Open tasks per person. If the same few people carry everything, burnout follows — share one task before it does.</p>
+      <div id="loadList"></div>
+      <div class="button-row follow-actions">
+        <button class="btn primary" id="copyLoadBtn" type="button">Copy suggestion</button>
+      </div>
+      <p class="muted small">Names only — phone numbers are never included.</p>
+    </article>
+
+    <div class="section-head"><h2>Quiet members</h2><span id="quietSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Members who missed the last 3 events, or have not come in 30+ days, often leave quietly. A kind personal check-in works — never a group call-out, so these names stay out of Copy nudge. Needs attendance ticked on past events.</p>
+      <div id="quietList"></div>
+      <p class="muted small">Copy a check-in for one person at a time, then mark them checked on. Names only — phone numbers are never included.</p>
     </article>
 
     <div class="section-head"><h2>Quick add</h2></div>
@@ -498,6 +551,12 @@
       <p><strong>Budget:</strong> Club page → Budget. Add income and expenses; balance updates alone.</p>
       <p><strong>Dues:</strong> Club page → Dues. Start a round, tick members as they pay, copy a reminder for the group chat, and add the collected amount to Budget in one tap.</p>
       <p><strong>Polls:</strong> Club page → Poll. Give a poll a closing date and it stops taking votes on its own; past polls keep their results.</p>
+      <p><strong>Load check:</strong> Club page. Open tasks per person, who is carrying far more than others, and one-tap move to the lightest load.</p>
+      <p><strong>Role cards:</strong> Members page. One short card per key role — responsibilities, time per week, what done means, named backup.</p>
+      <p><strong>Carried forward:</strong> Meetings page top. Overdue and due-this-week actions, reviewed first. Copy readback at the end of a meeting.</p>
+      <p><strong>Welcome tracker:</strong> Members page. New members: welcome within a day, a named buddy, a first small task in two weeks, first event in a month. Overdue steps appear in Needs attention.</p>
+      <p><strong>Quiet members:</strong> Club page. Missed 3 events or away 30+ days? Copy a kind personal check-in — these names never go in the group nudge.</p>
+      <p><strong>Expected turnout:</strong> Events page. Plan food and seats for the expected number, not the sign-up list. Copy day-before reminder gives people an easy way to cancel.</p>
       <p><strong>Needs attention:</strong> Club page top. Overdue tasks, tasks with no owner, updates still missing Got it, closing deadlines and upcoming events. Copy nudge sends one plain message to your group chat.</p>
       <p><strong>Handover:</strong> Club page → Handover pack. One copy-ready file for the next tenure, with an accounts-and-assets checklist. Never write passwords in it.</p>
       <p><strong>Sample data:</strong> only for exploring. Clear it below before starting your real club, or Reset to start over.</p>

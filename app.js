@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.4.0";
+const APP_VERSION = "3.6.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -375,6 +375,7 @@ $("#eventForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   store.events.unshift({ id: uid(), name: f.get("name"), type: f.get("type"), date: f.get("date"),
+    time: String(f.get("time") || "").trim(), venue: String(f.get("venue") || "").trim(),
     checklist: CHECKLISTS[f.get("type")] || [] });
   save("events", store.events);
   e.target.reset(); renderEvents();
@@ -384,13 +385,23 @@ function renderEvents() {
     const done = new Set(x.doneItems || []);
     const pct = x.checklist?.length ? Math.round(done.size / x.checklist.length * 100) : 0;
     const rsvp = x.rsvp || { going: 0, maybe: 0 };
+    const dUntil = daysUntil(x.date);
+    const upcoming = dUntil === null || dUntil >= 0;
+    const exp = expectedTurnout(x);
+    const came = (x.attendance || []).length;
     return `<article class="item"><div class="row card-title">${cardIcon("events")}<h3>${esc(x.name)}</h3>
      <button class="delete" type="button" data-del="events:${x.id}">Delete</button></div>
-     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span>${x.date ? `<span class="badge countdown-badge">${(() => { const d = Math.round((new Date(x.date + "T00:00:00") - new Date(new Date().setHours(0,0,0,0))) / 86400000); return d < 0 ? "Past event" : d === 0 ? "Today" : d + " days to go"; })()}</span>` : ""}</p>
+     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}${x.time ? `<span class="badge">${esc(x.time)}</span>` : ""}${x.venue ? `<span class="badge">${esc(x.venue)}</span>` : ""}<span class="badge good">${pct}% ready</span>${x.date ? `<span class="badge countdown-badge">${(() => { const d = Math.round((new Date(x.date + "T00:00:00") - new Date(new Date().setHours(0,0,0,0))) / 86400000); return d < 0 ? "Past event" : d === 0 ? "Today" : d + " days to go"; })()}</span>` : ""}</p>
      <div class="progress-line" aria-label="${pct}% checklist complete"><i style="width:${pct}%"></i></div>
      <div>${(x.checklist || []).map((c, i) => `<button type="button" class="check-task ${done.has(i) ? "done" : ""}" data-check-event="${x.id}:${i}" aria-pressed="${done.has(i)}"><span class="box">${done.has(i) ? svgIcon("check") : ""}</span><span>${esc(c)}</span></button>`).join("")}</div>
      <div class="rsvp-row"><button class="rsvp ${x.rsvpChoice === "going" ? "selected" : ""}" data-rsvp="${x.id}:going">Going · ${rsvp.going}</button>
      <button class="rsvp ${x.rsvpChoice === "maybe" ? "selected" : ""}" data-rsvp="${x.id}:maybe">Maybe · ${rsvp.maybe}</button></div>
+     ${upcoming && (rsvp.going || rsvp.maybe) ? `<p class="expected-line">Plan for about ${exp.n} people</p>
+       <p class="muted small">${rsvp.going} going${rsvp.maybe ? `, ${rsvp.maybe} maybe` : ""}. ${exp.own
+         ? `Your club usually sees about ${Math.round(exp.rate * 100)}% of sign-ups show up (${exp.came} came of ${exp.going} signed up).`
+         : "Planning estimate: about 73% of sign-ups usually come. Tick attendance and this learns your club's real rate."} Plan food and seats for ${exp.n}, not the full list.</p>
+       <p><button class="btn" type="button" data-event-remind="${x.id}">Copy day-before reminder</button></p>` : ""}
+     ${!upcoming && rsvp.going && came ? `<p class="muted small">Show-up: ${came} came of ${rsvp.going} signed up (${Math.round(came / rsvp.going * 100)}%).</p>` : ""}
      <details class="attendance"><summary>Attendance · ${(x.attendance || []).length} checked in</summary>
        <div class="attend-grid">${store.members.length ? store.members.map((m) => `<button type="button" class="chip ${(x.attendance || []).includes(m.id) ? "active" : ""}" data-attend="${x.id}:${m.id}" aria-pressed="${(x.attendance || []).includes(m.id)}">${esc(m.name)}</button>`).join("") : "<p class=\"muted small\">Add members first.</p>"}</div>
        <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button>
@@ -516,8 +527,9 @@ function renderMembers() {
      <span class="avatar" style="background:${palette[i % palette.length]}" aria-hidden="true">${esc(initials)}</span>
      <div class="grow"><div class="row"><h3>${esc(m.name)}</h3>
      <button class="delete" type="button" data-del="members:${m.id}">Delete</button></div>
-     <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span></p>
-     <p class="muted">Email: ${esc(m.email || "—")}<br>Phone: ${esc(visiblePhone(m))}</p></div></div></article>`;
+     <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span>${isNewMember(m) ? '<span class="badge good">New member</span>' : ""}</p>
+     <p class="muted">Email: ${esc(m.email || "—")}<br>Phone: ${esc(visiblePhone(m))}</p>
+     ${m.joined ? "" : `<p><button class="btn small-btn" type="button" data-mark-new="${m.id}">Mark as new member</button></p>`}</div></div></article>`;
   }).join("")
     : emptyState("No members found"," Add members above, or clear the filter.");
   renderPermissions();
@@ -538,13 +550,17 @@ $("#memberSearch").addEventListener("input", renderMembers);
 $("#memberForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
+  const isNew = f.get("isNew") === "on";
   store.members.unshift({
     id: uid(), name: f.get("name"), gender: f.get("gender"), wing: f.get("wing"),
     role: f.get("role"), email: f.get("email"), phone: f.get("phone"),
-    gbPhone: f.get("gbPhone") === "on"
+    gbPhone: f.get("gbPhone") === "on",
+    joined: isNew ? todayISO() : "", welcomeSent: "", buddy: "", firstTask: "", quietCheckedOn: ""
   });
   save("members", store.members);
-  e.target.reset(); renderMembers();
+  logActivity(`Member added: ${f.get("name")}`, "members", false);
+  e.target.reset(); renderAll();
+  showToast(isNew ? "Member added — welcome tracker started below" : "Member added");
 });
 
 /* ---------- meetings, docs, opportunities, AI ---------- */
@@ -558,7 +574,9 @@ function renderMeetings() {
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
      ${x.minutes || x.agenda ? `<p><button class="btn" type="button" data-share-meeting="${x.id}">Copy minutes</button> <button class="btn" type="button" data-download-meeting="${x.id}">Download</button></p>` : ""}
      ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div><p><button class="btn" type="button" data-meeting-tasks="${x.id}">Make tasks</button></p>` : ""}
+     <p><button class="btn" type="button" data-readback="${x.id}">Copy readback</button></p>
      </article>`).join("") || emptyState("No meetings yet"," Add your first meeting above.");
+  renderCarryForward();
 }
 function renderDocs() {
   const cats = ["All", ...new Set(store.docs.map((x) => x.category))];
@@ -613,7 +631,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet();
 }
 
 
@@ -716,7 +734,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, closing, upcomingEvents, duesDue };
+  return { overdue, unassigned, dueSoon, missingGotIt, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -749,13 +767,28 @@ function renderFollow() {
       row("club", x.round.title,
         `${x.stats.unpaid.length} still to pay: ${namesLine(x.stats.unpaid.map((m) => m.name))}`,
         x.d < 0 ? `${-x.d}d late` : x.d === 0 ? "Due today" : `Due in ${x.d}d`, true)), f.duesDue.length),
+    group("Carrying a lot", f.load.overloaded.map((c) =>
+      row("club", c.name, `${c.count} open tasks · typical load is ${f.load.median}. Share one task.`,
+        "Share the load", true)), f.load.overloaded.length),
+    group("Key roles with no backup", f.roles.noBackup.map((c) =>
+      row("members", c.role, `${c.holder || "No holder named"} · name a backup so work survives an absence`,
+        "No backup", true)), f.roles.noBackup.length),
+    group("New members waiting", f.welcome.overdueRows.map((r) =>
+      row("members", r.m.name,
+        `Joined ${r.age}d ago · still needs: ${r.overdue.map((st) => st.label.toLowerCase()).join(", ")}`,
+        "Welcome step late", true)), f.welcome.overdueRows.length),
+    group("Quiet members — check in personally", f.quiet.rows.map((r) =>
+      row("club", r.m.name,
+        r.lastDate ? `Last came ${r.lastDate} · missed last ${r.streak} event${r.streak === 1 ? "" : "s"}`
+          : `No event attended yet · missed last ${r.streak} events`,
+        "Check in", true)), f.quiet.rows.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.duesDue.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -788,7 +821,24 @@ function nudgeText() {
     f.duesDue.forEach((x) => lines.push(`- ${x.round.title} (${x.stats.amount} each${x.round.deadline ? `, by ${x.round.deadline}` : ""}) — ${namesLine(x.stats.unpaid.map((m) => m.name), 10)}`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.duesDue.length)
+  if (f.load.overloaded.length) {
+    lines.push("Carrying a lot — who can take one task?");
+    f.load.overloaded.forEach((c) => lines.push(`- ${c.name}: ${c.count} open tasks${f.load.least && f.load.least.name !== c.name ? ` (lightest load: ${f.load.least.name}, ${f.load.least.count})` : ""}`));
+    lines.push("");
+  }
+  if (f.roles.noBackup.length) {
+    lines.push("Key roles still need a named backup:");
+    f.roles.noBackup.forEach((c) => lines.push(`- ${c.role} (${c.holder || "holder?"})`));
+    lines.push("");
+  }
+  /* New members are named warmly; quiet members never are -- their
+     check-in is personal, in Club -> Quiet members. */
+  if (f.welcome.overdueRows.length) {
+    lines.push("New members — please make them feel at home:");
+    f.welcome.overdueRows.forEach((r) => lines.push(`- ${r.m.name} (joined ${r.age}d ago) — still needs: ${r.overdue.map((st) => st.label.toLowerCase()).join(", ")}`));
+    lines.push("");
+  }
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -813,6 +863,22 @@ function handoverText() {
       });
   });
   out.push("");
+  const cards = arrOf("roleCards");
+  out.push(`ROLE CARDS (${cards.length})`);
+  if (!cards.length) out.push("- None yet. Add them in Members → Role cards: what the role does, time per week, what done means, and a named backup.");
+  cards.forEach((c) => {
+    out.push(`- ${c.role} — ${c.holder || "holder?"} · backup: ${c.backup || "NONE — name one"}${c.hours ? ` · about ${c.hours} hrs/week` : ""}`);
+    if (c.responsibilities) out.push(`  Does: ${shortText(c.responsibilities, 300)}`);
+    if (c.doneMeans) out.push(`  Done means: ${shortText(c.doneMeans, 200)}`);
+  });
+  out.push("");
+  const wel = welcomeData(), qui = quietData();
+  if (wel.active.length || qui.rows.length) {
+    out.push("PEOPLE TO LOOK AFTER");
+    wel.active.forEach((r) => out.push(`- New: ${r.m.name} (joined ${r.m.joined}) — done ${r.doneCount} of 4${r.m.buddy ? `, buddy ${r.m.buddy}` : ", no buddy yet"}${r.overdue.length ? `; late: ${r.overdue.map((st) => st.label.toLowerCase()).join(", ")}` : ""}`));
+    qui.rows.forEach((r) => out.push(`- Quiet: ${r.m.name} — ${r.lastDate ? `last came ${r.lastDate}, ` : "no event attended yet, "}missed last ${r.streak} events. Check in personally, not in the group chat.`));
+    out.push("");
+  }
   const open = arrOf("tasks").filter((t) => !t.done)
     .sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
   out.push(`OPEN TASKS (${open.length})`);
@@ -890,6 +956,521 @@ $("#downloadHandoverBtn")?.addEventListener("click", () => {
   downloadText(handoverText(), "campus-klub-handover.txt");
   showToast("Handover pack downloaded");
 });
+
+/* ---------- v3.5 load check, role cards, meeting carry-forward ----------
+   Research: club burnout comes from the same small group carrying many
+   portfolios, unclear roles, knowledge held by one person and no
+   debriefs (Lifesaving Australia club burnout guide; Team Game Finder
+   volunteer guide). Prevention: one-page role cards with a definition
+   of done, a visible load check, and two-deep backups for key roles.
+   Meeting actions die when vague: verb + one owner + due date +
+   definition of done, read back at the end, reviewed first at the next
+   meeting, open items carried forward (Attunefy, Anto, Coplain).
+   Names only in every copy-out; phone numbers never enter these texts. */
+const KEY_ROLES = ["President / Lead", "Vice President", "Secretary", "Treasurer", "Team Lead"];
+function loadData() {
+  const open = arrOf("tasks").filter((t) => !t.done);
+  const counts = new Map();
+  open.forEach((t) => { const o = taskOwner(t); if (o) counts.set(o, (counts.get(o) || 0) + 1); });
+  const carriers = [...counts.entries()].map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const sorted = carriers.map((c) => c.count).sort((a, b) => a - b);
+  const median = sorted.length ? sorted[Math.floor((sorted.length - 1) / 2)] : 0;
+  carriers.forEach((c) => { c.overloaded = c.count >= 5 || (c.count >= 3 && median > 0 && c.count >= 2 * median); });
+  const unassigned = open.filter((t) => !taskOwner(t))
+    .sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
+  const memberLoad = arrOf("members").filter((m) => m.name)
+    .map((m) => ({ name: m.name, count: counts.get(m.name) || 0 }))
+    .sort((a, b) => a.count - b.count || a.name.localeCompare(b.name));
+  return { open, carriers, median, unassigned, memberLoad,
+    least: memberLoad[0] || null, overloaded: carriers.filter((c) => c.overloaded) };
+}
+function roleCardData() {
+  const cards = arrOf("roleCards");
+  const noBackup = cards.filter((c) => KEY_ROLES.includes(c.role) && !String(c.backup || "").trim());
+  const memberKeyRoles = [...new Set(arrOf("members").map((m) => m.role).filter((r) => KEY_ROLES.includes(r)))];
+  const missing = memberKeyRoles.filter((r) => !cards.some((c) => c.role === r));
+  return { cards, noBackup, missing };
+}
+function loadSuggestionText() {
+  const l = loadData(), r = roleCardData();
+  const club = profile && profile.club ? profile.club : "our club";
+  const lines = [`Load check from ${club}:`, ""];
+  if (l.overloaded.length) {
+    lines.push("Carrying a lot — please share one task:");
+    l.overloaded.forEach((c) => lines.push(`- ${c.name}: ${c.count} open tasks (typical load ${l.median})`));
+    lines.push("");
+  }
+  if (l.unassigned.length) lines.push(`${l.unassigned.length} open task${l.unassigned.length === 1 ? "" : "s"} still need an owner.`, "");
+  if (l.least && (l.overloaded.length || l.unassigned.length))
+    lines.push(`Lightest load right now: ${l.least.name} (${l.least.count} open). Good first ask.`, "");
+  if (r.noBackup.length) {
+    lines.push("Key roles still need a named backup:");
+    r.noBackup.forEach((c) => lines.push(`- ${c.role} (${c.holder || "holder?"})`));
+    lines.push("");
+  }
+  if (!l.overloaded.length && !l.unassigned.length && !r.noBackup.length)
+    lines.push("Load looks balanced and key roles have backups. Thank you, everyone.", "");
+  lines.push("Full list is in Campus Klub → Club → Load check.");
+  return lines.join("\n");
+}
+function renderLoad() {
+  const box = $("#loadList"); if (!box) return;
+  const l = loadData(), r = roleCardData();
+  const sum = $("#loadSummary");
+  if (sum) sum.textContent = l.overloaded.length ? `${l.overloaded.length} carrying a lot`
+    : l.unassigned.length ? `${l.unassigned.length} unassigned` : "Balanced";
+  const max = Math.max(1, ...l.carriers.map((c) => c.count));
+  const rows = l.carriers.map((c) => `<div class="load-row">
+      <span class="load-name"><strong>${esc(c.name)}</strong>${c.overloaded ? ' <span class="badge warn">Carrying a lot</span>' : ""}</span>
+      <span class="progress-line load-bar ${c.overloaded ? "hot" : ""}" role="img" aria-label="${c.count} open tasks"><i style="width:${Math.round(c.count / max * 100)}%"></i></span>
+      <span class="load-count">${c.count}</span>
+      ${c.overloaded && l.least && l.least.name !== c.name
+        ? `<button class="btn small-btn" type="button" data-load-move="${esc(c.name)}">Move one to ${esc(l.least.name)} (${l.least.count})</button>` : ""}
+    </div>`);
+  if (l.unassigned.length) rows.push(`<div class="load-row">
+      <span class="load-name"><strong>Unassigned</strong> <span class="badge warn">Needs owner</span></span>
+      <span class="progress-line load-bar hot" role="img" aria-label="${l.unassigned.length} unassigned tasks"><i style="width:${Math.round(l.unassigned.length / Math.max(max, l.unassigned.length) * 100)}%"></i></span>
+      <span class="load-count">${l.unassigned.length}</span>
+      ${l.least ? `<button class="btn small-btn" type="button" data-load-assign="1">Give one to ${esc(l.least.name)} (${l.least.count})</button>` : ""}
+    </div>`);
+  const notes = [];
+  if (!l.open.length) notes.push("No open tasks. Load is clear.");
+  else if (!l.overloaded.length) notes.push(`Typical load is ${l.median} open task${l.median === 1 ? "" : "s"}. Nobody is carrying far more than others.`);
+  if (l.open.length && !arrOf("members").length) notes.push("Add members to get a lightest-load suggestion for reassigning.");
+  if (r.noBackup.length) notes.push(`No backup named: ${r.noBackup.map((c) => c.role).join(", ")}. Fix in Members → Role cards.`);
+  if (r.missing.length) notes.push(`No role card yet: ${r.missing.join(", ")}.`);
+  box.innerHTML = (rows.length ? `<div class="load-list">${rows.join("")}</div>` : "")
+    + notes.map((n) => `<p class="muted small load-note">${esc(n)}</p>`).join("");
+}
+$("#copyLoadBtn")?.addEventListener("click", async (e) => {
+  if (navigator.share) { try { await navigator.share({ text: loadSuggestionText() }); return; } catch (err) {} }
+  await copyText(loadSuggestionText(), e.currentTarget);
+  showToast("Suggestion copied. Paste in WhatsApp or Messenger");
+});
+document.addEventListener("click", (e) => {
+  const move = e.target.closest("[data-load-move]");
+  const assign = e.target.closest("[data-load-assign]");
+  if (!move && !assign) return;
+  const l = loadData();
+  if (!l.least) { showToast("Add members first"); return; }
+  let task = null;
+  if (move) {
+    /* Move their least urgent open task: latest due date first. */
+    task = l.open.filter((t) => taskOwner(t) === move.dataset.loadMove)
+      .sort((a, b) => String(b.due || "9999").localeCompare(String(a.due || "9999")))[0];
+  } else task = l.unassigned[0];
+  if (!task) return;
+  task.owner = l.least.name;
+  save("tasks", store.tasks);
+  logActivity(`Task moved to ${l.least.name}: ${task.title}`, "events", false);
+  renderAll();
+  showToast(`"${shortText(task.title, 40)}" now with ${l.least.name}`);
+});
+let editingRoleCard = "";
+function renderRoleCards() {
+  const box = $("#roleCardList"); if (!box) return;
+  if (!Array.isArray(store.roleCards)) store.roleCards = [];
+  const names = [...new Set(arrOf("members").map((m) => m.name).filter(Boolean))];
+  const nameList = $("#memberNames");
+  if (nameList) nameList.innerHTML = names.map((n) => `<option value="${esc(n)}">`).join("");
+  const roles = [...new Set([...KEY_ROLES, ...arrOf("members").map((m) => m.role), ...store.roleCards.map((c) => c.role)].filter(Boolean))];
+  const roleList = $("#roleNames");
+  if (roleList) roleList.innerHTML = roles.map((r) => `<option value="${esc(r)}">`).join("");
+  const r = roleCardData();
+  const hint = $("#roleCardHint");
+  if (hint) {
+    const bits = [];
+    if (r.missing.length) bits.push(`No card yet for: ${r.missing.join(", ")}.`);
+    if (r.noBackup.length) bits.push(`No backup named: ${r.noBackup.map((c) => c.role).join(", ")}.`);
+    hint.textContent = bits.join(" ") || (r.cards.length ? "Every key role here has a card and a backup." : "");
+  }
+  const rank = (role) => { const i = KEY_ROLES.indexOf(role); return i < 0 ? 9 : i; };
+  box.innerHTML = r.cards.length ? [...r.cards]
+    .sort((a, b) => rank(a.role) - rank(b.role) || String(a.role).localeCompare(String(b.role)))
+    .map((c) => `<article class="item"><div class="row card-title">${cardIcon("meetings")}<h3>${esc(c.role)}</h3>
+      <button class="delete" type="button" data-del="roleCards:${c.id}">Delete</button></div>
+      <p><span class="badge">${esc(c.holder || "Holder?")}</span>${c.backup
+        ? `<span class="badge good">Backup: ${esc(c.backup)}</span>`
+        : `<span class="badge ${KEY_ROLES.includes(c.role) ? "warn" : ""}">No backup yet</span>`}${c.hours ? `<span class="badge">About ${esc(c.hours)} hrs/week</span>` : ""}</p>
+      ${c.responsibilities ? `<p>${esc(c.responsibilities)}</p>` : ""}
+      ${c.doneMeans ? `<p class="muted">Done means: ${esc(c.doneMeans)}</p>` : ""}
+      <p><button class="btn small-btn" type="button" data-role-edit="${c.id}">Edit card</button></p></article>`).join("")
+    : emptyState("No role cards yet", " Add one above for each key role, with a named backup.");
+}
+function resetRoleCardForm() {
+  editingRoleCard = "";
+  $("#roleCardForm")?.reset();
+  const btn = $("#roleCardSubmit"); if (btn) btn.textContent = "Save role card";
+  const cancel = $("#roleCardCancel"); if (cancel) cancel.hidden = true;
+}
+$("#roleCardForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!Array.isArray(store.roleCards)) store.roleCards = [];
+  const f = new FormData(e.target);
+  const card = { role: String(f.get("role") || "").trim(), holder: String(f.get("holder") || "").trim(),
+    responsibilities: String(f.get("responsibilities") || "").trim(), hours: String(f.get("hours") || "").trim(),
+    doneMeans: String(f.get("doneMeans") || "").trim(), backup: String(f.get("backup") || "").trim() };
+  if (!card.role) return;
+  const existing = store.roleCards.find((c) => c.id === editingRoleCard);
+  if (existing) Object.assign(existing, card);
+  else store.roleCards.unshift({ id: uid(), ...card });
+  save("roleCards", store.roleCards);
+  logActivity(`Role card saved: ${card.role}`, "members", false);
+  resetRoleCardForm();
+  renderAll();
+  showToast(existing ? "Role card updated" : "Role card saved");
+});
+$("#roleCardCancel")?.addEventListener("click", resetRoleCardForm);
+document.addEventListener("click", (e) => {
+  const edit = e.target.closest("[data-role-edit]");
+  if (!edit) return;
+  const card = arrOf("roleCards").find((c) => c.id === edit.dataset.roleEdit);
+  const form = $("#roleCardForm");
+  if (!card || !form) return;
+  editingRoleCard = card.id;
+  ["role", "holder", "responsibilities", "hours", "doneMeans", "backup"]
+    .forEach((k) => { if (form.elements[k]) form.elements[k].value = card[k] || ""; });
+  const btn = $("#roleCardSubmit"); if (btn) btn.textContent = "Save changes";
+  const cancel = $("#roleCardCancel"); if (cancel) cancel.hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "center" });
+  form.elements.role?.focus({ preventScroll: true });
+});
+function carryData() {
+  const open = arrOf("tasks").filter((t) => !t.done);
+  const byDue = (a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999"));
+  const overdue = open.filter((t) => { const d = daysUntil(t.due); return d !== null && d < 0; }).sort(byDue);
+  const dueSoon = open.filter((t) => { const d = daysUntil(t.due); return d !== null && d >= 0 && d <= 7; }).sort(byDue);
+  return { open, overdue, dueSoon, items: [...overdue, ...dueSoon] };
+}
+function renderCarryForward() {
+  const box = $("#carryList"); if (!box) return;
+  const c = carryData();
+  const sum = $("#carrySummary");
+  if (sum) sum.textContent = c.items.length ? `${c.items.length} to review first` : "Nothing carried";
+  if (!c.items.length) {
+    box.innerHTML = emptyState("Nothing carried forward",
+      c.open.length ? ` ${c.open.length} open task${c.open.length === 1 ? "" : "s"}, none overdue or due this week.`
+        : " No open tasks. Actions from the next meeting will appear here until done.");
+    return;
+  }
+  box.innerHTML = c.items.slice(0, 8).map((t) => {
+    const d = daysUntil(t.due);
+    const badge = d < 0 ? `${-d}d late` : d === 0 ? "Due today" : `Due in ${d}d`;
+    return `<div class="follow-row carry-row"><span><strong>${esc(t.title)}</strong>
+      <small>${esc(taskOwner(t) || "No owner yet")} · due ${esc(t.due)}</small></span>
+      <span class="badge warn">${badge}</span>
+      <button class="btn small-btn" type="button" data-done="${t.id}">Mark done</button></div>`;
+  }).join("") + (c.items.length > 8 ? `<p class="muted small">+${c.items.length - 8} more in Events → Tasks.</p>` : "");
+}
+function readbackText(meeting) {
+  const club = profile && profile.club ? profile.club : "Our club";
+  const lines = [`${club} — meeting readback`,
+    meeting ? `${meeting.title}${meeting.date ? " · " + meeting.date : ""}` : todayISO(), "", "Decisions:"];
+  const decs = arrOf("decisions");
+  const sameDay = meeting && meeting.date ? decs.filter((d) => d.date === meeting.date) : [];
+  const showDec = sameDay.length ? sameDay : decs.slice(0, 3);
+  lines.push(...(showDec.length ? showDec.map((d) => `- ${d.title}`) : ["- None recorded."]));
+  lines.push("", "Actions — who does what, by when:");
+  const actionLines = meeting ? String(meeting.actions || "").split("\n").map((s) => s.trim()).filter(Boolean) : [];
+  if (actionLines.length) {
+    actionLines.forEach((line) => {
+      const p = line.split("—").map((x) => x.trim());
+      lines.push(`- ${p[0]} — ${p[1] || "owner?"} — ${p[2] || "date?"}`);
+    });
+  } else {
+    const c = carryData();
+    const items = (c.items.length ? c.items : [...c.open]
+      .sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")))).slice(0, 8);
+    lines.push(...(items.length
+      ? items.map((t) => `- ${t.title} — ${taskOwner(t) || "owner?"} — ${t.due || "date?"}`)
+      : ["- No open actions."]));
+  }
+  lines.push("", "Anything above not done is carried forward and reviewed first at the next meeting.",
+    "Full details in Campus Klub → Meetings.");
+  return lines.join("\n");
+}
+async function shareReadback(meeting, btn) {
+  const text = readbackText(meeting);
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (err) {} }
+  await copyText(text, btn);
+  showToast("Readback copied. Paste in WhatsApp or Messenger");
+}
+$("#copyReadbackBtn")?.addEventListener("click", (e) => shareReadback(null, e.currentTarget));
+
+/* ---------- v3.6 welcome tracker, quiet members, expected turnout ----------
+   Research: new-member retention is decided early -- the first 72
+   hours and first 90 days. What works: a welcome within a day, a
+   named buddy who greets them at the second event, a tiny first
+   task within the first month, and an invite to the next event
+   within 7 days (whos-in.app club retention + first-time attendees
+   guides; somiti.net member onboarding; thanaelfontaine.eu student
+   community retention). Members who skip 3+ events in a row, or go
+   quiet for about 30 days, need a personal check-in before they
+   silently leave. Events: about 27% of advance sign-ups do not
+   come, and day-before sign-ups are the most reliable (86%)
+   (Helptivo QR check-in data, 169 sign-ups across 8 events). Fixes:
+   plan food and seats for the expected headcount, not the list;
+   one clear day-before reminder with an easy cancel line; a kind
+   private follow-up, never a public call-out (helptivo.com
+   reduce-no-shows; realevents.co RSVP guide). RSVP here is counts
+   only (no names, no capacity), so there is no waitlist -- expected
+   turnout is the honest version of the same planning help.
+   All new fields live on member/event records, so they sync,
+   export and import like all other club data. Names only in every
+   copy-out; phone numbers never enter these texts. */
+function daysSince(dateStr) {
+  const d = daysUntil(dateStr);
+  return d === null ? null : -d;
+}
+function isNewMember(m) {
+  const age = m && m.joined ? daysSince(m.joined) : null;
+  return age !== null && age >= 0 && age <= 90;
+}
+function memberAttendedEvent(m) {
+  return arrOf("events").some((e) => (e.attendance || []).includes(m.id));
+}
+function welcomeSteps(m) {
+  return [
+    { key: "welcomeSent", label: "Welcome sent", done: !!m.welcomeSent, due: 1, hint: "within 1 day" },
+    { key: "buddy", label: m.buddy ? `Buddy: ${m.buddy}` : "Buddy named", done: !!String(m.buddy || "").trim(), due: 3, hint: "in first 3 days" },
+    { key: "firstTask", label: "First small task", done: !!m.firstTask, due: 14, hint: "within 2 weeks" },
+    { key: "firstEvent", label: "First event attended", done: memberAttendedEvent(m), due: 30, hint: "within first month", auto: true }
+  ];
+}
+function welcomeData() {
+  const rows = arrOf("members").filter((m) => m.joined).map((m) => {
+    const age = daysSince(m.joined);
+    const steps = welcomeSteps(m);
+    const overdue = steps.filter((st) => !st.done && age !== null && age >= st.due);
+    const doneCount = steps.filter((st) => st.done).length;
+    return { m, age, steps, overdue, doneCount, complete: doneCount === steps.length };
+  }).filter((r) => !r.complete || (r.age !== null && r.age <= 90))
+    .sort((a, b) => (b.overdue.length - a.overdue.length) ||
+      String(a.m.joined).localeCompare(String(b.m.joined)));
+  return { rows, overdueRows: rows.filter((r) => r.overdue.length),
+    active: rows.filter((r) => !r.complete) };
+}
+function nextEvent() {
+  return arrOf("events").filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
+    .sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+}
+function eventWhen(e) {
+  return [e.date, e.time, e.venue].filter(Boolean).join(" · ");
+}
+function welcomeText(m) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const first = String(m.name || "").trim().split(/\s+/)[0] || "there";
+  const next = nextEvent();
+  const lines = [`Hi ${first}, welcome to ${club}!`, "",
+    `You are in ${m.wing || "the club"}${m.role && m.role !== "Member" ? ` as ${m.role}` : ""}. We are glad you joined.`];
+  if (m.buddy) lines.push(`${m.buddy} is your buddy — say hi to them first, and ask them anything.`);
+  else lines.push("Ask any of us anything — no question is too small in your first weeks.");
+  if (next) lines.push("", `Next up: ${next.name}${eventWhen(next) ? ` (${eventWhen(next)})` : ""}. Come along — we will look out for you.`);
+  lines.push("", "Your first small task will come soon, so you can try real club work early.",
+    "", "See you at the next event!");
+  return lines.join("\n");
+}
+function renderWelcome() {
+  const box = $("#welcomeList"); if (!box) return;
+  const w = welcomeData();
+  const sum = $("#welcomeSummary");
+  if (sum) sum.textContent = w.overdueRows.length ? `${w.overdueRows.length} step${w.overdueRows.length === 1 ? "" : "s"} late`
+    : w.active.length ? `${w.active.length} settling in` : "All settled";
+  if (!w.rows.length) {
+    box.innerHTML = emptyState("No new members being tracked",
+      " Add a member with the welcome tracker ticked, or tap Mark as new member on an existing member.");
+    return;
+  }
+  box.innerHTML = w.rows.map((r) => `<article class="item">
+    <div class="row"><h3>${esc(r.m.name)}</h3>
+      ${r.complete ? '<span class="badge good">Settled in</span>'
+        : r.overdue.length ? `<span class="badge warn">${r.overdue.length} step${r.overdue.length === 1 ? "" : "s"} late</span>`
+        : `<span class="badge">${r.doneCount} of 4 done</span>`}</div>
+    <p class="muted small">Joined ${esc(r.m.joined)}${r.age !== null ? ` · ${r.age} day${r.age === 1 ? "" : "s"} ago` : ""}${r.m.wing ? ` · ${esc(r.m.wing)}` : ""}</p>
+    <div class="welcome-steps">${r.steps.map((st) => st.auto
+      ? `<span class="chip step-chip ${st.done ? "done" : ""}" title="${esc(st.hint)}">${st.done ? "✓ " : ""}${esc(st.label)}</span>`
+      : `<button type="button" class="chip step-chip ${st.done ? "done" : ""}" data-welcome-step="${r.m.id}:${st.key}" aria-pressed="${st.done}" title="${esc(st.hint)}">${st.done ? "✓ " : ""}${esc(st.label)}</button>`).join("")}</div>
+    ${r.m.buddy ? "" : `<div class="buddy-row"><input id="buddy-${esc(r.m.id)}" list="memberNames" placeholder="Buddy name — who greets them?" aria-label="Buddy for ${esc(r.m.name)}">
+      <button class="btn small-btn" type="button" data-buddy-set="${r.m.id}">Name buddy</button></div>`}
+    <div class="button-row">
+      <button class="btn small-btn" type="button" data-welcome-copy="${r.m.id}">Copy welcome</button>
+      ${r.m.buddy ? `<button class="btn small-btn" type="button" data-buddy-clear="${r.m.id}">Change buddy</button>` : ""}
+    </div></article>`).join("");
+}
+function quietData() {
+  /* Only past events with attendance actually ticked count -- an
+     empty attendance list usually means nobody recorded it, not
+     that nobody came. New members are the welcome tracker's job. */
+  const recorded = arrOf("events")
+    .filter((e) => { const d = daysUntil(e.date); return d !== null && d < 0 && (e.attendance || []).length; })
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const rows = [];
+  if (recorded.length < 2) return { rows, recorded };
+  for (const m of arrOf("members")) {
+    const age = m.joined ? daysSince(m.joined) : null;
+    if (age !== null && age < 30) continue;
+    let streak = 0;
+    for (const e of recorded) {
+      if ((e.attendance || []).includes(m.id)) break;
+      streak++;
+    }
+    const last = recorded.find((e) => (e.attendance || []).includes(m.id));
+    const sinceLast = last ? daysSince(last.date) : null;
+    const checkedAge = m.quietCheckedOn ? daysSince(m.quietCheckedOn) : null;
+    if (checkedAge !== null && checkedAge < 14) continue;
+    if (!(streak >= 3 || (sinceLast !== null && sinceLast >= 30 && streak >= 1))) continue;
+    rows.push({ m, streak, lastDate: last ? last.date : "", sinceLast });
+  }
+  rows.sort((a, b) => (b.streak - a.streak) || String(a.m.name).localeCompare(String(b.m.name)));
+  return { rows, recorded };
+}
+function quietText(r) {
+  const club = profile && profile.club ? profile.club : "the club";
+  const first = String(r.m.name || "").trim().split(/\s+/)[0] || "there";
+  const next = nextEvent();
+  const lines = [`Hi ${first}, just checking in from ${club}.`, "",
+    "We have missed you at the last few events and wanted to see how you are doing. No pressure at all — studies and life come first."];
+  if (next) lines.push("", `If you would like to come back, the next one is ${next.name}${eventWhen(next) ? ` (${eventWhen(next)})` : ""}. We would love to see you there.`);
+  lines.push("", "And if something about the club is not working for you, tell me honestly — we would rather fix it than lose you.");
+  return lines.join("\n");
+}
+function renderQuiet() {
+  const box = $("#quietList"); if (!box) return;
+  const q = quietData();
+  const sum = $("#quietSummary");
+  if (sum) sum.textContent = q.rows.length ? `${q.rows.length} to check on` : "Nobody quiet";
+  if (!q.rows.length) {
+    box.innerHTML = emptyState("Nobody has gone quiet",
+      q.recorded.length < 2
+        ? " Tick attendance on past events and this will spot members who stop coming."
+        : " Everyone has come to a recent event, or was checked on in the last 2 weeks.");
+    return;
+  }
+  box.innerHTML = `<div class="follow-list">${q.rows.map((r) => `<div class="follow-row quiet-row">
+    <span><strong>${esc(r.m.name)}</strong>
+    <small>${r.lastDate ? `Last came ${esc(r.lastDate)} (${r.sinceLast}d ago)` : "No event attended yet"} · missed last ${r.streak} event${r.streak === 1 ? "" : "s"}${r.m.wing ? ` · ${esc(r.m.wing)}` : ""}</small></span>
+    <span class="button-row">
+      <button class="btn small-btn" type="button" data-quiet-copy="${r.m.id}">Copy check-in</button>
+      <button class="btn small-btn" type="button" data-quiet-done="${r.m.id}">Checked on them</button>
+    </span></div>`).join("")}</div>`;
+}
+function showUpRate() {
+  let going = 0, came = 0, events = 0;
+  for (const e of arrOf("events")) {
+    const d = daysUntil(e.date), g = Number((e.rsvp || {}).going || 0), c = (e.attendance || []).length;
+    if (d !== null && d < 0 && g > 0 && c > 0) { going += g; came += c; events++; }
+  }
+  /* Own rate only with enough history to mean something; capped so
+     one odd event cannot wreck the plan. Otherwise the researched
+     planning estimate: about 73% of sign-ups come. */
+  if (going >= 10 && came >= 5)
+    return { rate: Math.min(1, Math.max(0.3, came / going)), own: true, going, came, events };
+  return { rate: 0.73, own: false, going, came, events };
+}
+function expectedTurnout(e) {
+  const going = Number((e.rsvp || {}).going || 0);
+  const maybe = Number((e.rsvp || {}).maybe || 0);
+  const r = showUpRate();
+  return { n: Math.round((going + maybe / 2) * r.rate), going, maybe, ...r };
+}
+function eventReminderText(e) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const exp = expectedTurnout(e);
+  const lines = [`Hi everyone, reminder from ${club}:`, "",
+    `${e.name}${eventWhen(e) ? ` — ${eventWhen(e)}` : ""}.`];
+  if (exp.going) lines.push(`${exp.going} signed up so far. We are planning food and seats for about ${exp.n}.`);
+  lines.push("", "Still coming? Great — see you there.",
+    "Can't make it anymore? No problem at all — just reply here so we can plan food and seats. No need to explain.",
+    "", "Thank you!");
+  return lines.join("\n");
+}
+async function shareOrCopy(text, btn, toastMsg) {
+  if (navigator.share) { try { await navigator.share({ text }); return true; } catch (err) { /* fall through to copy */ } }
+  await copyText(text, btn);
+  showToast(toastMsg);
+  return true;
+}
+document.addEventListener("click", async (e) => {
+  const markNew = e.target.closest("[data-mark-new]");
+  if (markNew) {
+    const m = arrOf("members").find((x) => x.id === markNew.dataset.markNew);
+    if (!m) return;
+    m.joined = todayISO(); m.welcomeSent = m.welcomeSent || ""; m.buddy = m.buddy || "";
+    m.firstTask = m.firstTask || "";
+    save("members", store.members); renderAll();
+    showToast(`${m.name} is in the welcome tracker below`);
+    return;
+  }
+  const step = e.target.closest("[data-welcome-step]");
+  if (step) {
+    const [mid, key] = step.dataset.welcomeStep.split(":");
+    const m = arrOf("members").find((x) => x.id === mid);
+    if (!m || !["welcomeSent", "firstTask"].includes(key)) return;
+    m[key] = m[key] ? "" : todayISO();
+    save("members", store.members); renderAll();
+    showToast(m[key] ? "Step done" : "Step reopened");
+    return;
+  }
+  const buddySet = e.target.closest("[data-buddy-set]");
+  if (buddySet) {
+    const m = arrOf("members").find((x) => x.id === buddySet.dataset.buddySet);
+    const input = document.getElementById("buddy-" + buddySet.dataset.buddySet);
+    const name = input ? input.value.trim() : "";
+    if (!m) return;
+    if (!name) { showToast("Type the buddy's name first"); input?.focus(); return; }
+    if (name.toLowerCase() === String(m.name).toLowerCase()) { showToast("Buddy should be someone else"); return; }
+    m.buddy = name;
+    save("members", store.members); renderAll();
+    showToast(`${name} is ${m.name}'s buddy`);
+    return;
+  }
+  const buddyClear = e.target.closest("[data-buddy-clear]");
+  if (buddyClear) {
+    const m = arrOf("members").find((x) => x.id === buddyClear.dataset.buddyClear);
+    if (!m) return;
+    m.buddy = "";
+    save("members", store.members); renderAll();
+    return;
+  }
+  const welcomeCopy = e.target.closest("[data-welcome-copy]");
+  if (welcomeCopy) {
+    const m = arrOf("members").find((x) => x.id === welcomeCopy.dataset.welcomeCopy);
+    if (!m) return;
+    await shareOrCopy(welcomeText(m), welcomeCopy, "Welcome copied. Paste it to them directly");
+    if (!m.welcomeSent) { m.welcomeSent = todayISO(); save("members", store.members); renderAll(); }
+    return;
+  }
+  const quietCopy = e.target.closest("[data-quiet-copy]");
+  if (quietCopy) {
+    const r = quietData().rows.find((x) => x.m.id === quietCopy.dataset.quietCopy);
+    if (!r) return;
+    await shareOrCopy(quietText(r), quietCopy, "Check-in copied. Send it to them personally");
+    return;
+  }
+  const quietDone = e.target.closest("[data-quiet-done]");
+  if (quietDone) {
+    const m = arrOf("members").find((x) => x.id === quietDone.dataset.quietDone);
+    if (!m) return;
+    m.quietCheckedOn = todayISO();
+    save("members", store.members); renderAll();
+    showToast(`Checked on ${m.name}. Back in 2 weeks if still quiet`);
+    return;
+  }
+  const remind = e.target.closest("[data-event-remind]");
+  if (remind) {
+    const ev = arrOf("events").find((x) => x.id === remind.dataset.eventRemind);
+    if (!ev) return;
+    await shareOrCopy(eventReminderText(ev), remind, "Reminder copied. Paste in WhatsApp or Messenger");
+  }
+});
+
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("[data-readback]");
+  if (!btn) return;
+  shareReadback(arrOf("meetings").find((m) => m.id === btn.dataset.readback) || null, btn);
+});
+
 
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
@@ -1219,7 +1800,10 @@ function searchIndex() {
     ...(store.decisions || []).map((x) => ({ title: x.title, sub: "Decision", kind: "talk" })),
     ...(store.wiki || []).map((x) => ({ title: x.title, sub: "Club wiki", kind: "talk" })),
     ...(store.budget || []).map((x) => ({ title: x.title, sub: `Budget · ${x.kind} ${x.amount}`, kind: "club" })),
-    ...(store.dues || []).map((x) => ({ title: x.title, sub: `Dues · ${x.amount} per member`, kind: "club" }))
+    ...(store.dues || []).map((x) => ({ title: x.title, sub: `Dues · ${x.amount} per member`, kind: "club" })),
+    ...(store.roleCards || []).map((x) => ({ title: x.role, sub: `Role card · ${x.holder || "holder?"} · backup ${x.backup || "none yet"}`, kind: "members" })),
+    { title: "Welcome tracker", sub: "New members: welcome, buddy, first task", kind: "members" },
+    { title: "Quiet members", sub: "Missed events — personal check-in", kind: "club" }
   ];
 }
 function renderSearch() {
@@ -1349,7 +1933,7 @@ document.addEventListener("click", async (e) => {
     const event = store.events.find((x) => x.id === eid); if (!event) return;
     event.attendance = event.attendance || [];
     event.attendance = event.attendance.includes(mid) ? event.attendance.filter((x) => x !== mid) : [...event.attendance, mid];
-    save("events", store.events); renderEvents();
+    save("events", store.events); renderEvents(); renderWelcome(); renderQuiet(); renderFollow();
     showToast(`${event.attendance.length} checked in`);
   }
   const shareEvent = e.target.closest("[data-share-event]");
@@ -1384,7 +1968,9 @@ document.addEventListener("click", async (e) => {
     const lines = String(meeting.actions || "").split("\n").map((x) => x.trim()).filter(Boolean);
     lines.forEach((line) => {
       const parts = line.split("—").map((x) => x.trim());
-      store.tasks.unshift({ id: uid(), title: parts[0], owner: parts[1] || "Unassigned", due: "", done: false });
+      const due = parts.find((p) => /^\d{4}-\d{2}-\d{2}$/.test(p)) || "";
+      const owner = parts[1] && parts[1] !== due ? parts[1] : "Unassigned";
+      store.tasks.unshift({ id: uid(), title: parts[0], owner, due, done: false, priority: "Normal" });
     });
     save("tasks", store.tasks);
     logActivity(`Created ${lines.length} tasks from ${meeting.title}`, "meetings", false);

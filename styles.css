@@ -1316,3 +1316,25 @@ html[data-theme="dark"] .hero .btn.primary,html[data-theme="dark"] .hero .btn{co
 .dues-members .check{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer}
 .dues-closed{opacity:.72}
 .poll-option:disabled{cursor:default;opacity:.85}
+
+/* v3.5 load check + carry-forward */
+.load-list{display:grid;gap:10px;margin-top:14px}
+.load-row{display:grid;grid-template-columns:minmax(110px,1.2fr) 2fr 30px;gap:10px;align-items:center}
+.load-row .btn{grid-column:1/-1;justify-self:start}
+.load-name{font-size:.95rem;line-height:1.3;overflow-wrap:anywhere}
+.load-bar{margin:0}
+.load-bar.hot i{background:var(--warn)}
+.load-count{font-weight:800;text-align:right}
+.load-note{margin-top:12px}
+.carry-row{cursor:default;flex-wrap:wrap}
+@media(max-width:430px){.load-row{grid-template-columns:minmax(92px,1fr) 1.4fr 26px}}
+
+/* v3.6 welcome tracker, quiet members, expected turnout */
+.welcome-steps{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.step-chip{min-height:40px}
+.step-chip.done{background:var(--glass-sheen),color-mix(in srgb,var(--good) 22%,transparent);border-color:var(--good)}
+.buddy-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.buddy-row input{flex:1;min-width:160px;min-height:44px}
+.quiet-row{cursor:default;flex-wrap:wrap}
+.quiet-row .button-row{flex:none}
+.expected-line{margin:10px 0 2px;font-weight:700}

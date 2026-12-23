@@ -9,6 +9,7 @@ window.CAMPUSKIT_SEED = {
   ],
   events: [
     { id: "ev1", name: "Orientation Day (sample)", type: "Orientation", date: "2027-01-10",
+      time: "10:00 AM", venue: "Main auditorium", rsvp: { going: 24, maybe: 6 },
       checklist: ["Book venue", "Confirm chief guest", "Prepare slide deck", "Assign photography", "Print attendance sheet", "Post recap within 24 hours"] }
   ],
   tasks: [
@@ -17,7 +18,8 @@ window.CAMPUSKIT_SEED = {
   ],
   members: [
     { id: "m1", name: "Demo Member One", gender: "male", wing: "Media & PR", role: "Team Lead", email: "demo.one@example.com", phone: "+1 555 000 0001", gbPhone: false },
-    { id: "m2", name: "Demo Member Two", gender: "female", wing: "Research", role: "Member", email: "demo.two@example.com", phone: "+1 555 000 0002", gbPhone: false },
+    { id: "m2", name: "Demo Member Two", gender: "female", wing: "Research", role: "Member", email: "demo.two@example.com", phone: "+1 555 000 0002", gbPhone: false,
+      joined: "2026-12-21", welcomeSent: "2026-12-21", buddy: "Demo Member One", firstTask: "" },
     { id: "m3", name: "Demo Member Three", gender: "female", wing: "Events", role: "Member", email: "demo.three@example.com", phone: "+1 555 000 0003", gbPhone: true },
     { id: "m4", name: "Demo Member Four", gender: "male", wing: "Finance", role: "Treasurer", email: "demo.four@example.com", phone: "+1 555 000 0004", gbPhone: false }
   ],
@@ -49,6 +51,11 @@ window.CAMPUSKIT_SEED = {
     { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21" }
   ],
   dues: [],
+  roleCards: [
+    { id: "role1", role: "Treasurer", holder: "Demo Member Four", backup: "Demo Member One",
+      responsibilities: "Fees, budget and receipts. Reports the balance at each meeting.",
+      hours: "2", doneMeans: "Budget updated weekly and every receipt filed." }
+  ],
   channels: [
     { id: "ch-ann", name: "announcements", purpose: "Important updates. Read and tap Got it." },
     { id: "ch-events", name: "events", purpose: "Event planning and day-of coordination." },
