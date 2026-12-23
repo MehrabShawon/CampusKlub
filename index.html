@@ -188,6 +188,7 @@
       <label>Date <input name="date" type="date"></label>
       <label>Time <input name="time" placeholder="e.g. 4:00 PM"></label>
       <label>Venue <input name="venue" placeholder="e.g. Room 121, main building"></label>
+      <label>Planned budget <input name="plannedBudget" type="number" min="0" step="any" placeholder="0 — optional, compare with actual spending"></label>
       <button class="btn primary" type="submit">Create event</button>
     </form>
     <div id="eventList" class="stack"></div>
@@ -318,6 +319,7 @@
       <label>Title <input name="title" required placeholder="Weekly meeting"></label>
       <label>Date <input name="date" type="date"></label>
       <label>Attendees <input name="attendees" placeholder="Names, separated by commas"></label>
+      <label>Quorum — minimum needed to decide <input name="quorum" type="number" min="0" step="1" placeholder="e.g. 5 — optional"></label>
       <label>Agenda <textarea name="agenda" rows="3" placeholder="One point per line"></textarea></label>
       <label>Minutes <textarea name="minutes" rows="3"></textarea></label>
       <label>Action items <textarea name="actions" rows="3" placeholder="Verb + task — one owner — date, one per line. e.g. Book venue — Sara — 2027-01-03"></textarea></label>
@@ -335,6 +337,8 @@
         <select name="category"><option>Constitution</option><option>Template</option><option>Press release</option><option>Minutes</option><option>Budget</option><option>Design</option><option>Handover</option><option>Report</option><option>Other</option></select>
       </label>
       <label>Link <input name="link" type="url" placeholder="Drive link"></label>
+      <label>Expires / renew by <input name="expiresOn" type="date"></label>
+      <label>Renewal owner <input name="renewOwner" list="memberNames" placeholder="One person who renews it"></label>
       <label>Note <input name="note"></label>
       <button class="btn primary" type="submit">Add</button>
     </form>
@@ -491,6 +495,7 @@
         <label>Category <input name="category" placeholder="Event, Fees, Food…"></label>
         <label>Amount <input name="amount" type="number" min="0" step="any" required placeholder="0"></label>
         <label>Date <input name="date" type="date"></label>
+        <label>For event <select name="eventId" id="budgetEventSelect"><option value="">Not for an event</option></select></label>
         <button class="btn primary" type="submit">Add entry</button>
       </form>
       <div id="budgetList" class="stack compact-stack"></div>

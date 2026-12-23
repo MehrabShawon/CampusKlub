@@ -807,3 +807,33 @@ club the claim itself gets lost and members absorb club costs.
   with totals. Search covers all three. Names only in every
   copy-out; female phone numbers and AI keys still never sync
   or export.
+
+## v3.11.0 — Meeting quorum, event budget vs actual, document expiry
+
+Research: club decisions made by whoever showed up get
+re-litigated by everyone who did not — quorum exists so a
+decision sticks. Event money drifts when the planned budget
+lives in a proposal and the spending lives in chat receipts,
+so nobody knows an event is over budget until the treasurer
+adds it up afterwards. Constitutions, registrations and
+permits quietly expire between tenures because no single
+person owns the renewal date.
+
+- Meetings: mark Going / Maybe / Can't per attendee, set a
+  quorum (minimum needed to decide), and see "Quorum met" or
+  "need N more" at a glance. No-reply names are listed —
+  silence is not a yes — with a copy-ready RSVP reminder.
+  Meetings within 7 days that are short of quorum surface in
+  Needs attention.
+- Events: set a planned budget when creating an event, link
+  Budget entries to it (Club → Budget → For event), and the
+  event card shows planned vs spent vs raised, money left,
+  and an over-budget warning. Over-budget events surface in
+  Needs attention.
+- Documents: add an expires / renew-by date and one renewal
+  owner. Expiring within 30 days (or already expired) is
+  badged, sorted first, counted on the Documents page, and
+  surfaced in Needs attention — with a warning when nobody
+  owns the renewal.
+- Names only in every copy-out; female phone numbers and AI
+  keys still never sync or export.

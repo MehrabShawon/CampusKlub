@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.10.0";
+const APP_VERSION = "3.11.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -398,6 +398,7 @@ $("#eventForm").addEventListener("submit", (e) => {
   const f = new FormData(e.target);
   store.events.unshift({ id: uid(), name: f.get("name"), type: f.get("type"), date: f.get("date"),
     time: String(f.get("time") || "").trim(), venue: String(f.get("venue") || "").trim(),
+    plannedBudget: Math.max(0, Number(f.get("plannedBudget") || 0)),
     checklist: CHECKLISTS[f.get("type")] || [] });
   save("events", store.events);
   e.target.reset(); renderEvents();
@@ -424,6 +425,10 @@ function renderEvents() {
          : "Planning estimate: about 73% of sign-ups usually come. Tick attendance and this learns your club's real rate."} Plan food and seats for ${exp.n}, not the full list.</p>
        <p><button class="btn" type="button" data-event-remind="${x.id}">Copy day-before reminder</button></p>` : ""}
      ${!upcoming && rsvp.going && came ? `<p class="muted small">Show-up: ${came} came of ${rsvp.going} signed up (${Math.round(came / rsvp.going * 100)}%).</p>` : ""}
+     ${(() => { const m = eventMoney(x); if (!m.planned && !m.entries) return "";
+       return `<div class="event-money"><p><span class="badge ${m.over ? "warn" : "good"}">${m.planned ? (m.over ? "Over budget by " + fmtAmt(m.spent - m.planned) : fmtAmt(m.left) + " left of planned") : "No planned budget set"}</span></p>
+       ${m.planned ? `<div class="progress-line" role="img" aria-label="Spent ${m.pct}% of planned budget"><i style="width:${m.pct}%"></i></div>` : ""}
+       <p class="muted small">Planned ${fmtAmt(m.planned)} · spent ${fmtAmt(m.spent)}${m.raised ? ` · raised ${fmtAmt(m.raised)}` : ""} · ${m.entries} budget ${m.entries === 1 ? "entry" : "entries"} linked. Link spending in Club → Budget → For event.</p></div>`; })()}
      ${dUntil !== null && dUntil <= 0 ? debriefBlock(x) : ""}
      ${shiftBlock(x)}
      ${mediaBlock(x)}
@@ -456,11 +461,16 @@ function renderBudget() {
   const fmt = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
   const income = store.budget.filter((x) => x.kind === "Income").reduce((a,x) => a + Number(x.amount || 0), 0);
   const expense = store.budget.filter((x) => x.kind !== "Income").reduce((a,x) => a + Number(x.amount || 0), 0);
+  const sel = $("#budgetEventSelect");
+  if (sel) { const cur = sel.value;
+    sel.innerHTML = '<option value="">Not for an event</option>' + (store.events || []).map((e) =>
+      `<option value="${esc(e.id)}">${esc(e.name)}${e.date ? " · " + esc(e.date) : ""}</option>`).join("");
+    sel.value = cur; }
   const sum = $("#budgetSummary"); if (!sum) return;
   sum.innerHTML = `<div class="mini-stat"><strong>${fmt(income)}</strong><span>Income</span></div><div class="mini-stat"><strong>${fmt(expense)}</strong><span>Expenses</span></div><div class="mini-stat"><strong>${fmt(income - expense)}</strong><span>Balance</span></div>`;
   $("#budgetList").innerHTML = store.budget.length ? [...store.budget].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))).map((x) =>
     `<article class="item"><div class="row"><h3>${esc(x.title)}</h3><button class="delete" type="button" data-del="budget:${x.id}">Delete</button></div>
-     <p><span class="badge ${x.kind === "Income" ? "good" : "warn"}">${esc(x.kind)}</span><span class="badge">${fmt(x.amount)}</span>${x.category ? `<span class="badge">${esc(x.category)}</span>` : ""}${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}</p></article>`).join("")
+     <p><span class="badge ${x.kind === "Income" ? "good" : "warn"}">${esc(x.kind)}</span><span class="badge">${fmt(x.amount)}</span>${x.category ? `<span class="badge">${esc(x.category)}</span>` : ""}${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}${(() => { const ev = (store.events || []).find((e) => e.id === x.eventId); return ev ? `<span class="badge good">For: ${esc(ev.name)}</span>` : ""; })()}</p></article>`).join("")
     : emptyState("No budget entries yet"," Add fees, sponsorship or event costs above.");
 }
 
@@ -588,19 +598,75 @@ $("#memberForm").addEventListener("submit", (e) => {
   showToast(isNew ? "Member added — welcome tracker started below" : "Member added");
 });
 
+
+/* ---------- v3.11: meeting quorum, event budget vs actual, doc expiry ----------
+   Research: decisions made without quorum get re-litigated, event money
+   drifts because planned and spent live in different chats/sheets, and
+   constitutions/permits quietly expire between tenures. One record each. */
+function fmtAmt(n){ return Number(n||0).toLocaleString(undefined,{maximumFractionDigits:2}); }
+function meetingNames(x){
+  const listed=String(x.attendees||"").split(",").map(s=>s.trim()).filter(Boolean);
+  const names=listed.length?listed:(store.members||[]).map(m=>m.name).filter(Boolean);
+  return [...new Set(names)];
+}
+function meetingRsvp(x){
+  const names=meetingNames(x), r=x.rsvps||{};
+  const going=names.filter(n=>r[n]==="going"), maybe=names.filter(n=>r[n]==="maybe"),
+        cant=names.filter(n=>r[n]==="cant"), noReply=names.filter(n=>!r[n]);
+  const quorum=Math.max(0,Number(x.quorum||0));
+  return {names,going,maybe,cant,noReply,quorum,met:quorum>0&&going.length>=quorum,need:Math.max(0,quorum-going.length)};
+}
+function eventMoney(x){
+  const planned=Math.max(0,Number(x.plannedBudget||0));
+  const linked=(store.budget||[]).filter(b=>b.eventId&&b.eventId===x.id);
+  const spent=linked.filter(b=>b.kind!=="Income").reduce((a,b)=>a+Number(b.amount||0),0);
+  const raised=linked.filter(b=>b.kind==="Income").reduce((a,b)=>a+Number(b.amount||0),0);
+  return {planned,spent,raised,left:planned-spent,over:planned>0&&spent>planned,
+          pct:planned?Math.min(100,Math.round(spent/planned*100)):0,entries:linked.length};
+}
+function docExpiry(x){
+  const d=daysUntil(x.expiresOn);
+  if(d===null) return null;
+  return {d,state:d<0?"expired":d<=30?"soon":"ok",
+    label:d<0?`Expired ${-d}d ago`:d===0?"Expires today":`Expires in ${d}d`};
+}
+function quorumRiskData(){
+  return (store.meetings||[]).map(x=>({x,s:meetingRsvp(x),d:daysUntil(x.date)}))
+    .filter(o=>o.d!==null&&o.d>=0&&o.d<=7&&o.s.quorum>0&&!o.s.met)
+    .sort((a,b)=>a.d-b.d);
+}
+function docExpiryData(){
+  return (store.docs||[]).map(x=>({x,e:docExpiry(x)}))
+    .filter(o=>o.e&&o.e.d<=30).sort((a,b)=>a.e.d-b.e.d);
+}
+function eventOverData(){
+  return (store.events||[]).map(x=>({x,m:eventMoney(x)}))
+    .filter(o=>o.m.over).sort((a,b)=>(b.m.spent-b.m.planned)-(a.m.spent-a.m.planned));
+}
+
 /* ---------- meetings, docs, opportunities, AI ---------- */
 function renderMeetings() {
-  $("#meetingList").innerHTML = store.meetings.map((x) =>
-    `<article class="item"><div class="row card-title">${cardIcon("meetings")}<h3>${esc(x.title)}</h3>
+  $("#meetingList").innerHTML = store.meetings.map((x) => {
+    const s = meetingRsvp(x);
+    const rsvpBlock = s.names.length ? `<div class="meeting-rsvp">
+     <p><span class="badge good">${s.going.length} going</span><span class="badge">${s.maybe.length} maybe</span><span class="badge">${s.cant.length} can't</span><span class="badge ${s.noReply.length ? "warn" : ""}">${s.noReply.length} no reply</span>${s.quorum ? `<span class="badge ${s.met ? "good" : "warn"}">${s.met ? "Quorum met" : `Quorum: need ${s.need} more`}</span>` : ""}</p>
+     ${s.noReply.length ? `<p class="muted small">No reply yet: ${esc(s.noReply.join(", "))}. Silence is not a yes — nudge them before deciding anything.</p>` : ""}
+     <details><summary><strong>Mark replies</strong></summary><div class="rsvp-people">${s.names.map((n) =>
+       `<div class="rsvp-person"><span>${esc(n)}</span><span class="button-row">${[["going","Going"],["maybe","Maybe"],["cant","Can't"]].map(([v,l]) =>
+         `<button class="chip ${(x.rsvps || {})[n] === v ? "active" : ""}" type="button" data-meeting-rsvp="${x.id}|${encodeURIComponent(n)}|${v}" aria-pressed="${(x.rsvps || {})[n] === v}">${l}</button>`).join("")}</span></div>`).join("")}</div></details>
+     ${s.noReply.length ? `<p><button class="btn" type="button" data-meeting-remind="${x.id}">Copy RSVP reminder</button></p>` : ""}
+     </div>` : "";
+    return `<article class="item"><div class="row card-title">${cardIcon("meetings")}<h3>${esc(x.title)}</h3>
      <button class="delete" type="button" data-del="meetings:${x.id}">Delete</button></div>
      ${x.date ? `<p><span class="badge">${esc(x.date)}</span></p>` : ""}
      ${x.attendees ? `<p class="muted">Attendees: ${esc(x.attendees)}</p>` : ""}
+     ${rsvpBlock}
      ${x.agenda ? `<p><strong>Agenda</strong></p><div class="output">${esc(x.agenda)}</div>` : ""}
      ${x.minutes ? `<p><strong>Minutes</strong></p><div class="output">${esc(x.minutes)}</div>` : ""}
      ${x.minutes || x.agenda ? `<p><button class="btn" type="button" data-share-meeting="${x.id}">Copy minutes</button> <button class="btn" type="button" data-download-meeting="${x.id}">Download</button></p>` : ""}
      ${x.actions ? `<p><strong>Action items</strong></p><div class="output">${esc(x.actions)}</div><p><button class="btn" type="button" data-meeting-tasks="${x.id}">Make tasks</button></p>` : ""}
      <p><button class="btn" type="button" data-readback="${x.id}">Copy readback</button></p>
-     </article>`).join("") || emptyState("No meetings yet"," Add your first meeting above.");
+     </article>`; }).join("") || emptyState("No meetings yet"," Add your first meeting above.");
   renderCarryForward();
 }
 function renderDocs() {
@@ -608,12 +674,12 @@ function renderDocs() {
   const count = (c) => c === "All" ? store.docs.length : store.docs.filter((x) => x.category === c).length;
   $("#docChips").innerHTML = cats.map((c) => `<button type="button" class="chip ${docFilter === c ? "active" : ""}" data-doc-filter="${esc(c)}">${esc(c)} · ${count(c)}</button>`).join("");
   const top = cats.slice(1).sort((a,b)=>count(b)-count(a)).slice(0,3);
-  $("#docCatSummary").innerHTML = `<div class="mini-stat"><strong>${store.docs.length}</strong><span>Documents</span></div><div class="mini-stat"><strong>${cats.length-1}</strong><span>Categories</span></div><div class="mini-stat"><strong>${store.docs.filter(x=>x.pinned).length}</strong><span>Pinned</span></div>` + (top.length?`<p class="muted small" style="grid-column:1/-1">Most used: ${top.map(c=>esc(c)+" ("+count(c)+")").join(" · ")}</p>`:"");
+  $("#docCatSummary").innerHTML = `<div class="mini-stat"><strong>${store.docs.length}</strong><span>Documents</span></div><div class="mini-stat"><strong>${cats.length-1}</strong><span>Categories</span></div><div class="mini-stat"><strong>${store.docs.filter(x=>x.pinned).length}</strong><span>Pinned</span></div><div class="mini-stat"><strong>${docExpiryData().length}</strong><span>Expire ≤30d</span></div>` + (top.length?`<p class="muted small" style="grid-column:1/-1">Most used: ${top.map(c=>esc(c)+" ("+count(c)+")").join(" · ")}</p>`:"");
   const q = ($("#docSearch")?.value || "").toLowerCase();
   const docs = store.docs.filter((x) => (docFilter === "All" || x.category === docFilter) && [x.title,x.category,x.note].join(" ").toLowerCase().includes(q));
-  $("#docList").innerHTML = [...docs].sort((a,b)=>(b.pinned||0)-(a.pinned||0)).map((x) =>
+  $("#docList").innerHTML = [...docs].sort((a,b)=>((b.pinned||0)-(a.pinned||0)) || String(a.expiresOn||"9999").localeCompare(String(b.expiresOn||"9999"))).map((x) =>
     itemCard("docs", x, (x.pinned ? "📌 " : "") + x.title,
-      `<span class="badge">${esc(x.category)}</span> ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a> <button class="chip" type="button" data-copy="${esc(x.link)}">Copy link</button>` : ""} <button class="chip" type="button" data-pin-doc="${x.id}">${x.pinned ? "Unpin" : "Pin"}</button>`)
+      `<span class="badge">${esc(x.category)}</span>${(() => { const e = docExpiry(x); return e ? ` <span class="badge ${e.state === "ok" ? "good" : "warn"}">${e.label} · ${esc(x.expiresOn)}</span>${x.renewOwner ? ` <span class="badge">Renew: ${esc(x.renewOwner)}</span>` : ' <span class="badge warn">No renewal owner</span>'}` : ""; })()} ${esc(x.note || "")}${x.link ? ` <a href="${esc(x.link)}" target="_blank" rel="noopener">Open</a> <button class="chip" type="button" data-copy="${esc(x.link)}">Copy link</button>` : ""} <button class="chip" type="button" data-pin-doc="${x.id}">${x.pinned ? "Unpin" : "Pin"}</button>`)
   ).join("") || emptyState("No documents yet"," Add a document link above.");
 }
 function renderOpps() {
@@ -786,7 +852,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -883,13 +949,25 @@ function renderFollow() {
       row("club", c.what,
         `${c.who} · ${fmtMoney(c.amount)} · ${c.status.toLowerCase()}${c.receipt === "No receipt" ? " · no receipt" : ""}`,
         `Waiting ${daysSince(c.submittedOn)}d`, true)), f.claims.stale.length),
+    group("Meetings short of quorum", f.quorumRisk.map((o) =>
+      row("meetings", o.x.title,
+        `${o.s.going.length} going, quorum is ${o.s.quorum} — need ${o.s.need} more${o.s.noReply.length ? ` · no reply: ${namesLine(o.s.noReply)}` : ""}`,
+        o.d === 0 ? "Meeting today" : `Meeting in ${o.d}d`, true)), f.quorumRisk.length),
+    group("Documents expiring", f.docExpiry.map((o) =>
+      row("docs", o.x.title,
+        `${o.x.category || "Document"} · expires ${o.x.expiresOn}${o.x.renewOwner ? ` · ${o.x.renewOwner} renews it` : " · nobody owns renewal"}`,
+        o.e.label, true)), f.docExpiry.length),
+    group("Events over budget", f.eventOver.map((o) =>
+      row("events", o.x.name,
+        `Planned ${fmtAmt(o.m.planned)} · spent ${fmtAmt(o.m.spent)} — check linked Budget entries`,
+        `Over by ${fmtAmt(o.m.spent - o.m.planned)}`, true)), f.eventOver.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -3418,7 +3496,8 @@ $("#budgetForm")?.addEventListener("submit", (e) => {
   e.preventDefault(); const f = new FormData(e.target);
   if (!Array.isArray(store.budget)) store.budget = [];
   store.budget.unshift({ id: uid(), title: f.get("title"), kind: f.get("kind"), category: f.get("category"),
-    amount: Number(f.get("amount") || 0), date: f.get("date") || todayISO() });
+    amount: Number(f.get("amount") || 0), date: f.get("date") || todayISO(),
+    eventId: String(f.get("eventId") || "") });
   save("budget", store.budget); e.target.reset();
   logActivity(`Budget: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Budget saved");
 });
@@ -3471,6 +3550,32 @@ document.addEventListener("click", async (e) => {
     round.closed = !round.closed;
     save("dues", store.dues); renderDues(); renderFollow();
     showToast(round.closed ? "Round closed" : "Round reopened");
+  }
+});
+document.addEventListener("click", async (e) => {
+  const rsvpBtn = e.target.closest("[data-meeting-rsvp]");
+  if (rsvpBtn) {
+    const [id, encName, value] = rsvpBtn.dataset.meetingRsvp.split("|");
+    const meeting = (store.meetings || []).find((x) => x.id === id); if (!meeting) return;
+    const name = decodeURIComponent(encName);
+    meeting.rsvps = meeting.rsvps || {};
+    if (meeting.rsvps[name] === value) delete meeting.rsvps[name]; else meeting.rsvps[name] = value;
+    save("meetings", store.meetings); renderMeetings(); renderFollow();
+    const s = meetingRsvp(meeting);
+    showToast(s.quorum ? (s.met ? "Quorum met" : `Need ${s.need} more for quorum`) : `${s.going.length} going`);
+    return;
+  }
+  const remindBtn = e.target.closest("[data-meeting-remind]");
+  if (remindBtn) {
+    const meeting = (store.meetings || []).find((x) => x.id === remindBtn.dataset.meetingRemind); if (!meeting) return;
+    const s = meetingRsvp(meeting);
+    const text = [`Hi everyone, quick RSVP check for ${meeting.title}${meeting.date ? ` on ${meeting.date}` : ""}:`, "",
+      `${s.going.length} going so far${s.quorum ? ` — we need ${s.quorum} for quorum${s.met ? " (met)" : `, so ${s.need} more`}` : ""}.`,
+      s.noReply.length ? `Still to reply: ${s.noReply.join(", ")}. Please reply Going, Maybe or Can't — it takes five seconds.` : "Everyone has replied. Thank you!",
+      "", "Full details are in Campus Klub → Meetings."].join("\n");
+    if (navigator.share) { try { await navigator.share({ text }); return; } catch (err) {} }
+    await copyText(text, remindBtn);
+    showToast("Reminder copied. Paste in WhatsApp or Messenger");
   }
 });
 const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;

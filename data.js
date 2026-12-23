@@ -11,7 +11,7 @@ window.CAMPUSKIT_SEED = {
   ],
   events: [
     { id: "ev1", name: "Orientation Day (sample)", type: "Orientation", date: "2027-01-10",
-      time: "10:00 AM", venue: "Main auditorium", rsvp: { going: 24, maybe: 6 },
+      time: "10:00 AM", venue: "Main auditorium", plannedBudget: 1000, rsvp: { going: 24, maybe: 6 },
       checklist: ["Book venue", "Confirm chief guest", "Prepare slide deck", "Assign photography", "Print attendance sheet", "Post recap within 24 hours"],
       shifts: [
         { id: "shift1", role: "Registration desk", start: "09:00", end: "11:00", needed: 2, people: ["Demo Member One"] },
@@ -30,12 +30,14 @@ window.CAMPUSKIT_SEED = {
     { id: "m4", name: "Demo Member Four", gender: "male", wing: "Finance", role: "Treasurer", email: "demo.four@example.com", phone: "+1 555 000 0004", gbPhone: false }
   ],
   meetings: [
-    { id: "meet1", title: "Weekly team meeting (sample)", date: "2026-12-20",
+    { id: "meet1", title: "Weekly team meeting (sample)", date: "2026-12-20", quorum: 3,
+      attendees: "Demo Member One, Demo Member Two, Demo Member Three, Demo Member Four",
+      rsvps: { "Demo Member One": "going", "Demo Member Three": "going" },
       agenda: "Orientation plan\nRecruitment post", minutes: "Orientation date fixed. PR team owns recap.",
       actions: "Draft caption — Media & PR — 5 Jan\nBook venue — Operations — 3 Jan" }
   ],
   docs: [
-    { id: "doc1", title: "Club constitution (sample link)", category: "Constitution", link: "", note: "Add your Drive link." },
+    { id: "doc1", title: "Club constitution (sample link)", category: "Constitution", link: "", note: "Add your Drive link.", expiresOn: "", renewOwner: "" },
     { id: "doc2", title: "Press release template", category: "Template", link: "", note: "Use the PR tool." }
   ],
 
@@ -54,7 +56,7 @@ window.CAMPUSKIT_SEED = {
   ],
   budget: [
     { id: "bud1", title: "Membership fees (sample)", kind: "Income", category: "Fees", amount: 500, date: "2026-12-20" },
-    { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21" }
+    { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21", eventId: "ev1" }
   ],
   dues: [],
   shoutouts: [],

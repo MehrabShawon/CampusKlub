@@ -1362,3 +1362,11 @@ html[data-theme="dark"] .hero .btn.primary,html[data-theme="dark"] .hero .btn{co
 .lend-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .lend-row input{flex:1;min-width:150px;min-height:44px}
 .lend-row input[type="date"]{flex:0 1 170px}
+
+/* v3.11: meeting quorum, event budget vs actual, doc expiry */
+.meeting-rsvp{margin:10px 0}
+.rsvp-people{display:grid;gap:8px;margin:10px 0}
+.rsvp-person{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 10px;border:1px solid var(--border);border-radius:12px}
+.rsvp-person .button-row{margin:0}
+.rsvp-person .chip{min-height:40px}
+.event-money{margin:10px 0}
