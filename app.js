@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.12.0";
+const APP_VERSION = "3.13.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -722,7 +722,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates(); renderVenueBookings(); renderTraining();
 }
 
 
@@ -852,7 +852,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData(), bookings: bookingData(), training: trainingData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -976,13 +976,21 @@ function renderFollow() {
       row("members", a.name,
         `${a.openTo && a.openTo.length ? "Open to " + a.openTo.join(", ").toLowerCase() : "Alumnus / mentor"}${a.expertise ? ` · ${a.expertise}` : ""} — copy a warm intro in Members → Alumni & mentors`,
         a.lastContacted ? `Not contacted in ${Math.floor(daysSince(a.lastContacted) / 30)} months` : "Never contacted", true)), f.alumni.stale.length),
+    group("Venue bookings — not approved yet", f.bookings.urgent.map((b) =>
+      row("events", b.venue,
+        `${b.purpose || b.eventName || "Booking"}${b.date ? ` · ${b.date}${b.time ? " " + b.time : ""}` : ""} · ${bookingStatus(b).toLowerCase()}${b.requestedBy ? ` · ${b.requestedBy} asks` : " · nobody named to ask"} — copy the message in Events → Venue bookings`,
+        b.urgentReason, true)), f.bookings.urgent.length),
+    group("Training sessions — needs help", f.training.needs.map((t) =>
+      row("members", t.topic,
+        `${t.date ? `${t.date}${t.time ? " " + t.time : ""} · ` : ""}${t.trainer ? `trainer ${t.trainer}` : "no trainer named"} · ${trainingAttendees(t).length} signed up — copy the announcement in Members → Training sessions`,
+        t.needsReason, true)), f.training.needs.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5);
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5) + f.bookings.urgent.length + f.training.needs.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -1087,12 +1095,22 @@ function nudgeText() {
   }
   /* Alumni are never named in the group nudge, like applicants --
      saying hello to a mentor is personal. */
+  if (f.bookings.urgent.length) {
+    lines.push("Venue bookings not approved yet — owners, please chase admin:");
+    f.bookings.urgent.forEach((b) => lines.push(`- ${b.venue}${b.date ? ` (${b.date}${b.time ? " " + b.time : ""})` : ""} — ${bookingStatus(b).toLowerCase()}${b.requestedBy ? `, ${b.requestedBy} asks` : ", nobody named to ask"}`));
+    lines.push("");
+  }
+  if (f.training.needs.length) {
+    lines.push("Training sessions coming up — a trainer and more sign-ups, please:");
+    f.training.needs.forEach((t) => lines.push(`- ${t.topic}${t.date ? ` (${t.date})` : ""} — ${t.trainer ? `with ${t.trainer}` : "no trainer yet"}, ${trainingAttendees(t).length} signed up`));
+    lines.push("");
+  }
   if (f.debriefDue.length) {
     lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length && !f.bookings.urgent.length && !f.training.needs.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -1260,6 +1278,18 @@ function handoverText() {
   if (!certs.all.length) out.push("- None tracked yet. Club -> Certificates: names exactly as printed, spelling-checked, Pending -> Printed -> Issued.");
   certs.all.filter((c) => certStatus(c) !== "Issued")
     .forEach((c) => out.push(`- [${certStatus(c)}] ${c.name} — ${c.type}${c.eventName ? `, ${c.eventName}` : ""}${c.spellingChecked ? " · spelling checked" : " · SPELLING NOT CHECKED"}`));
+  out.push("");
+  const bookings = bookingData();
+  out.push(`VENUE BOOKINGS (${bookings.all.length}: ${bookings.counts["To request"]} to request, ${bookings.counts.Requested} requested, ${bookings.counts.Approved} approved, ${bookings.counts.Rejected} rejected)`);
+  if (!bookings.all.length) out.push("- None tracked yet. Events -> Venue bookings: room, date, who asks admin, follow-up date. Verbal requests get forgotten.");
+  bookings.all.filter((b) => bookingStatus(b) !== "Rejected")
+    .forEach((b) => out.push(`- [${bookingStatus(b)}] ${b.venue}${b.date ? ` · ${b.date}${b.time ? " " + b.time : ""}` : ""}${b.purpose || b.eventName ? ` · for ${b.purpose || b.eventName}` : ""}${b.requestedBy ? ` · ${b.requestedBy} asks` : " · NOBODY NAMED TO ASK"}${b.askTo ? ` · ask ${b.askTo}` : ""}${b.followUp && bookingStatus(b) !== "Approved" ? ` · follow up by ${b.followUp}` : ""}`));
+  out.push("");
+  const training = trainingData();
+  out.push(`TRAINING SESSIONS (${training.planned.length} planned, ${training.done.length} done)`);
+  if (!training.all.length) out.push("- None yet. Members -> Training sessions: members teach members (design, speaking, spreadsheets), with sign-ups and materials.");
+  training.planned.forEach((t) => out.push(`- [Planned] ${t.topic}${t.date ? ` · ${t.date}${t.time ? " " + t.time : ""}` : ""} · trainer ${t.trainer || "NONE YET"} · ${trainingAttendees(t).length} signed up${t.seats ? ` of ${t.seats} seats` : ""}${t.materials ? ` · materials: ${shortText(t.materials, 120)}` : ""}`));
+  training.done.slice(0, 5).forEach((t) => out.push(`- [Done] ${t.topic}${t.trainer ? ` with ${t.trainer}` : ""} · ${trainingAttendees(t).length} attended`));
   out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
@@ -3392,6 +3422,315 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- v3.13 venue bookings, training sessions ----------
+   Clubs lose rooms because the request to admin / the department
+   was verbal or buried in a chat thread and nobody followed up:
+   so venue, date/time, purpose, who asked, who to ask, a status
+   (To request -> Requested -> Approved / Rejected) and a follow-up
+   date, with overdue follow-ups and unapproved bookings for this
+   week surfacing in Needs attention, plus a polite copy-ready
+   request (and follow-up) message. Members teaching members is
+   the cheapest training a club has, but sessions die when no
+   trainer is named or sign-ups stay invisible: topic, trainer,
+   date, level, seats and sign-ups, materials, Planned -> Done,
+   with trainer-less or thin sessions surfacing before the day.
+   Both are normal synced/exported collections (empty in the
+   seed, like dues). No phone numbers are stored in either. */
+
+const BOOKING_STATUSES = ["To request", "Requested", "Approved", "Rejected"];
+const bookingStatus = (b) => BOOKING_STATUSES.includes(b && b.status) ? b.status : "To request";
+function bookingUrgentReason(b) {
+  const st = bookingStatus(b);
+  if (st === "Approved") return "";
+  const d = daysUntil(b.date);
+  if (d !== null && d >= 0 && d <= 7)
+    return st === "Rejected" ? "Rejected — event this week, find another venue"
+      : d === 0 ? "Not approved — needed today" : `Not approved — needed in ${d}d`;
+  const f = daysUntil(b.followUp);
+  if (st !== "Rejected" && f !== null && f < 0 && (d === null || d >= 0))
+    return `Follow-up ${-f}d overdue`;
+  return "";
+}
+function bookingData() {
+  const mapped = [...arrOf("venueBookings")].map((b) => {
+    const ev = b.eventId ? eventById(b.eventId) : null;
+    return { ...b, eventName: (ev && ev.name) || b.eventName || "",
+      urgentReason: bookingUrgentReason(b) };
+  });
+  const norm = (s) => String(s || "").trim().toLowerCase();
+  mapped.forEach((b) => {
+    b.clash = bookingStatus(b) !== "Rejected" && !!b.date && mapped.some((o) =>
+      o.id !== b.id && bookingStatus(o) !== "Rejected" && o.date === b.date &&
+      norm(o.venue) === norm(b.venue));
+  });
+  const all = mapped.sort((a, b) =>
+    ((b.urgentReason ? 1 : 0) - (a.urgentReason ? 1 : 0)) ||
+    (BOOKING_STATUSES.indexOf(bookingStatus(a)) - BOOKING_STATUSES.indexOf(bookingStatus(b))) ||
+    String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  const counts = {};
+  BOOKING_STATUSES.forEach((s) => { counts[s] = all.filter((b) => bookingStatus(b) === s).length; });
+  return { all, counts, urgent: all.filter((b) => b.urgentReason) };
+}
+function bookingText(b) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const when = [b.date ? `on ${b.date}` : "", b.time ? `at ${b.time}` : ""].filter(Boolean).join(" ");
+  const what = b.purpose || b.eventName || "";
+  const sign = [b.requestedBy || "", club].filter(Boolean).join("\n");
+  if (bookingStatus(b) === "Requested") {
+    return [`Hello${b.askTo ? " " + b.askTo : ""},`, "",
+      `I hope you are well. I am following up on our request from ${club} to use ${b.venue}${when ? " " + when : ""}${what ? ` for ${what}` : ""}.`,
+      "Could you please let us know if the booking is approved, or if another time would work better? We need to confirm the plan with our members soon.",
+      "", "Thank you for your time and support.", sign].join("\n");
+  }
+  return [`Hello${b.askTo ? " " + b.askTo : ""},`, "",
+    `I am writing from ${club} to request permission to use ${b.venue}${when ? " " + when : ""}${what ? ` for ${what}` : ""}.`,
+    "We will keep the space clean and leave it exactly as we found it.",
+    "Could you please let us know if the booking is approved, or if another time would work better?",
+    "", "Thank you for your support.", sign].join("\n");
+}
+function renderVenueBookings() {
+  const box = $("#venueBookingList"); if (!box) return;
+  if (!Array.isArray(store.venueBookings)) store.venueBookings = [];
+  fillEventSelect($("#bookingEventSelect"), "Link an event (optional)");
+  const d = bookingData();
+  const sum = $("#venueBookingSummary");
+  if (sum) sum.textContent = d.urgent.length ? `${d.urgent.length} need${d.urgent.length === 1 ? "s" : ""} action`
+    : d.all.length ? `${d.counts.Approved} of ${d.all.length} approved` : "None yet";
+  const totals = $("#venueBookingTotals");
+  if (totals) totals.innerHTML = d.all.length
+    ? BOOKING_STATUSES.map((s) => `<div class="mini-stat"><strong>${d.counts[s]}</strong><span>${s}</span></div>`).join("") : "";
+  box.innerHTML = d.all.length ? d.all.map((b) => {
+    const st = bookingStatus(b);
+    const f = daysUntil(b.followUp);
+    return `<article class="item">
+     <div class="row"><h3>${esc(b.venue)}</h3>
+     <button class="delete" type="button" data-del="venueBookings:${esc(b.id)}">Delete</button></div>
+     <p><span class="badge ${st === "Approved" ? "good" : st === "Rejected" || st === "To request" ? "warn" : ""}">${esc(st)}</span>${b.date ? `<span class="badge">${esc(b.date)}${b.time ? " · " + esc(b.time) : ""}</span>` : '<span class="badge warn">No date set</span>'}${b.urgentReason ? `<span class="badge warn">${esc(b.urgentReason)}</span>` : ""}${b.clash ? '<span class="badge warn">Same venue + date as another request</span>' : ""}</p>
+     <p class="muted">${b.purpose || b.eventName ? `For: ${esc(b.purpose || b.eventName)}${b.purpose && b.eventName ? ` (${esc(b.eventName)})` : ""}<br>` : ""}${b.requestedBy ? `${st === "To request" ? "Will ask" : "Asked by"}: ${esc(b.requestedBy)}` : "Nobody named to ask yet"}${b.askTo ? ` · ask: ${esc(b.askTo)}` : ""}${b.requestedOn ? `<br>Requested ${esc(b.requestedOn)}` : ""}${st !== "Approved" && st !== "Rejected" && b.followUp ? `<br>Follow up by ${esc(b.followUp)}${f !== null && f < 0 ? ` (${-f}d overdue)` : f === 0 ? " (today)" : ""}` : ""}${b.notes ? `<br>${esc(b.notes)}` : ""}</p>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-booking-copy="${esc(b.id)}">${st === "Requested" ? "Copy follow-up message" : "Copy request message"}</button>
+       ${st === "To request" ? `<button class="btn small-btn" type="button" data-booking-next="${esc(b.id)}">Mark requested</button>` : ""}
+       ${st === "Requested" ? `<button class="btn small-btn" type="button" data-booking-decide="${esc(b.id)}:Approved">Mark approved</button><button class="btn small-btn" type="button" data-booking-decide="${esc(b.id)}:Rejected">Mark rejected</button>` : ""}
+       ${st === "Approved" || st === "Rejected" ? `<button class="btn small-btn" type="button" data-booking-reopen="${esc(b.id)}">Reopen</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No venue bookings tracked yet",
+    " Add the room above before you ask — verbal requests are the ones that get forgotten.");
+}
+$("#venueBookingForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const venue = String(f.get("venue") || "").trim();
+  if (!venue) { showToast("Name the venue or room first"); return; }
+  const ev = eventById(String(f.get("eventId") || ""));
+  const date = String(f.get("date") || "") || (ev ? (ev.date || "") : "");
+  const time = String(f.get("time") || "").trim() || (ev ? (ev.time || "") : "");
+  if (!Array.isArray(store.venueBookings)) store.venueBookings = [];
+  const dup = store.venueBookings.some((b) => bookingStatus(b) !== "Rejected" &&
+    String(b.venue || "").trim().toLowerCase() === venue.toLowerCase() &&
+    (b.date || "") === date && String(b.time || "").trim().toLowerCase() === time.toLowerCase());
+  if (dup) { showToast("That venue, date and time is already tracked"); return; }
+  store.venueBookings.unshift({ id: uid(), venue, date, time,
+    eventId: ev ? ev.id : "", eventName: ev ? ev.name : "",
+    purpose: String(f.get("purpose") || "").trim(),
+    requestedBy: String(f.get("requestedBy") || "").trim(),
+    askTo: String(f.get("askTo") || "").trim(),
+    followUp: String(f.get("followUp") || ""),
+    notes: String(f.get("notes") || "").trim(),
+    status: "To request", requestedOn: "", createdOn: todayISO() });
+  save("venueBookings", store.venueBookings);
+  logActivity(`Venue booking tracked: ${venue}`, "events", false);
+  e.target.reset(); renderAll();
+  showToast(date ? `${venue} tracked — copy the request message and send it`
+    : `${venue} tracked — add a date so reminders can work`);
+});
+
+/* Training / skill-sharing sessions */
+const TRAINING_LEVELS = ["All levels", "Beginner", "Intermediate", "Advanced"];
+const trainingStatus = (t) => t && t.status === "Done" ? "Done" : "Planned";
+const trainingAttendees = (t) => Array.isArray(t && t.attendees) ? t.attendees : [];
+function trainingNeedsReason(t) {
+  if (trainingStatus(t) !== "Planned") return "";
+  const d = daysUntil(t.date);
+  if (d !== null && d < 0) return "Date passed — mark done or move it";
+  if (d === null || d > 14) return "";
+  const bits = [];
+  if (!String(t.trainer || "").trim()) bits.push("no trainer yet");
+  if (trainingAttendees(t).length < 3) bits.push(`only ${trainingAttendees(t).length} signed up`);
+  return bits.length ? `${d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`} · ${bits.join(" · ")}` : "";
+}
+function trainingData() {
+  const all = [...arrOf("training")].map((t) => ({ ...t, needsReason: trainingNeedsReason(t) }))
+    .sort((a, b) =>
+      ((trainingStatus(a) === "Done") - (trainingStatus(b) === "Done")) ||
+      ((b.needsReason ? 1 : 0) - (a.needsReason ? 1 : 0)) ||
+      String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  return { all, planned: all.filter((t) => trainingStatus(t) === "Planned"),
+    done: all.filter((t) => trainingStatus(t) === "Done"),
+    needs: all.filter((t) => t.needsReason) };
+}
+function trainingText(t) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const seats = Number(t.seats) || 0;
+  const left = seats ? Math.max(0, seats - trainingAttendees(t).length) : null;
+  const lines = [`Skill-sharing session — ${club}`, "",
+    `${t.topic}${t.trainer ? `, with ${t.trainer}` : ""}`,
+    ...([t.date, t.time, t.place].filter(Boolean).length
+      ? [[t.date, t.time, t.place].filter(Boolean).join(" · ")] : []),
+    `Level: ${t.level || "All levels"}${seats ? ` · ${left} of ${seats} seats left` : " · open to everyone"}`];
+  if (t.materials) lines.push(`Materials: ${t.materials}`);
+  lines.push("", left === 0 ? "All seats are taken — reply here to join the waiting list."
+    : "Reply here to sign up. Bring a friend from the club!");
+  return lines.filter((x) => x !== undefined && x !== null).join("\n");
+}
+function renderTraining() {
+  const box = $("#trainingList"); if (!box) return;
+  if (!Array.isArray(store.training)) store.training = [];
+  const d = trainingData();
+  const sum = $("#trainingSummary");
+  if (sum) sum.textContent = d.needs.length ? `${d.needs.length} need${d.needs.length === 1 ? "s" : ""} help`
+    : d.planned.length ? `${d.planned.length} planned` : d.all.length ? `${d.done.length} done` : "None yet";
+  box.innerHTML = d.all.length ? d.all.map((t) => {
+    const st = trainingStatus(t);
+    const att = trainingAttendees(t);
+    const seats = Number(t.seats) || 0;
+    const full = seats > 0 && att.length >= seats;
+    return `<article class="item">
+     <div class="row"><h3>${esc(t.topic)}</h3>
+     <button class="delete" type="button" data-del="training:${esc(t.id)}">Delete</button></div>
+     <p><span class="badge ${st === "Done" ? "good" : ""}">${esc(st)}</span><span class="badge">${esc(t.level || "All levels")}</span>${t.date ? `<span class="badge">${esc(t.date)}${t.time ? " · " + esc(t.time) : ""}</span>` : '<span class="badge warn">No date set</span>'}${t.trainer ? `<span class="badge">Trainer: ${esc(t.trainer)}</span>` : '<span class="badge warn">No trainer yet</span>'}${t.needsReason ? `<span class="badge warn">${esc(t.needsReason)}</span>` : ""}${full && st === "Planned" ? '<span class="badge good">Full</span>' : ""}</p>
+     <p class="muted">${t.place ? `Where: ${esc(t.place)}<br>` : ""}${att.length} signed up${seats ? ` of ${seats} seats` : ""}${t.materials ? `<br>Materials: ${/^https?:\/\//i.test(t.materials) ? `<a href="${esc(t.materials)}" target="_blank" rel="noopener">${esc(t.materials)}</a>` : esc(t.materials)}` : ""}</p>
+     ${att.length ? `<p>${att.map((name, i) => `<span class="badge">${esc(name)}${st === "Planned" ? ` <button class="delete" type="button" data-training-remove="${esc(t.id)}:${i}" aria-label="Remove ${esc(name)}">×</button>` : ""}</span>`).join("")}</p>` : ""}
+     ${st === "Planned" ? `<div class="button-row" style="align-items:center"><input style="flex:1;min-width:150px;width:auto" data-training-name="${esc(t.id)}" list="memberNames" placeholder="Add a sign-up" aria-label="Add a sign-up for ${esc(t.topic)}"><button class="btn small-btn" type="button" data-training-add="${esc(t.id)}">Add sign-up</button></div>` : ""}
+     <div class="button-row">
+       ${st === "Planned" ? `<button class="btn small-btn" type="button" data-training-copy="${esc(t.id)}">Copy announcement</button><button class="btn small-btn" type="button" data-training-done="${esc(t.id)}">Mark done</button>` : `<button class="btn small-btn" type="button" data-training-reopen="${esc(t.id)}">Reopen</button>`}
+     </div></article>`;
+  }).join("") : emptyState("No training sessions yet",
+    " Members teaching members is the cheapest training there is — add the first session above.");
+}
+$("#trainingForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const topic = String(f.get("topic") || "").trim();
+  if (!topic) { showToast("Name the topic first"); return; }
+  if (!Array.isArray(store.training)) store.training = [];
+  const attendees = [...new Set(String(f.get("attendees") || "").split(/\n+/)
+    .map((s) => s.trim()).filter(Boolean))];
+  const seats = Math.max(0, Math.floor(Number(f.get("seats")) || 0));
+  store.training.unshift({ id: uid(), topic,
+    trainer: String(f.get("trainer") || "").trim(),
+    date: String(f.get("date") || ""), time: String(f.get("time") || "").trim(),
+    place: String(f.get("place") || "").trim(),
+    level: TRAINING_LEVELS.includes(f.get("level")) ? f.get("level") : "All levels",
+    seats, attendees: seats ? attendees.slice(0, seats) : attendees,
+    materials: String(f.get("materials") || "").trim(),
+    status: "Planned", createdOn: todayISO(), doneOn: "" });
+  save("training", store.training);
+  logActivity(`Training session planned: ${topic}`, "members", false);
+  e.target.reset(); renderAll();
+  showToast(`${topic} planned — copy the announcement and share it`);
+});
+function addTrainingSignup(id) {
+  const t = arrOf("training").find((x) => x.id === id); if (!t) return;
+  const input = document.querySelector(`[data-training-name="${CSS.escape(id)}"]`);
+  const name = String(input ? input.value : "").trim();
+  if (!name) { showToast("Type a name to add the sign-up"); return; }
+  if (!Array.isArray(t.attendees)) t.attendees = [];
+  if (t.attendees.some((n) => n.toLowerCase() === name.toLowerCase())) {
+    showToast(`${name} is already signed up`); return;
+  }
+  const seats = Number(t.seats) || 0;
+  if (seats && t.attendees.length >= seats) {
+    showToast(`All ${seats} seats are taken — add seats or keep a waiting list in Talk`); return;
+  }
+  t.attendees.push(name);
+  save("training", store.training);
+  renderAll();
+  showToast(`${name} signed up for ${t.topic} (${t.attendees.length}${seats ? " of " + seats : ""})`);
+}
+document.addEventListener("keydown", (e) => {
+  const input = e.target.closest ? e.target.closest("[data-training-name]") : null;
+  if (input && e.key === "Enter") { e.preventDefault(); addTrainingSignup(input.dataset.trainingName); }
+});
+document.addEventListener("click", async (e) => {
+  const bookingOf = (id) => arrOf("venueBookings").find((b) => b.id === id);
+  const bookingCopy = e.target.closest("[data-booking-copy]");
+  if (bookingCopy) {
+    const b = bookingOf(bookingCopy.dataset.bookingCopy); if (!b) return;
+    await shareOrCopy(bookingText(b), bookingCopy,
+      bookingStatus(b) === "Requested" ? "Follow-up copied — send it to admin today"
+        : "Request copied — send it to admin, then Mark requested");
+    return;
+  }
+  const bookingNext = e.target.closest("[data-booking-next]");
+  if (bookingNext) {
+    const b = bookingOf(bookingNext.dataset.bookingNext); if (!b) return;
+    b.status = "Requested"; b.requestedOn = todayISO();
+    if (!b.followUp) {
+      const d = new Date(); d.setDate(d.getDate() + 3);
+      b.followUp = todayISO(d);
+    }
+    save("venueBookings", store.venueBookings);
+    logActivity(`Venue requested: ${b.venue}`, "events", false);
+    renderAll(); showToast(`${b.venue} requested — follow up by ${b.followUp}`); return;
+  }
+  const bookingDecide = e.target.closest("[data-booking-decide]");
+  if (bookingDecide) {
+    const [id, decision] = bookingDecide.dataset.bookingDecide.split(":");
+    const b = bookingOf(id); if (!b || !["Approved", "Rejected"].includes(decision)) return;
+    b.status = decision; b.decidedOn = todayISO();
+    save("venueBookings", store.venueBookings);
+    logActivity(`Venue ${decision.toLowerCase()}: ${b.venue}`, "events", false);
+    renderAll();
+    showToast(decision === "Approved" ? `${b.venue} approved — tell the team`
+      : `${b.venue} rejected — track another venue above`);
+    return;
+  }
+  const bookingReopen = e.target.closest("[data-booking-reopen]");
+  if (bookingReopen) {
+    const b = bookingOf(bookingReopen.dataset.bookingReopen); if (!b) return;
+    b.status = bookingStatus(b) === "Approved" ? "Requested" : "To request";
+    b.decidedOn = "";
+    save("venueBookings", store.venueBookings); renderAll();
+    showToast(`${b.venue} back to ${b.status.toLowerCase()}`); return;
+  }
+  const trainingOf = (id) => arrOf("training").find((t) => t.id === id);
+  const trainingCopy = e.target.closest("[data-training-copy]");
+  if (trainingCopy) {
+    const t = trainingOf(trainingCopy.dataset.trainingCopy); if (!t) return;
+    await shareOrCopy(trainingText(t), trainingCopy, "Announcement copied. Paste in WhatsApp or Messenger");
+    return;
+  }
+  const trainingAdd = e.target.closest("[data-training-add]");
+  if (trainingAdd) { addTrainingSignup(trainingAdd.dataset.trainingAdd); return; }
+  const trainingRemove = e.target.closest("[data-training-remove]");
+  if (trainingRemove) {
+    const [id, idx] = trainingRemove.dataset.trainingRemove.split(":");
+    const t = trainingOf(id); if (!t || !Array.isArray(t.attendees)) return;
+    const removed = t.attendees.splice(Number(idx), 1)[0];
+    save("training", store.training); renderAll();
+    showToast(removed ? `${removed} removed from ${t.topic}` : "Sign-up removed"); return;
+  }
+  const trainingDone = e.target.closest("[data-training-done]");
+  if (trainingDone) {
+    const t = trainingOf(trainingDone.dataset.trainingDone); if (!t) return;
+    t.status = "Done"; t.doneOn = todayISO();
+    save("training", store.training);
+    logActivity(`Training done: ${t.topic}`, "members", false);
+    renderAll();
+    showToast(trainingAttendees(t).length
+      ? `${t.topic} done — ${trainingAttendees(t).length} attended. Thank ${t.trainer || "the trainer"} in Shout-outs`
+      : `${t.topic} done`);
+    return;
+  }
+  const trainingReopen = e.target.closest("[data-training-reopen]");
+  if (trainingReopen) {
+    const t = trainingOf(trainingReopen.dataset.trainingReopen); if (!t) return;
+    t.status = "Planned"; t.doneOn = "";
+    save("training", store.training); renderAll();
+    showToast(`${t.topic} back to planned`); return;
+  }
+});
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -3572,7 +3911,8 @@ function upcomingItems() {
     ...store.tasks.filter((x) => !x.done).map((x) => ({ title: x.title, date: x.due, kind: "events", label: "Task" })),
     ...store.posts.map((x) => ({ title: x.title, date: x.date, kind: "pr", label: `${x.platform} post` })),
     ...store.meetings.map((x) => ({ title: x.title, date: x.date, kind: "meetings", label: "Meeting" })),
-    ...store.opportunities.map((x) => ({ title: x.title, date: x.deadline, kind: "opportunities", label: "Deadline" }))
+    ...store.opportunities.map((x) => ({ title: x.title, date: x.deadline, kind: "opportunities", label: "Deadline" })),
+    ...arrOf("training").filter((t) => trainingStatus(t) === "Planned").map((t) => ({ title: `Training: ${t.topic}`, date: t.date, kind: "members", label: "Training" }))
   ].filter((x) => x.date && new Date(x.date + "T00:00:00") >= today)
    .sort((a, b) => a.date.localeCompare(b.date));
   return rows;
@@ -3744,7 +4084,11 @@ function searchIndex() {
     { title: "Alumni & mentors", sub: "Graduates open to mentoring, speaking, judging", kind: "members" },
     ...(store.alumni || []).map((a) => ({ title: a.name, sub: `Alumnus${a.batch ? " · " + a.batch : ""}${a.expertise ? " · " + a.expertise : ""}${a.openTo && a.openTo.length ? " · open to " + a.openTo.join(", ").toLowerCase() : ""}`, kind: "members" })),
     { title: "Certificates", sub: "Pending, printed, issued — spelling checked first", kind: "club" },
-    ...(store.certificates || []).map((c) => ({ title: c.name, sub: `Certificate · ${c.type}${c.eventName ? " · " + c.eventName : ""} · ${certStatus(c)}`, kind: "club" }))
+    ...(store.certificates || []).map((c) => ({ title: c.name, sub: `Certificate · ${c.type}${c.eventName ? " · " + c.eventName : ""} · ${certStatus(c)}`, kind: "club" })),
+    { title: "Venue bookings", sub: "Room requests to admin, follow-ups, approvals", kind: "events" },
+    ...(store.venueBookings || []).map((b) => ({ title: b.venue, sub: `Venue booking · ${bookingStatus(b)}${b.date ? " · " + b.date : ""}${b.purpose || b.eventName ? " · " + (b.purpose || b.eventName) : ""}`, kind: "events" })),
+    { title: "Training sessions", sub: "Members teach members — sign-ups and materials", kind: "members" },
+    ...(store.training || []).map((t) => ({ title: t.topic, sub: `Training · ${trainingStatus(t)}${t.trainer ? " · " + t.trainer : ""}${t.date ? " · " + t.date : ""}`, kind: "members" }))
   ];
 }
 function renderSearch() {
@@ -4298,8 +4642,8 @@ document.addEventListener("click",async(e)=>{
 const TOUR=[["dashboard","Home","Your club at a glance: alerts, today, tools. Start here every day."],
 ["caption","Captions","Make ready-to-post captions in English, Bangla or Banglish. Copy and post."],
 ["pr","PR","Press releases, coverage log and post pipeline: Draft → In review → Approved → Posted, one named approver."],
-["events","Events","Checklists, RSVP, QR check-in at the door, tasks with priorities."],
-["members","Members","Teams, roles and contacts. Female phone numbers stay hidden. See Who can do what."],
+["events","Events","Checklists, RSVP, QR check-in, venue bookings and tasks with priorities."],
+["members","Members","Teams, roles, training sessions and contacts. Female phone numbers stay hidden."],
 ["meetings","Meetings","Agenda, minutes and action items that become tasks in one tap."],
 ["docs","Documents","Constitution, templates, minutes, budget and handover files, by category."],
 ["opportunities","Opportunities","Deadlines nobody should miss, with copy-ready reminders."],

@@ -78,6 +78,9 @@ checklists and deadline tracking.
   competition deadlines with days-left badges.
 - **AI Tools** — tools by task: writing, design, research,
   video and slides. Bring your own free AI key.
+- **Venue bookings + training** — room requests to admin
+  tracked to approval with follow-up dates, and members
+  teaching members with trainers, seats and sign-ups.
 
 Personal touch: pick your 3–6 most-used tabs for the bottom
 navigation bar. A PR executive and a General Secretary see different
@@ -879,3 +882,37 @@ got theirs, and name-spelling errors force reprints.
   directory, and outstanding certificates. Search covers
   all three. Names only in every copy-out; female phone
   numbers and AI keys still never sync or export.
+
+## v3.13.0 — Venue bookings, training sessions
+
+Clubs lose rooms because the request to admin or the
+department was verbal or buried in a chat thread, and nobody
+followed up. Members teaching members is the cheapest
+training a club has, but sessions die when no trainer is
+named or sign-ups stay invisible until the day.
+
+- Venue bookings (Events page): venue/room, linked event,
+  purpose, date and time, who will ask, who to ask, a
+  follow-up date and notes. To request → Requested →
+  Approved / Rejected (reopenable), counts by status, a
+  same-venue-same-date clash warning, and a polite
+  copy-ready request message — which becomes a follow-up
+  message once requested. Marking requested sets a follow-up
+  three days out if none was picked. Overdue follow-ups and
+  unapproved bookings needed within 7 days (including
+  rejected ones, so another venue gets found) surface in
+  Needs attention and Copy nudge.
+- Training sessions (Members page): topic, trainer (a
+  member, can be named later), date, time, place, level,
+  seats (0 = open to everyone), sign-ups added one by one or
+  in bulk with duplicates and full seats blocked, materials
+  link/note, Planned → Done. Copy-ready announcement with
+  seats left. Sessions in the next 14 days with no trainer
+  or fewer than three sign-ups — and planned sessions whose
+  date already passed — surface in Needs attention and Copy
+  nudge. Planned sessions also appear on the calendar.
+- Handover pack gains open venue bookings and training
+  sessions. Search covers both. Names only in every
+  copy-out; no phone numbers are stored in either feature,
+  and female phone numbers and AI keys still never sync or
+  export.

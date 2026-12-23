@@ -193,6 +193,26 @@
     </form>
     <div id="eventList" class="stack"></div>
 
+    <div class="section-head"><h2>Venue bookings</h2><span id="venueBookingSummary"></span></div>
+    <article class="card">
+      <p class="muted">Clubs lose rooms because the request to admin was verbal or buried in a chat, and nobody followed up. Track each room here — who asks, who to ask, and a follow-up date. Copy the polite request message, then mark it requested, approved or rejected. Unapproved bookings for this week surface in Needs attention.</p>
+      <form class="mini-form" id="venueBookingForm">
+        <label>Venue / room <input name="venue" required placeholder="e.g. Room 121, main building"></label>
+        <label>For event <select name="eventId" id="bookingEventSelect"></select></label>
+        <label>Purpose <input name="purpose" placeholder="e.g. Orientation programme for new members"></label>
+        <label>Date needed <input name="date" type="date"></label>
+        <label>Time <input name="time" placeholder="e.g. 4:00 PM – 6:00 PM"></label>
+        <label>Who will ask <input name="requestedBy" list="memberNames" placeholder="One person who owns this"></label>
+        <label>Ask whom <input name="askTo" placeholder="e.g. Department office / admin"></label>
+        <label>Follow up by <input name="followUp" type="date"></label>
+        <label>Notes <input name="notes" placeholder="e.g. Need projector and 60 chairs"></label>
+        <button class="btn primary" type="submit">Track booking</button>
+      </form>
+      <div class="member-stats" id="venueBookingTotals"></div>
+      <div id="venueBookingList" class="stack compact-stack"></div>
+      <p class="muted small">Marking requested sets a follow-up three days out if you did not pick one. No phone numbers are stored here.</p>
+    </article>
+
     <div class="section-head"><h2>Event feedback</h2><span id="feedbackSummary"></span></div>
     <article class="card">
       <p class="muted">Ask within a day — after 24–48 hours almost nobody replies, and without feedback you cannot justify the budget or know what to fix. Log each response here (from your form or in person): rating, best part, one improvement. Copy the ask message while it is still fresh.</p>
@@ -297,6 +317,26 @@
       <label class="search">Search <input id="alumniSearch" placeholder="Name, expertise, now doing"></label>
       <div class="chip-row" id="alumniChips"></div>
       <div id="alumniList" class="stack compact-stack"></div>
+    </article>
+    <div class="section-head"><h2>Training sessions</h2><span id="trainingSummary"></span></div>
+    <article class="card">
+      <p class="muted">Members teaching members is the cheapest training a club has — design, public speaking, spreadsheets, writing. Name a trainer, open sign-ups, and share materials. Sessions in the next two weeks with no trainer or fewer than three sign-ups surface in Needs attention.</p>
+      <form class="mini-form" id="trainingForm">
+        <label>Topic <input name="topic" required placeholder="e.g. Canva poster basics"></label>
+        <label>Trainer <input name="trainer" list="memberNames" placeholder="One member who teaches — can add later"></label>
+        <label>Date <input name="date" type="date"></label>
+        <label>Time <input name="time" placeholder="e.g. 4:00 PM"></label>
+        <label>Place <input name="place" placeholder="e.g. Room 121 or online link note"></label>
+        <label>Level
+          <select name="level"><option>All levels</option><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select>
+        </label>
+        <label>Seats <input name="seats" type="number" min="0" step="1" placeholder="0 = open to everyone"></label>
+        <label>Materials link / note <input name="materials" placeholder="e.g. Drive link, or bring a laptop"></label>
+        <label>Signed up already <textarea name="attendees" rows="3" placeholder="One name per line — optional"></textarea></label>
+        <button class="btn primary" type="submit">Plan session</button>
+      </form>
+      <div id="trainingList" class="stack compact-stack"></div>
+      <p class="muted small">Copy the announcement to fill seats. Names only — phone numbers are never included.</p>
     </article>
     <div class="section-head"><h2>Role cards</h2></div>
     <article class="card">
