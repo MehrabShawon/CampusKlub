@@ -44,11 +44,13 @@ checklists and deadline tracking.
   female members' phone numbers are always hidden by default,
   with optional club-lead-only visibility chosen by the member.
 - **Meetings** — agenda, minutes and action items in one record.
+- **Dues** — who paid, who has not, copy-ready reminders, and
+  one-tap banking of the collected amount into Budget.
 - **Documents** — constitution, templates and handover notes.
 - **Opportunities** — campus ambassador, fellowship and
   competition deadlines with days-left badges.
-- **AI Tools** — Grok first, then tools by task:
-  design, research, video and slides.
+- **AI Tools** — tools by task: writing, design, research,
+  video and slides. Bring your own free AI key.
 
 Personal touch: pick your 3–6 most-used tabs for the bottom
 navigation bar. A PR executive and a General Secretary see different
@@ -495,3 +497,30 @@ tenure ends. v3.3 attacks those three leaks:
   were stamped yesterday); past events say "Past event" instead of
   "0 days to go"; your own Talk update no longer counts as needing
   your Got it; bottom-bar picker can no longer silently drop a tab.
+
+## v3.4.0 — Dues tracker and poll deadlines
+
+Research: dues tracking is where chat-first clubs break hardest.
+"I paid" messages scatter across the group chat, cash at events
+and mobile-money alerts, and the treasurer rebuilds the truth
+from scroll. Polls in chat have the same flaw: no closing time,
+results buried within a day.
+
+- Dues (Club page): start a round (what for, amount per member,
+  deadline, how to pay), tick members as they pay, see collected
+  vs expected and exactly who is still to pay. Copy reminder
+  sends one plain message to WhatsApp/Messenger — names only,
+  phone numbers never included. Add to Budget banks only the
+  newly collected amount, so re-tapping never double-counts.
+  Close/reopen rounds; dues due within 7 days (or late) appear
+  in Needs attention and Copy nudge; rounds are summarised in
+  the Handover pack. Syncs live like everything else.
+- Polls: optional closing date, votes stop on their own after
+  it, Close/Reopen button, and past polls keep their results
+  instead of vanishing when a new poll starts.
+- Fix (privacy): workspace Export previously included every
+  on-device key, which meant AI API keys and the sign-in
+  session could leave the device in a backup file. Export is
+  now an allowlist (club data + preferences only), and Import
+  refuses to overwrite AI keys or the session. Also fixed:
+  a poll with no votes claimed "1 votes".

@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.3.0";
+const APP_VERSION = "3.4.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -428,6 +428,67 @@ function renderBudget() {
     : emptyState("No budget entries yet"," Add fees, sponsorship or event costs above.");
 }
 
+/* ---------- v3.4 dues: who paid, who has not ----------
+   Research: dues tracking is where chat-first clubs break hardest --
+   "I paid" messages scatter across the group chat, cash at events and
+   mobile-money alerts, and the treasurer rebuilds the truth from
+   scroll. A round here is the single record: tick, remind, bank it.
+   Names only in every copy-out; phone numbers never enter the text. */
+function duesStats(round) {
+  const members = Array.isArray(store.members) ? store.members : [];
+  const paidIds = new Set(round.paid || []);
+  const paid = members.filter((m) => paidIds.has(m.id));
+  const unpaid = members.filter((m) => !paidIds.has(m.id));
+  const amount = Number(round.amount || 0);
+  return { members, paid, unpaid, amount,
+    collected: paid.length * amount, expected: members.length * amount };
+}
+function duesReminderText(round) {
+  const s = duesStats(round);
+  const club = profile && profile.club ? profile.club : "our club";
+  const lines = [`Hi everyone, dues reminder from ${club}:`, "",
+    `${round.title} — ${s.amount} per member${round.deadline ? `, by ${round.deadline}` : ""}.`];
+  if (round.howToPay) lines.push(`How to pay: ${round.howToPay}`);
+  lines.push("", `Paid so far: ${s.paid.length} of ${s.members.length}.`);
+  if (s.unpaid.length) lines.push(`Still to pay: ${s.unpaid.map((m) => m.name).join(", ")}.`);
+  else lines.push("Everyone has paid. Thank you!");
+  lines.push("", "Full list is in Campus Klub → Club → Dues.");
+  return lines.join("\n");
+}
+function renderDues() {
+  if (!Array.isArray(store.dues)) store.dues = [];
+  const box = $("#duesList"); if (!box) return;
+  const fmt = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  box.innerHTML = store.dues.length ? store.dues.map((round) => {
+    const s = duesStats(round);
+    const pct = s.members.length ? Math.round(s.paid.length / s.members.length * 100) : 0;
+    const d = daysUntil(round.deadline);
+    const deadlineBadge = round.closed ? '<span class="badge">Closed</span>'
+      : !round.deadline ? ""
+      : d < 0 ? `<span class="badge warn">Deadline passed · ${esc(round.deadline)}</span>`
+      : d === 0 ? '<span class="badge warn">Due today</span>'
+      : `<span class="badge">Due in ${d}d · ${esc(round.deadline)}</span>`;
+    const banked = Number(round.budgetAdded || 0);
+    const toBank = s.collected - banked;
+    return `<article class="item ${round.closed ? "dues-closed" : ""}">
+     <div class="row"><h3>${esc(round.title)}</h3><button class="delete" type="button" data-del="dues:${round.id}">Delete</button></div>
+     <p><span class="badge">${fmt(s.amount)} / member</span>${deadlineBadge}${round.howToPay ? `<span class="badge">${esc(round.howToPay)}</span>` : ""}</p>
+     <div class="progress-line" role="img" aria-label="${s.paid.length} of ${s.members.length} paid"><i style="width:${pct}%"></i></div>
+     <p class="muted">${s.paid.length} of ${s.members.length} paid · collected ${fmt(s.collected)} of ${fmt(s.expected)}${banked ? ` · ${fmt(banked)} added to Budget` : ""}</p>
+     ${s.unpaid.length ? `<p class="muted small">Still to pay: ${esc(s.unpaid.map((m) => m.name).join(", "))}</p>` : '<p class="muted small">Everyone has paid.</p>'}
+     <details><summary><strong>Tick who paid</strong></summary>
+       <div class="dues-members">${s.members.length ? s.members.map((m) =>
+         `<label class="check"><input type="checkbox" data-dues-paid="${round.id}:${m.id}" ${(round.paid || []).includes(m.id) ? "checked" : ""}> ${esc(m.name)} <span class="muted small">${esc(m.wing || "")}</span></label>`).join("")
+         : '<p class="muted small">Add members first, then tick who paid.</p>'}</div>
+     </details>
+     <div class="button-row">
+       <button class="btn" type="button" data-dues-remind="${round.id}">Copy reminder</button>
+       ${toBank > 0 ? `<button class="btn primary" type="button" data-dues-bank="${round.id}">Add ${fmt(toBank)} to Budget</button>` : ""}
+       <button class="btn" type="button" data-dues-close="${round.id}">${round.closed ? "Reopen round" : "Close round"}</button>
+     </div></article>`;
+  }).join("") : emptyState("No dues rounds yet", " Start one above — monthly dues, an event fee, anything members pay.");
+}
+
 /* ---------- members with privacy rule ---------- */
 function visiblePhone(member) {
   if (member.gender === "female") {
@@ -552,7 +613,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow();
 }
 
 
@@ -647,10 +708,15 @@ function followData() {
   const closing = arrOf("opportunities")
     .filter((o) => { const d = daysUntil(o.deadline); return d !== null && d >= 0 && d <= 7; })
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const duesDue = arrOf("dues")
+    .filter((r) => !r.closed)
+    .map((r) => ({ round: r, stats: duesStats(r), d: daysUntil(r.deadline) }))
+    .filter((x) => x.stats.unpaid.length && x.d !== null && x.d <= 7)
+    .sort((a, b) => a.d - b.d);
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, closing, upcomingEvents };
+  return { overdue, unassigned, dueSoon, missingGotIt, closing, upcomingEvents, duesDue };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -679,13 +745,17 @@ function renderFollow() {
       return row("opportunities", o.title, `${o.org || "Opportunity"} · closes ${o.deadline}`,
         d === 0 ? "Closes today" : `Closes in ${d}d`, true);
     }), f.closing.length),
+    group("Dues still unpaid", f.duesDue.map((x) =>
+      row("club", x.round.title,
+        `${x.stats.unpaid.length} still to pay: ${namesLine(x.stats.unpaid.map((m) => m.name))}`,
+        x.d < 0 ? `${-x.d}d late` : x.d === 0 ? "Due today" : `Due in ${x.d}d`, true)), f.duesDue.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.duesDue.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -713,7 +783,12 @@ function nudgeText() {
     f.missingGotIt.forEach((x) => lines.push(`- "${shortText(x.msg.text, 90)}" — still waiting: ${namesLine(x.missing, 10)}`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length)
+  if (f.duesDue.length) {
+    lines.push("Dues still unpaid:");
+    f.duesDue.forEach((x) => lines.push(`- ${x.round.title} (${x.stats.amount} each${x.round.deadline ? `, by ${x.round.deadline}` : ""}) — ${namesLine(x.stats.unpaid.map((m) => m.name), 10)}`));
+    lines.push("");
+  }
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.duesDue.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -768,6 +843,15 @@ function handoverText() {
   [...budget].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 10)
     .forEach((x) => out.push(`- ${x.date || ""} ${x.kind}: ${x.title} — ${money(x.amount)}${x.category ? ` (${x.category})` : ""}`));
   out.push("");
+  const dues = arrOf("dues");
+  if (dues.length) {
+    out.push("", "DUES");
+    dues.forEach((r) => {
+      const s = duesStats(r);
+      out.push(`- ${r.title}: ${money(s.amount)} per member${r.deadline ? `, deadline ${r.deadline}` : ""}${r.closed ? " (closed)" : ""} — ${s.paid.length} of ${s.members.length} paid, collected ${money(s.collected)} of ${money(s.expected)}${Number(r.budgetAdded || 0) ? `, ${money(r.budgetAdded)} added to Budget` : ""}`);
+      if (s.unpaid.length && !r.closed) out.push(`  Still to pay: ${s.unpaid.map((m) => m.name).join(", ")}`);
+    });
+  }
   const events = arrOf("events").filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date));
   const opps = arrOf("opportunities").filter((o) => { const d = daysUntil(o.deadline); return d !== null && d >= 0; })
@@ -1073,12 +1157,23 @@ function renderPulse() {
     || emptyState("No notices", " Post a notice for your members.");
   const poll = (store.polls || [])[0];
   if (poll) {
-    const total = poll.options.reduce((sum, o) => sum + o.votes, 0) || 1;
+    const votes = poll.options.reduce((sum, o) => sum + o.votes, 0);
+    const pd = daysUntil(poll.deadline);
+    const pollClosed = !!poll.closed || (pd !== null && pd < 0);
+    const pollMeta = pollClosed ? "Closed" + (poll.deadline ? ` · was due ${poll.deadline}` : "")
+      : pd === null ? "" : pd === 0 ? "Closes today" : `Closes in ${pd}d · ${poll.deadline}`;
     $("#pollBox").innerHTML = `<p><strong>${esc(poll.question)}</strong></p>` + poll.options.map((o, i) => {
-      const pctVote = Math.round(o.votes / total * 100);
-      return `<button class="poll-option ${poll.voted === i ? "selected" : ""}" type="button" data-vote="${i}" style="--pct:${pctVote}%">
+      const pctVote = votes ? Math.round(o.votes / votes * 100) : 0;
+      return `<button class="poll-option ${poll.voted === i ? "selected" : ""}" type="button" data-vote="${i}" style="--pct:${pctVote}%" ${pollClosed ? "disabled" : ""}>
         <span class="row"><span>${esc(o.label)}${poll.voted === i ? " ✓" : ""}</span><strong>${pctVote}%</strong></span></button>`;
-    }).join("") + `<p class="muted small">${total} votes</p>`;
+    }).join("") + `<p class="muted small">${votes} vote${votes === 1 ? "" : "s"}${pollMeta ? " · " + esc(pollMeta) : ""}</p>
+      <p><button class="btn small-btn" type="button" data-poll-close>${poll.closed ? "Reopen poll" : "Close poll"}</button></p>`
+      + ((store.polls || []).length > 1 ? `<details><summary><strong>Past polls</strong></summary>` +
+        store.polls.slice(1, 6).map((p) => {
+          const pv = p.options.reduce((sum, o) => sum + o.votes, 0);
+          const win = [...p.options].sort((a, b) => b.votes - a.votes)[0];
+          return `<p class="muted small"><strong>${esc(p.question)}</strong> — ${pv} vote${pv === 1 ? "" : "s"}${win && pv ? ` · leading: ${esc(win.label)} (${win.votes})` : ""}</p>`;
+        }).join("") + `</details>` : "");
   }
   const kinds = ["All", ...new Set((store.activity || []).map((x) => x.kind))];
   $("#activityChips").innerHTML = kinds.map((k) => `<button type="button" class="chip ${activityFilter === k ? "active" : ""}" data-activity-filter="${esc(k)}">${esc(k === "All" ? "All" : toolById(k).name)}</button>`).join("");
@@ -1111,7 +1206,7 @@ function searchIndex() {
   return [
     ...TOOLS.map((t) => ({ title: t.name, sub: t.desc, kind: t.id })),
     { title: "Settings", sub: "Profile, appearance, bottom bar, your data", kind: "settings" },
-    { title: "Club", sub: "Quick add, overview, notices, poll", kind: "club" },
+    { title: "Club", sub: "Quick add, overview, notices, poll, budget, dues", kind: "club" },
     ...store.members.map((m) => ({ title: m.name, sub: `${m.role} · ${m.wing}`, kind: "members" })),
     ...store.events.map((x) => ({ title: x.name, sub: `Event · ${fmtDate(x.date)}`, kind: "events" })),
     ...store.tasks.map((x) => ({ title: x.title, sub: `Task · ${x.owner || "Unassigned"}`, kind: "events" })),
@@ -1123,7 +1218,8 @@ function searchIndex() {
     ...(store.messages || []).map((x) => ({ title: x.text.slice(0,60), sub: `Talk · ${x.kind}`, kind: "talk" })),
     ...(store.decisions || []).map((x) => ({ title: x.title, sub: "Decision", kind: "talk" })),
     ...(store.wiki || []).map((x) => ({ title: x.title, sub: "Club wiki", kind: "talk" })),
-    ...(store.budget || []).map((x) => ({ title: x.title, sub: `Budget · ${x.kind} ${x.amount}`, kind: "club" }))
+    ...(store.budget || []).map((x) => ({ title: x.title, sub: `Budget · ${x.kind} ${x.amount}`, kind: "club" })),
+    ...(store.dues || []).map((x) => ({ title: x.title, sub: `Dues · ${x.amount} per member`, kind: "club" }))
   ];
 }
 function renderSearch() {
@@ -1156,7 +1252,7 @@ $("#pollForm")?.addEventListener("submit", (e) => {
   e.preventDefault(); const f = new FormData(e.target);
   const options = String(f.get("options")).split(",").map((x) => x.trim()).filter(Boolean).slice(0, 5);
   if (options.length < 2) { showToast("Add 2+ options"); return; }
-  store.polls.unshift({ id: uid(), question: f.get("question"), voted: null, options: options.map((label) => ({ label, votes: 0 })) });
+  store.polls.unshift({ id: uid(), question: f.get("question"), voted: null, deadline: f.get("deadline") || "", closed: false, options: options.map((label) => ({ label, votes: 0 })) });
   save("polls", store.polls); e.target.reset();
   logActivity(`Started poll: ${f.get("question")}`, "dashboard", false); renderAll(); showToast("Poll started");
 });
@@ -1172,9 +1268,17 @@ document.addEventListener("click", async (e) => {
     const items = upcomingItems().filter((x) => x.date === day.dataset.day);
     showToast(items.length ? items[0].title : "Nothing that day");
   }
+  const pollClose = e.target.closest("[data-poll-close]");
+  if (pollClose && store.polls?.[0]) {
+    store.polls[0].closed = !store.polls[0].closed;
+    save("polls", store.polls); renderPulse();
+    showToast(store.polls[0].closed ? "Poll closed" : "Poll reopened");
+  }
   const vote = e.target.closest("[data-vote]");
   if (vote && store.polls?.[0]) {
     const poll = store.polls[0], next = Number(vote.dataset.vote);
+    const pd = daysUntil(poll.deadline);
+    if (poll.closed || (pd !== null && pd < 0)) { showToast("Poll is closed"); return; }
     if (poll.voted !== null && poll.options[poll.voted]) poll.options[poll.voted].votes = Math.max(0, poll.options[poll.voted].votes - 1);
     if (poll.voted === next) poll.voted = null;
     else { poll.options[next].votes++; poll.voted = next; }
@@ -1299,6 +1403,57 @@ $("#budgetForm")?.addEventListener("submit", (e) => {
     amount: Number(f.get("amount") || 0), date: f.get("date") || todayISO() });
   save("budget", store.budget); e.target.reset();
   logActivity(`Budget: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Budget saved");
+});
+$("#duesForm")?.addEventListener("submit", (e) => {
+  e.preventDefault(); const f = new FormData(e.target);
+  if (!Array.isArray(store.dues)) store.dues = [];
+  store.dues.unshift({ id: uid(), title: String(f.get("title") || "").trim(),
+    amount: Number(f.get("amount") || 0), deadline: f.get("deadline") || "",
+    howToPay: String(f.get("howToPay") || "").trim(), paid: [], budgetAdded: 0, closed: false });
+  save("dues", store.dues); e.target.reset();
+  logActivity(`Dues round: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Dues round started");
+});
+document.addEventListener("change", (e) => {
+  const box = e.target.closest("[data-dues-paid]"); if (!box) return;
+  const [roundId, memberId] = box.dataset.duesPaid.split(":");
+  const round = (store.dues || []).find((x) => x.id === roundId); if (!round) return;
+  round.paid = round.paid || [];
+  round.paid = box.checked ? [...new Set([...round.paid, memberId])] : round.paid.filter((id) => id !== memberId);
+  save("dues", store.dues); renderDues(); renderFollow();
+  const s = duesStats(round);
+  showToast(`${s.paid.length} of ${s.members.length} paid`);
+});
+document.addEventListener("click", async (e) => {
+  const remind = e.target.closest("[data-dues-remind]");
+  if (remind) {
+    const round = (store.dues || []).find((x) => x.id === remind.dataset.duesRemind); if (!round) return;
+    if (navigator.share) { try { await navigator.share({ text: duesReminderText(round) }); return; } catch (err) {} }
+    await copyText(duesReminderText(round), remind);
+    showToast("Reminder copied. Paste in WhatsApp or Messenger");
+    return;
+  }
+  const bank = e.target.closest("[data-dues-bank]");
+  if (bank) {
+    const round = (store.dues || []).find((x) => x.id === bank.dataset.duesBank); if (!round) return;
+    const s = duesStats(round);
+    const delta = s.collected - Number(round.budgetAdded || 0);
+    if (delta <= 0) { showToast("Nothing new to add"); return; }
+    if (!Array.isArray(store.budget)) store.budget = [];
+    store.budget.unshift({ id: uid(), title: `${round.title} (dues collected)`, kind: "Income",
+      category: "Fees", amount: delta, date: todayISO() });
+    round.budgetAdded = s.collected;
+    save("budget", store.budget); save("dues", store.dues);
+    logActivity(`Dues banked: ${round.title}`, "dashboard", false);
+    renderAll(); showToast("Added to Budget");
+    return;
+  }
+  const close = e.target.closest("[data-dues-close]");
+  if (close) {
+    const round = (store.dues || []).find((x) => x.id === close.dataset.duesClose); if (!round) return;
+    round.closed = !round.closed;
+    save("dues", store.dues); renderDues(); renderFollow();
+    showToast(round.closed ? "Round closed" : "Round reopened");
+  }
 });
 const csvCell = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 $("#memberExportBtn")?.addEventListener("click", () => {
@@ -1498,8 +1653,13 @@ document.addEventListener("click", (e) => {
 });
 $("#exportBtn")?.addEventListener("click", () => {
   const data = {};
-  Object.keys(localStorage).filter((k) => k.startsWith("ck_")).forEach((k) => {
-    try { data[k.slice(3)] = JSON.parse(localStorage.getItem(k)); } catch {}
+  /* Allowlist only: ck_ai_key_local_only (AI keys) and ck_sync
+     (sign-in session) must never leave this device in an export. */
+  const exportKeys = [...Object.keys(window.CAMPUSKIT_SEED),
+    "profile", "navTabs", "theme", "seed", "savedCaptions", "savedOpps"];
+  exportKeys.forEach((key) => {
+    const raw = localStorage.getItem("ck_" + key);
+    if (raw !== null) { try { data[key] = JSON.parse(raw); } catch {} }
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
@@ -1513,7 +1673,9 @@ $("#importFile")?.addEventListener("change", async (e) => {
   try {
     const parsed = JSON.parse(await file.text());
     if (parsed.app !== "Campus Klub" || !parsed.data || typeof parsed.data !== "object") throw new Error("bad file");
-    Object.entries(parsed.data).forEach(([key, value]) => localStorage.setItem("ck_" + key, JSON.stringify(value)));
+    Object.entries(parsed.data)
+      .filter(([key]) => !["ai_key_local_only", "sync"].includes(key))
+      .forEach(([key, value]) => localStorage.setItem("ck_" + key, JSON.stringify(value)));
     showToast("Imported"); setTimeout(() => location.reload(), 500);
   } catch { showToast("Wrong file"); }
 });

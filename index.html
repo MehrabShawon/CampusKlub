@@ -343,6 +343,7 @@
         <form id="pollForm" class="mini-form">
           <label>Question <input name="question" required placeholder="What next?"></label>
           <label>Options <input name="options" required placeholder="A, B, C"></label>
+          <label>Closes (optional) <input name="deadline" type="date"></label>
           <button class="btn" type="submit">Start poll</button>
         </form>
       </article>
@@ -359,6 +360,19 @@
         <button class="btn primary" type="submit">Add entry</button>
       </form>
       <div id="budgetList" class="stack compact-stack"></div>
+    </article>
+
+    <div class="section-head"><h2>Dues</h2></div>
+    <article class="card">
+      <p class="muted">Who paid, who has not — no more scrolling the group chat to find out. Tick members as they pay; reminders list names only, never phone numbers.</p>
+      <form id="duesForm" class="mini-form">
+        <label>What for <input name="title" required placeholder="e.g. Monthly dues, Orientation fee"></label>
+        <label>Amount per member <input name="amount" type="number" min="0" step="any" required placeholder="0"></label>
+        <label>Deadline <input name="deadline" type="date"></label>
+        <label>How to pay <input name="howToPay" placeholder="e.g. Cash to Treasurer, or mobile money"></label>
+        <button class="btn primary" type="submit">Start dues round</button>
+      </form>
+      <div id="duesList" class="stack compact-stack"></div>
     </article>
 
     <div class="section-head"><h2>Handover pack</h2></div>
@@ -482,6 +496,8 @@
       <p><strong>Attendance:</strong> open an event, tap Attendance, tick who came. Or tap QR check-in and let members scan the code at the door.</p>
       <p><strong>Demo tour:</strong> Settings → Demo tour walks through every tool in one minute.</p>
       <p><strong>Budget:</strong> Club page → Budget. Add income and expenses; balance updates alone.</p>
+      <p><strong>Dues:</strong> Club page → Dues. Start a round, tick members as they pay, copy a reminder for the group chat, and add the collected amount to Budget in one tap.</p>
+      <p><strong>Polls:</strong> Club page → Poll. Give a poll a closing date and it stops taking votes on its own; past polls keep their results.</p>
       <p><strong>Needs attention:</strong> Club page top. Overdue tasks, tasks with no owner, updates still missing Got it, closing deadlines and upcoming events. Copy nudge sends one plain message to your group chat.</p>
       <p><strong>Handover:</strong> Club page → Handover pack. One copy-ready file for the next tenure, with an accounts-and-assets checklist. Never write passwords in it.</p>
       <p><strong>Sample data:</strong> only for exploring. Clear it below before starting your real club, or Reset to start over.</p>
@@ -494,7 +510,7 @@
         <button class="btn primary" id="exportBtn" type="button">Export</button>
         <label class="btn file-btn">Import<input id="importFile" type="file" accept="application/json" hidden></label>
       </div>
-      <p class="muted small">Export hides female phone numbers.</p>
+      <p class="muted small">Export hides female phone numbers. AI keys and sign-in details are never exported.</p>
     </div>
 
     <div class="card">

@@ -1310,3 +1310,9 @@ html[data-theme="dark"] .hero .btn.primary,html[data-theme="dark"] .hero .btn{co
   .follow-row{padding:11px 12px}
   .follow-row .badge{font-size:.78rem}
 }
+
+/* v3.4 dues + poll close */
+.dues-members{display:grid;gap:8px;margin:10px 0}
+.dues-members .check{min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;cursor:pointer}
+.dues-closed{opacity:.72}
+.poll-option:disabled{cursor:default;opacity:.85}

@@ -48,6 +48,7 @@ window.CAMPUSKIT_SEED = {
     { id: "bud1", title: "Membership fees (sample)", kind: "Income", category: "Fees", amount: 500, date: "2026-12-20" },
     { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21" }
   ],
+  dues: [],
   channels: [
     { id: "ch-ann", name: "announcements", purpose: "Important updates. Read and tap Got it." },
     { id: "ch-events", name: "events", purpose: "Event planning and day-of coordination." },
