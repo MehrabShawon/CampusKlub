@@ -769,3 +769,41 @@ escsa.org.uk club photo policy).
   filter chips no longer show blank teams/roles. Names only in
   every copy-out; female phone numbers and AI keys still never
   sync or export, and the suggestion box stays anonymous.
+
+## v3.10.0 — Equipment lending, recruitment funnel, reimbursement claims
+
+Research: equipment lending fails on visibility, not theft —
+paper sign-out sheets get ignored, spreadsheets drift, and late
+returns surface only when the next person needs the item; an
+asset with no due date is never chased (shelf.nu equipment
+check-in guide; guardable.dev asset lending). Applicants who
+hear nothing for a week assume rejection and join another club.
+Universities require an itemised receipt, treasurer approval
+and submission within about 30 days for reimbursement, and
+still take weeks to pay (Tufts club funding policy; LSESU
+student expenses; Curtin Guild club finances) — in a chat-first
+club the claim itself gets lost and members absorb club costs.
+
+- Equipment (Club page): one register — item, category, where
+  kept, condition. Lend to a named person with a due-back date
+  (both required), Returned / Extend 7 days / Copy reminder.
+  Overdue items surface in Needs attention and Copy nudge.
+- Recruitment (Members page): applicant pipeline Applied →
+  Shortlisted → Interview → Selected → Joined (plus Not this
+  time), funnel counts, interview date, one named owner per
+  applicant, stage-aware copy-ready messages, and one-tap Add
+  as member that starts the welcome tracker. Applicants
+  waiting 7+ days surface in Needs attention; they are never
+  named in the group nudge. No phone numbers stored.
+- Reimbursement claims (Club page): who spent, what for,
+  amount, receipt status (no receipt is flagged — most clubs
+  cannot pay without one), Submitted → Approved → Paid, with
+  to-approve / to-pay / paid-back totals. Marking paid writes
+  the Budget expense once. Claims waiting 7+ days surface in
+  Needs attention and Copy nudge; one tap copies all open
+  claims for the treasurer.
+- Handover pack gains the equipment register (who holds what,
+  overdue flagged), the recruitment pipeline, and open claims
+  with totals. Search covers all three. Names only in every
+  copy-out; female phone numbers and AI keys still never sync
+  or export.

@@ -238,6 +238,20 @@
       <p class="muted">New members stay when the first weeks feel personal: a welcome within a day, a named buddy, a first small task within two weeks, and a first event within a month. Tap a step when it is done. Copying the welcome marks it sent. Names only — phone numbers are never included.</p>
       <div id="welcomeList" class="stack compact-stack"></div>
     </article>
+    <div class="section-head"><h2>Recruitment</h2><span id="applicantSummary"></span></div>
+    <article class="card">
+      <p class="muted">Applicants in one pipeline — Applied, Shortlisted, Interview, Selected, Joined — so nobody who applied is forgotten in a chat thread. One named owner follows up each person. No phone numbers are stored here.</p>
+      <form class="mini-form" id="applicantForm">
+        <label>Applicant name <input name="name" required placeholder="e.g. Sara Rahman"></label>
+        <label>Wants to join <input name="wing" placeholder="e.g. Media &amp; PR"></label>
+        <label>Followed up by <input name="owner" list="memberNames" placeholder="One person who owns this"></label>
+        <label>Applied on <input name="appliedOn" type="date"></label>
+        <label>Note <input name="note" placeholder="e.g. Good at design, first year"></label>
+        <button class="btn primary" type="submit">Add applicant</button>
+      </form>
+      <div class="chip-row" id="applicantFunnel"></div>
+      <div id="applicantList" class="stack compact-stack"></div>
+    </article>
     <div class="section-head"><h2>Role cards</h2></div>
     <article class="card">
       <p class="muted">One short card per key role: what it does, time per week, what done means, and a named backup. Two people deep, so work survives an absence or a tenure change.</p>
@@ -493,6 +507,37 @@
         <button class="btn primary" type="submit">Start dues round</button>
       </form>
       <div id="duesList" class="stack compact-stack"></div>
+    </article>
+
+    <div class="section-head"><h2>Reimbursement claims</h2><span id="claimSummary"></span></div>
+    <article class="card">
+      <p class="muted">Spent your own money for the club? Log it here with the receipt, get it approved, and marking it paid adds it to Budget — so nobody quietly absorbs club costs. No receipt usually means no reimbursement.</p>
+      <form id="claimForm" class="mini-form">
+        <label>Who spent <input name="who" list="memberNames" required placeholder="One person"></label>
+        <label>What for <input name="what" required placeholder="e.g. Printing posters for Orientation"></label>
+        <label>Amount <input name="amount" type="number" min="0" step="any" required placeholder="0"></label>
+        <label>Spent on <input name="spentOn" type="date"></label>
+        <label>Receipt <select name="receipt"><option>Receipt photo saved</option><option>Paper receipt</option><option>No receipt</option></select></label>
+        <label>Receipt note / link <input name="receiptNote" placeholder="Drive link or where the paper receipt is"></label>
+        <button class="btn primary" type="submit">Submit claim</button>
+      </form>
+      <div id="claimTotals" class="member-stats"></div>
+      <div id="claimList" class="stack compact-stack"></div>
+      <div class="button-row"><button class="btn" id="copyClaimsBtn" type="button">Copy open claims for treasurer</button></div>
+    </article>
+
+    <div class="section-head"><h2>Equipment</h2><span id="equipmentSummary"></span></div>
+    <article class="card">
+      <p class="muted">Who has the camera, the banner, the projector? Lend to a named person with a due-back date — an item with no due date is never chased, and never comes back.</p>
+      <form id="equipmentForm" class="mini-form">
+        <label>Item <input name="name" required placeholder="e.g. Camera, Tripod, Club banner"></label>
+        <label>Category <input name="category" placeholder="e.g. Media, Event kit, Office"></label>
+        <label>Kept at <input name="home" placeholder="e.g. Club room cupboard"></label>
+        <label>Condition <select name="condition"><option>Good</option><option>Worn</option><option>Needs repair</option></select></label>
+        <label>Note <input name="note" placeholder="e.g. Charger and spare battery in the bag"></label>
+        <button class="btn primary" type="submit">Add equipment</button>
+      </form>
+      <div id="equipmentList" class="stack compact-stack"></div>
     </article>
 
     <div class="section-head"><h2>Handover pack</h2></div>

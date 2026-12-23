@@ -1357,3 +1357,8 @@ html[data-theme="dark"] .hero .btn.primary,html[data-theme="dark"] .hero .btn{co
 .media-holder{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
 .media-holder .step-chip{flex:1;min-width:180px;justify-content:flex-start;text-align:left}
 .media .buddy-row input{flex:1;min-width:180px;min-height:44px}
+
+/* v3.10: equipment lending, recruitment, reimbursement */
+.lend-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.lend-row input{flex:1;min-width:150px;min-height:44px}
+.lend-row input[type="date"]{flex:0 1 170px}

@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.9.0";
+const APP_VERSION = "3.10.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -656,7 +656,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims();
 }
 
 
@@ -786,7 +786,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -871,13 +871,25 @@ function renderFollow() {
       row("events", x.task.title,
         `${taskOwner(x.task)} is ${x.period.kind.toLowerCase()} ${x.period.from} to ${x.period.to} · due ${x.task.due} — who can cover or move the date?`,
         "Needs cover", true)), f.busyClashes.length),
+    group("Equipment overdue", f.equipment.overdue.map((x) =>
+      row("club", x.name,
+        `With ${x.holder}${x.lentOn ? ` since ${x.lentOn}` : ""} · due back ${x.dueBack} — copy a reminder in Club → Equipment`,
+        `${-daysUntil(x.dueBack)}d late`, true)), f.equipment.overdue.length),
+    group("Applicants waiting too long", f.applicants.stale.map((a) =>
+      row("members", a.name,
+        `${a.stage} since ${a.appliedOn}${a.wing ? ` · wants ${a.wing}` : ""}${a.owner ? ` · ${a.owner} follows up` : " · nobody owns follow-up"}`,
+        `Waiting ${daysSince(a.appliedOn)}d`, true)), f.applicants.stale.length),
+    group("Claims waiting", f.claims.stale.map((c) =>
+      row("club", c.what,
+        `${c.who} · ${fmtMoney(c.amount)} · ${c.status.toLowerCase()}${c.receipt === "No receipt" ? " · no receipt" : ""}`,
+        `Waiting ${daysSince(c.submittedOn)}d`, true)), f.claims.stale.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -958,12 +970,24 @@ function nudgeText() {
     f.busyClashes.forEach((x) => lines.push(`- ${x.task.title} (${taskOwner(x.task)}, due ${x.task.due})`));
     lines.push("");
   }
+  if (f.equipment.overdue.length) {
+    lines.push("Equipment overdue — please bring these back:");
+    f.equipment.overdue.forEach((x) => lines.push(`- ${x.name} (with ${x.holder}, due back ${x.dueBack})`));
+    lines.push("");
+  }
+  /* Applicants are never named in the group nudge, like quiet
+     members -- recruitment follow-up is personal. */
+  if (f.claims.stale.length) {
+    lines.push("Reimbursement claims waiting — treasurer, please approve or pay:");
+    f.claims.stale.forEach((c) => lines.push(`- ${c.what} (${c.who}, ${fmtMoney(c.amount)}, ${c.status.toLowerCase()})`));
+    lines.push("");
+  }
   if (f.debriefDue.length) {
     lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -1097,6 +1121,24 @@ function handoverText() {
     out.push(`- ${e.name}${e.date ? ` (${e.date})` : ""}: ${md.collected}/${md.holders.length} photo sets collected${md.pending.length ? `, waiting on ${md.pending.join(", ")}` : ""} · consent ${md.consentOn ? "checked " + md.consentOn : "NOT checked"} · ${md.ready ? "ready to post" : "not ready to post"}`);
     if (md.doNotPost.length) out.push(`  Do not post (asked not to appear): ${md.doNotPost.join(", ")}. Keep this list inside the club.`);
   });
+  out.push("");
+  const equip = equipmentData();
+  out.push(`EQUIPMENT (${equip.all.length} items, ${equip.out.length} out, ${equip.overdue.length} overdue)`);
+  if (!equip.all.length) out.push("- No equipment register yet. Add items in Club -> Equipment: name, where kept, condition, who has it, due back.");
+  equip.all.forEach((x) => out.push(`- ${x.name}${x.category ? ` [${x.category}]` : ""}${x.home ? ` · kept at ${x.home}` : ""} · condition ${x.condition || "Good"} · ${x.holder ? `WITH ${x.holder}${x.lentOn ? ` since ${x.lentOn}` : ""}, due back ${x.dueBack || "no date set"}${daysUntil(x.dueBack) !== null && daysUntil(x.dueBack) < 0 ? " (OVERDUE)" : ""}` : "available"}${x.note ? ` · ${shortText(x.note, 100)}` : ""}`));
+  out.push("");
+  const apps = applicantData();
+  out.push(`RECRUITMENT (${apps.all.length} applicants)`);
+  if (!apps.all.length) out.push("- No applicants tracked. Members -> Recruitment: Applied, Shortlisted, Interview, Selected, Joined, one owner per person.");
+  else out.push(`- Pipeline: ${APPLICANT_STAGES.map((s) => `${s} ${apps.counts[s] || 0}`).join(" · ")}`);
+  apps.all.filter((a) => a.stage !== "Joined" && a.stage !== "Not this time")
+    .forEach((a) => out.push(`- ${a.name} [${a.stage}]${a.wing ? ` · wants ${a.wing}` : ""} · applied ${a.appliedOn || "?"}${a.interviewOn ? ` · interview ${a.interviewOn}` : ""}${a.owner ? ` · followed up by ${a.owner}` : " · NO OWNER"}`));
+  out.push("");
+  const claims = claimData();
+  out.push(`REIMBURSEMENT CLAIMS (${claims.open.length} open)`);
+  if (!claims.all.length) out.push("- No claims. Members who spend their own money log it in Club -> Reimbursement claims with the receipt.");
+  claims.open.forEach((c) => out.push(`- [${c.status}] ${c.what} — ${c.who}, ${money(c.amount)}${c.spentOn ? `, spent ${c.spentOn}` : ""} · ${c.receipt || "receipt?"}${c.receiptNote ? ` (${shortText(c.receiptNote, 80)})` : ""}`));
+  if (claims.open.length) out.push(`- Still to approve: ${money(claims.waitingAmount)} · approved, still to pay: ${money(claims.approvedAmount)}`);
   out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
@@ -2462,6 +2504,386 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- v3.10 equipment, recruitment, reimbursement ----------
+   Research: equipment lending fails on visibility, not theft --
+   paper sign-out sheets get ignored, spreadsheets drift, late
+   returns are noticed only when the next person needs the item,
+   and an asset with no due date is never chased (shelf.nu
+   equipment check-in guide; guardable.dev asset lending). Fix:
+   one register, lend to a named person with a due-back date,
+   overdue items surface in Needs attention with a copy-ready
+   reminder. Recruitment: applicants who hear nothing for a week
+   assume they were rejected and join another club; a visible
+   pipeline with one named owner per applicant stops the silence.
+   Reimbursement: universities require an itemised receipt,
+   president/treasurer approval, and submission within about 30
+   days, and still take weeks to pay (Tufts club funding policy;
+   LSESU student expenses; Curtin Guild club finances) -- in a
+   chat-first club the claim itself is what gets lost, so members
+   quietly absorb club costs. Fix: claim with receipt status,
+   approve, pay, and paying writes the Budget expense once.
+   All three are normal synced/exported collections (empty in
+   the seed, like dues). No phone numbers are stored in any of
+   them, and applicants are never named in the group nudge. */
+const fmtMoney = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+/* Equipment lending */
+function equipmentData() {
+  const all = [...arrOf("equipment")].sort((a, b) => {
+    const rank = (x) => !x.holder ? 2 : (daysUntil(x.dueBack) !== null && daysUntil(x.dueBack) < 0 ? 0 : 1);
+    return (rank(a) - rank(b)) ||
+      String(a.dueBack || "9999").localeCompare(String(b.dueBack || "9999")) ||
+      String(a.name || "").localeCompare(String(b.name || ""));
+  });
+  const out = all.filter((x) => x.holder);
+  const overdue = out.filter((x) => daysUntil(x.dueBack) !== null && daysUntil(x.dueBack) < 0);
+  return { all, out, overdue, available: all.length - out.length };
+}
+function equipmentReminderText(x) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const d = daysUntil(x.dueBack);
+  return [`Hi ${x.holder}, friendly reminder from ${club}:`, "",
+    `You have our ${x.name}${x.lentOn ? ` since ${x.lentOn}` : ""}${x.dueBack ? `, due back ${x.dueBack}${d !== null && d < 0 ? ` (${-d} day${d === -1 ? "" : "s"} ago)` : ""}` : ""}.`,
+    x.home ? `Please return it to ${x.home} when you can, or tell us if you need it longer.` : "Please bring it back when you can, or tell us if you need it longer.",
+    "", "Thank you!"].join("\n");
+}
+function renderEquipment() {
+  const box = $("#equipmentList"); if (!box) return;
+  if (!Array.isArray(store.equipment)) store.equipment = [];
+  const d = equipmentData();
+  const sum = $("#equipmentSummary");
+  if (sum) sum.textContent = d.overdue.length ? `${d.overdue.length} overdue`
+    : d.out.length ? `${d.out.length} out · ${d.available} available`
+    : d.all.length ? `${d.all.length} available` : "None yet";
+  box.innerHTML = d.all.length ? d.all.map((x) => {
+    const dd = daysUntil(x.dueBack);
+    const status = !x.holder ? '<span class="badge good">Available</span>'
+      : dd !== null && dd < 0 ? `<span class="badge warn">Overdue ${-dd}d · with ${esc(x.holder)}</span>`
+      : dd === 0 ? `<span class="badge warn">Due back today · with ${esc(x.holder)}</span>`
+      : `<span class="badge">With ${esc(x.holder)}${x.dueBack ? ` · due ${esc(x.dueBack)}` : ""}</span>`;
+    return `<article class="item">
+     <div class="row"><h3>${esc(x.name)}</h3>
+     <button class="delete" type="button" data-del="equipment:${x.id}">Delete</button></div>
+     <p>${status}${x.category ? `<span class="badge">${esc(x.category)}</span>` : ""}${x.condition && x.condition !== "Good" ? `<span class="badge warn">${esc(x.condition)}</span>` : ""}</p>
+     <p class="muted">${x.home ? `Kept at ${esc(x.home)}` : "No home location set"}${x.holder && x.lentOn ? ` · lent ${esc(x.lentOn)}` : ""}${!x.holder && x.lastReturned ? ` · last returned ${esc(x.lastReturned)}` : ""}${x.note ? `<br>${esc(x.note)}` : ""}</p>
+     ${x.holder ? `<div class="button-row">
+       <button class="btn small-btn" type="button" data-equip-return="${x.id}">Returned</button>
+       <button class="btn small-btn" type="button" data-equip-remind="${x.id}">Copy reminder</button>
+       <button class="btn small-btn" type="button" data-equip-extend="${x.id}">Extend 7 days</button>
+     </div>` : `<div class="lend-row">
+       <input id="equip-holder-${esc(x.id)}" list="memberNames" placeholder="Lend to (one person)" aria-label="Lend ${esc(x.name)} to">
+       <input id="equip-due-${esc(x.id)}" type="date" aria-label="Due back date for ${esc(x.name)}">
+       <button class="btn small-btn" type="button" data-equip-lend="${x.id}">Lend</button>
+     </div>`}
+    </article>`;
+  }).join("") : emptyState("No equipment tracked yet", " Add the camera, banner and projector above — then every loan has a name and a due date.");
+}
+$("#equipmentForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const name = String(f.get("name") || "").trim();
+  if (!name) { showToast("Name the item first"); return; }
+  if (!Array.isArray(store.equipment)) store.equipment = [];
+  store.equipment.unshift({ id: uid(), name,
+    category: String(f.get("category") || "").trim(),
+    home: String(f.get("home") || "").trim(),
+    condition: String(f.get("condition") || "Good"),
+    note: String(f.get("note") || "").trim(),
+    holder: "", lentOn: "", dueBack: "", lastReturned: "" });
+  save("equipment", store.equipment);
+  logActivity(`Equipment added: ${name}`, "club", false);
+  e.target.reset(); renderAll();
+  showToast(`${name} added — lend it with a name and due date`);
+});
+
+/* Recruitment funnel */
+const APPLICANT_STAGES = ["Applied", "Shortlisted", "Interview", "Selected", "Joined", "Not this time"];
+const applicantStage = (a) => APPLICANT_STAGES.includes(a && a.stage) ? a.stage : "Applied";
+function applicantData() {
+  const all = [...arrOf("applicants")].sort((a, b) =>
+    (APPLICANT_STAGES.indexOf(applicantStage(a)) - APPLICANT_STAGES.indexOf(applicantStage(b))) ||
+    String(a.appliedOn || "9999").localeCompare(String(b.appliedOn || "9999")));
+  const counts = {};
+  APPLICANT_STAGES.forEach((s) => { counts[s] = all.filter((a) => applicantStage(a) === s).length; });
+  const stale = all.filter((a) => ["Applied", "Shortlisted"].includes(applicantStage(a)) &&
+    daysSince(a.appliedOn) !== null && daysSince(a.appliedOn) >= 7);
+  const active = all.filter((a) => !["Joined", "Not this time"].includes(applicantStage(a)));
+  return { all, counts, stale, active };
+}
+function applicantText(a) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const first = String(a.name || "").trim().split(/\s+/)[0];
+  const stage = applicantStage(a);
+  const lines = [`Hello ${first},`, ""];
+  if (stage === "Interview" || stage === "Shortlisted") {
+    lines.push(`Thank you for applying to ${club}${a.wing ? ` (${a.wing})` : ""}. We liked your application and would love to meet you.`);
+    lines.push("", a.interviewOn ? `Your interview is on ${a.interviewOn}. Please reply to confirm, and tell us if that time does not work.` : "Could we meet for a short interview this week? Please share a time that suits you.");
+  } else if (stage === "Selected" || stage === "Joined") {
+    lines.push(`Great news — welcome to ${club}${a.wing ? `, ${a.wing} team` : ""}! We are happy to have you with us.`);
+    lines.push("", "Your buddy will say hello soon, and your first small task is coming this week. Please ask us anything — no question is too small.");
+  } else if (stage === "Not this time") {
+    lines.push(`Thank you for applying to ${club}. We had many strong applications this round and could not take everyone.`);
+    lines.push("", "Please come to our open events, and do apply again next recruitment — we would love to see you there.");
+  } else {
+    lines.push(`Thank you for applying to ${club}${a.wing ? ` (${a.wing})` : ""}. We have your application and will reply within this week.`);
+  }
+  lines.push("", `Warm regards,${a.owner ? `\n${a.owner}` : ""}\n${club}`);
+  return lines.join("\n");
+}
+function renderApplicants() {
+  const box = $("#applicantList"); if (!box) return;
+  if (!Array.isArray(store.applicants)) store.applicants = [];
+  const d = applicantData();
+  const sum = $("#applicantSummary");
+  if (sum) sum.textContent = d.stale.length ? `${d.stale.length} waiting 7d+`
+    : d.active.length ? `${d.active.length} in pipeline` : d.all.length ? `${d.all.length} tracked` : "None yet";
+  const funnel = $("#applicantFunnel");
+  if (funnel) funnel.innerHTML = d.all.length ? APPLICANT_STAGES
+    .map((s) => `<span class="chip ${d.counts[s] ? "active" : ""}">${esc(s)} · ${d.counts[s] || 0}</span>`).join("") : "";
+  const nextLabel = { "Applied": "Shortlist", "Shortlisted": "Invite to interview", "Interview": "Select", "Selected": "Mark joined", "Joined": "", "Not this time": "Reopen" };
+  box.innerHTML = d.all.length ? d.all.map((a) => {
+    const st = applicantStage(a);
+    const age = daysSince(a.appliedOn);
+    const staleBadge = d.stale.includes(a) ? `<span class="badge warn">Waiting ${age}d — reply soon</span>` : "";
+    return `<article class="item">
+     <div class="row"><h3>${esc(a.name)}</h3>
+     <button class="delete" type="button" data-del="applicants:${a.id}">Delete</button></div>
+     <p><span class="badge ${st === "Joined" || st === "Selected" ? "good" : ""}">${esc(st)}</span>${staleBadge}${a.wing ? `<span class="badge">${esc(a.wing)}</span>` : ""}</p>
+     <p class="muted">Applied ${esc(a.appliedOn || "—")}${a.owner ? ` · ${esc(a.owner)} follows up` : " · nobody owns follow-up yet"}${a.interviewOn ? ` · interview ${esc(a.interviewOn)}` : ""}${a.note ? `<br>${esc(a.note)}` : ""}</p>
+     ${["Shortlisted", "Interview"].includes(st) ? `<div class="lend-row">
+       <input id="applicant-interview-${esc(a.id)}" type="date" value="${esc(a.interviewOn || "")}" aria-label="Interview date for ${esc(a.name)}">
+       <button class="btn small-btn" type="button" data-applicant-interview="${a.id}">Set interview date</button>
+     </div>` : ""}
+     <div class="button-row">
+       ${nextLabel[st] ? `<button class="btn small-btn" type="button" data-applicant-next="${a.id}">${nextLabel[st]}</button>` : ""}
+       ${["Selected", "Joined"].includes(st) && !a.memberId ? `<button class="btn small-btn" type="button" data-applicant-member="${a.id}">Add as member</button>` : ""}
+       ${a.memberId ? '<span class="badge good">Member added ✓</span>' : ""}
+       <button class="btn small-btn" type="button" data-applicant-copy="${a.id}">Copy message</button>
+       ${!["Joined", "Not this time"].includes(st) ? `<button class="btn small-btn" type="button" data-applicant-reject="${a.id}">Not this time</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No applicants yet", " Recruitment open? Add each applicant here so nobody is forgotten.");
+}
+$("#applicantForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const name = String(f.get("name") || "").trim();
+  if (!name) { showToast("Name the applicant first"); return; }
+  if (!Array.isArray(store.applicants)) store.applicants = [];
+  store.applicants.unshift({ id: uid(), name,
+    wing: String(f.get("wing") || "").trim(),
+    owner: String(f.get("owner") || "").trim(),
+    appliedOn: String(f.get("appliedOn") || "") || todayISO(),
+    note: String(f.get("note") || "").trim(),
+    stage: "Applied", interviewOn: "", memberId: "" });
+  save("applicants", store.applicants);
+  logActivity(`Applicant added: ${name}`, "members", false);
+  e.target.reset(); renderAll();
+  showToast(`${name} in the pipeline — reply within the week`);
+});
+
+/* Reimbursement claims */
+const CLAIM_STATUSES = ["Submitted", "Approved", "Paid", "Rejected"];
+const claimStatus = (c) => CLAIM_STATUSES.includes(c && c.status) ? c.status : "Submitted";
+function claimData() {
+  const rank = (c) => ({ "Submitted": 0, "Approved": 1, "Paid": 2, "Rejected": 3 })[claimStatus(c)];
+  const all = [...arrOf("claims")].sort((a, b) =>
+    (rank(a) - rank(b)) || String(a.submittedOn || "9999").localeCompare(String(b.submittedOn || "9999")));
+  const open = all.filter((c) => ["Submitted", "Approved"].includes(claimStatus(c)));
+  const waiting = all.filter((c) => claimStatus(c) === "Submitted");
+  const approved = all.filter((c) => claimStatus(c) === "Approved");
+  const stale = open.filter((c) => daysSince(c.submittedOn) !== null && daysSince(c.submittedOn) >= 7);
+  const sumOf = (rows) => rows.reduce((a, c) => a + Number(c.amount || 0), 0);
+  return { all, open, waiting, approved, stale,
+    waitingAmount: sumOf(waiting), approvedAmount: sumOf(approved),
+    paidAmount: sumOf(all.filter((c) => claimStatus(c) === "Paid")) };
+}
+function claimText(c) {
+  const club = profile && profile.club ? profile.club : "our club";
+  return [`Reimbursement claim — ${club}`, "",
+    `${c.who} spent ${fmtMoney(c.amount)} on: ${c.what}`,
+    c.spentOn ? `Spent on: ${c.spentOn}` : "",
+    `Receipt: ${c.receipt || "not stated"}${c.receiptNote ? ` (${c.receiptNote})` : ""}`,
+    `Status: ${claimStatus(c)}${c.submittedOn ? ` · submitted ${c.submittedOn}` : ""}`,
+    "", "Please approve or pay when you can. Thank you!"].filter(Boolean).join("\n");
+}
+function claimsSummaryText() {
+  const d = claimData();
+  const club = profile && profile.club ? profile.club : "our club";
+  const lines = [`Open reimbursement claims — ${club}`, ""];
+  if (!d.open.length) lines.push("No open claims. Everyone is paid back.");
+  d.open.forEach((c) => lines.push(`- [${claimStatus(c)}] ${c.what} — ${c.who}, ${fmtMoney(c.amount)}${c.spentOn ? `, spent ${c.spentOn}` : ""} · ${c.receipt || "receipt?"}`));
+  if (d.open.length) lines.push("", `Still to approve: ${fmtMoney(d.waitingAmount)} · approved, still to pay: ${fmtMoney(d.approvedAmount)}`);
+  lines.push("", "Full list is in Campus Klub → Club → Reimbursement claims.");
+  return lines.join("\n");
+}
+function renderClaims() {
+  const box = $("#claimList"); if (!box) return;
+  if (!Array.isArray(store.claims)) store.claims = [];
+  const d = claimData();
+  const sum = $("#claimSummary");
+  if (sum) sum.textContent = d.stale.length ? `${d.stale.length} waiting 7d+`
+    : d.open.length ? `${d.open.length} open` : d.all.length ? "All settled" : "None yet";
+  const totals = $("#claimTotals");
+  if (totals) totals.innerHTML = d.all.length
+    ? `<div class="mini-stat"><strong>${fmtMoney(d.waitingAmount)}</strong><span>To approve</span></div><div class="mini-stat"><strong>${fmtMoney(d.approvedAmount)}</strong><span>To pay</span></div><div class="mini-stat"><strong>${fmtMoney(d.paidAmount)}</strong><span>Paid back</span></div>` : "";
+  box.innerHTML = d.all.length ? d.all.map((c) => {
+    const st = claimStatus(c);
+    const age = daysSince(c.submittedOn);
+    return `<article class="item">
+     <div class="row"><h3>${esc(c.what)}</h3>
+     <button class="delete" type="button" data-del="claims:${c.id}">Delete</button></div>
+     <p><span class="badge ${st === "Paid" ? "good" : st === "Rejected" ? "warn" : ""}">${esc(st)}</span><span class="badge">${fmtMoney(c.amount)}</span>${c.receipt === "No receipt" ? '<span class="badge warn">No receipt</span>' : `<span class="badge">${esc(c.receipt || "Receipt?")}</span>`}${d.stale.includes(c) ? `<span class="badge warn">Waiting ${age}d</span>` : ""}</p>
+     <p class="muted">${esc(c.who)}${c.spentOn ? ` · spent ${esc(c.spentOn)}` : ""}${c.submittedOn ? ` · submitted ${esc(c.submittedOn)}` : ""}${c.paidOn ? ` · paid ${esc(c.paidOn)}` : ""}${c.receiptNote ? `<br>${esc(c.receiptNote)}` : ""}</p>
+     <div class="button-row">
+       ${st === "Submitted" ? `<button class="btn small-btn" type="button" data-claim-approve="${c.id}">Approve</button>
+       <button class="btn small-btn" type="button" data-claim-reject="${c.id}">Reject</button>` : ""}
+       ${st === "Approved" ? `<button class="btn small-btn" type="button" data-claim-pay="${c.id}">Mark paid + add to Budget</button>` : ""}
+       ${st === "Rejected" ? `<button class="btn small-btn" type="button" data-claim-reopen="${c.id}">Reopen</button>` : ""}
+       ${st !== "Paid" ? `<button class="btn small-btn" type="button" data-claim-copy="${c.id}">Copy claim</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No claims yet", " Spent your own money for the club? Log it here before the receipt is lost.");
+}
+$("#claimForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const who = String(f.get("who") || "").trim();
+  const what = String(f.get("what") || "").trim();
+  const amount = Number(f.get("amount") || 0);
+  if (!who || !what || !(amount > 0)) { showToast("Who, what for, and how much?"); return; }
+  if (!Array.isArray(store.claims)) store.claims = [];
+  const receipt = String(f.get("receipt") || "Receipt photo saved");
+  store.claims.unshift({ id: uid(), who, what, amount,
+    spentOn: String(f.get("spentOn") || "") || todayISO(),
+    receipt, receiptNote: String(f.get("receiptNote") || "").trim(),
+    status: "Submitted", submittedOn: todayISO(), paidOn: "", budgetId: "" });
+  save("claims", store.claims);
+  logActivity(`Claim submitted: ${what} (${fmtMoney(amount)})`, "club", false);
+  e.target.reset(); renderAll();
+  showToast(receipt === "No receipt"
+    ? "Claim logged — find the receipt, most clubs cannot pay without one"
+    : "Claim submitted — treasurer can approve it here");
+});
+$("#copyClaimsBtn")?.addEventListener("click", async (e) => {
+  await shareOrCopy(claimsSummaryText(), e.currentTarget, "Open claims copied. Paste for the treasurer");
+});
+
+document.addEventListener("click", async (e) => {
+  const equipOf = (id) => arrOf("equipment").find((x) => x.id === id);
+  const lend = e.target.closest("[data-equip-lend]");
+  if (lend) {
+    const x = equipOf(lend.dataset.equipLend); if (!x) return;
+    const holder = String($(`#equip-holder-${CSS.escape(x.id)}`)?.value || "").trim();
+    const due = String($(`#equip-due-${CSS.escape(x.id)}`)?.value || "");
+    if (!holder) { showToast("Who is taking it? A name, always"); return; }
+    if (!due) { showToast("Set a due-back date — no date, no chase, no return"); return; }
+    x.holder = holder; x.lentOn = todayISO(); x.dueBack = due;
+    save("equipment", store.equipment);
+    logActivity(`Equipment lent: ${x.name} to ${holder}`, "club", false);
+    renderAll(); showToast(`${x.name} with ${holder}, due back ${due}`); return;
+  }
+  const ret = e.target.closest("[data-equip-return]");
+  if (ret) {
+    const x = equipOf(ret.dataset.equipReturn); if (!x) return;
+    const holder = x.holder;
+    x.holder = ""; x.lentOn = ""; x.dueBack = ""; x.lastReturned = todayISO();
+    save("equipment", store.equipment);
+    logActivity(`Equipment returned: ${x.name} (${holder})`, "club", false);
+    renderAll(); showToast(`${x.name} is back. Thank you, ${holder}`); return;
+  }
+  const extend = e.target.closest("[data-equip-extend]");
+  if (extend) {
+    const x = equipOf(extend.dataset.equipExtend); if (!x) return;
+    const base = x.dueBack && x.dueBack > todayISO() ? new Date(x.dueBack + "T00:00:00") : new Date();
+    base.setDate(base.getDate() + 7);
+    x.dueBack = todayISO(base);
+    save("equipment", store.equipment);
+    renderAll(); showToast(`${x.name} extended — due back ${x.dueBack}`); return;
+  }
+  const equipRemind = e.target.closest("[data-equip-remind]");
+  if (equipRemind) {
+    const x = equipOf(equipRemind.dataset.equipRemind); if (!x) return;
+    await shareOrCopy(equipmentReminderText(x), equipRemind, "Reminder copied. Paste in WhatsApp or Messenger"); return;
+  }
+  const appOf = (id) => arrOf("applicants").find((a) => a.id === id);
+  const appNext = e.target.closest("[data-applicant-next]");
+  if (appNext) {
+    const a = appOf(appNext.dataset.applicantNext); if (!a) return;
+    const st = applicantStage(a);
+    a.stage = st === "Not this time" ? "Applied"
+      : APPLICANT_STAGES[Math.min(APPLICANT_STAGES.indexOf(st) + 1, APPLICANT_STAGES.indexOf("Joined"))];
+    save("applicants", store.applicants);
+    logActivity(`Applicant ${a.name}: ${a.stage}`, "members", false);
+    renderAll(); showToast(`${a.name} → ${a.stage}`); return;
+  }
+  const appReject = e.target.closest("[data-applicant-reject]");
+  if (appReject) {
+    const a = appOf(appReject.dataset.applicantReject); if (!a) return;
+    a.stage = "Not this time";
+    save("applicants", store.applicants);
+    renderAll(); showToast(`${a.name} marked Not this time — copy the kind message`); return;
+  }
+  const appInterview = e.target.closest("[data-applicant-interview]");
+  if (appInterview) {
+    const a = appOf(appInterview.dataset.applicantInterview); if (!a) return;
+    const date = String($(`#applicant-interview-${CSS.escape(a.id)}`)?.value || "");
+    if (!date) { showToast("Pick the interview date first"); return; }
+    a.interviewOn = date; if (applicantStage(a) === "Shortlisted") a.stage = "Interview";
+    save("applicants", store.applicants);
+    renderAll(); showToast(`Interview with ${a.name} on ${date}`); return;
+  }
+  const appMember = e.target.closest("[data-applicant-member]");
+  if (appMember) {
+    const a = appOf(appMember.dataset.applicantMember); if (!a || a.memberId) return;
+    if (!Array.isArray(store.members)) store.members = [];
+    const member = { id: uid(), name: a.name, gender: "other", wing: a.wing || "General",
+      role: "Member", email: "", phone: "", gbPhone: false,
+      joined: todayISO(), welcomeSent: "", buddy: "", firstTask: "", quietCheckedOn: "" };
+    store.members.unshift(member);
+    a.memberId = member.id; a.stage = "Joined";
+    save("members", store.members); save("applicants", store.applicants);
+    logActivity(`Member added from recruitment: ${a.name}`, "members", false);
+    renderAll(); showToast(`${a.name} added as member — welcome tracker started`); return;
+  }
+  const appCopy = e.target.closest("[data-applicant-copy]");
+  if (appCopy) {
+    const a = appOf(appCopy.dataset.applicantCopy); if (!a) return;
+    await shareOrCopy(applicantText(a), appCopy, "Message copied. Paste in WhatsApp or Messenger"); return;
+  }
+  const claimOf = (id) => arrOf("claims").find((c) => c.id === id);
+  const setClaim = (c, status, toast) => {
+    c.status = status;
+    save("claims", store.claims);
+    logActivity(`Claim ${status.toLowerCase()}: ${c.what}`, "club", false);
+    renderAll(); showToast(toast);
+  };
+  const approve = e.target.closest("[data-claim-approve]");
+  if (approve) { const c = claimOf(approve.dataset.claimApprove); if (c) setClaim(c, "Approved", "Approved — mark paid when the money moves"); return; }
+  const reject = e.target.closest("[data-claim-reject]");
+  if (reject) { const c = claimOf(reject.dataset.claimReject); if (c) setClaim(c, "Rejected", "Rejected — tell them why, kindly"); return; }
+  const reopen = e.target.closest("[data-claim-reopen]");
+  if (reopen) { const c = claimOf(reopen.dataset.claimReopen); if (c) { c.submittedOn = todayISO(); setClaim(c, "Submitted", "Claim reopened"); } return; }
+  const pay = e.target.closest("[data-claim-pay]");
+  if (pay) {
+    const c = claimOf(pay.dataset.claimPay); if (!c || claimStatus(c) === "Paid") return;
+    c.status = "Paid"; c.paidOn = todayISO();
+    if (!c.budgetId) {
+      if (!Array.isArray(store.budget)) store.budget = [];
+      const entry = { id: uid(), title: `Reimbursement: ${c.what} (${c.who})`,
+        kind: "Expense", category: "Reimbursement", amount: Number(c.amount || 0), date: c.paidOn };
+      store.budget.unshift(entry); c.budgetId = entry.id;
+      save("budget", store.budget);
+    }
+    save("claims", store.claims);
+    logActivity(`Claim paid: ${c.what} (${fmtMoney(c.amount)})`, "club", false);
+    renderAll(); showToast(`Paid ${fmtMoney(c.amount)} to ${c.who} — added to Budget`); return;
+  }
+  const claimCopy = e.target.closest("[data-claim-copy]");
+  if (claimCopy) {
+    const c = claimOf(claimCopy.dataset.claimCopy); if (!c) return;
+    await shareOrCopy(claimText(c), claimCopy, "Claim copied. Paste for the treasurer"); return;
+  }
+});
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -2802,7 +3224,13 @@ function searchIndex() {
     ...(store.partners || []).map((x) => ({ title: x.org, sub: `Sponsor · ${x.status}${x.nextFollowUp ? " · follow up " + x.nextFollowUp : ""}`, kind: "pr" })),
     { title: "Busy weeks", sub: "Exams and away periods — who not to load", kind: "club" },
     ...(store.busyPeriods || []).map((x) => ({ title: `${x.member} — ${x.kind}`, sub: `Busy ${x.from} to ${x.to}`, kind: "club" })),
-    ...arrOf("events").filter((x) => mediaStarted(x)).map((x) => ({ title: `Photos: ${x.name}`, sub: mediaData(x).ready ? "Collected, consent checked, ready to post" : "Photo collection / consent open", kind: "events" }))
+    ...arrOf("events").filter((x) => mediaStarted(x)).map((x) => ({ title: `Photos: ${x.name}`, sub: mediaData(x).ready ? "Collected, consent checked, ready to post" : "Photo collection / consent open", kind: "events" })),
+    { title: "Equipment", sub: "Who has what, due back when", kind: "club" },
+    ...(store.equipment || []).map((x) => ({ title: x.name, sub: `Equipment · ${x.holder ? "with " + x.holder + (x.dueBack ? ", due " + x.dueBack : "") : "available"}`, kind: "club" })),
+    { title: "Recruitment", sub: "Applicants: Applied to Joined, one owner each", kind: "members" },
+    ...(store.applicants || []).map((a) => ({ title: a.name, sub: `Applicant · ${applicantStage(a)}${a.wing ? " · " + a.wing : ""}`, kind: "members" })),
+    { title: "Reimbursement claims", sub: "Spent your own money? Claim it back with the receipt", kind: "club" },
+    ...(store.claims || []).map((c) => ({ title: c.what, sub: `Claim · ${c.who} · ${fmtMoney(c.amount)} · ${claimStatus(c)}`, kind: "club" }))
   ];
 }
 function renderSearch() {
