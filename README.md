@@ -56,6 +56,10 @@ checklists and deadline tracking.
 - **Expected turnout** — plan food and seats for how many will
   actually come, not the sign-up list, with a day-before reminder
   that makes cancelling easy.
+- **Shout-outs, debriefs, must-see** — specific timely thanks
+  with a fairness check, a 5-minute Keep / Stop / Start debrief
+  after every event, and must-see updates that stay pinned until
+  everyone taps Got it, reminding only those still waiting.
 - **Documents** — constitution, templates and handover notes.
 - **Opportunities** — campus ambassador, fellowship and
   competition deadlines with days-left badges.
@@ -619,3 +623,47 @@ reduce-no-shows guide; realevents.co RSVP guide).
   member/event records so they sync, export and import like all
   other club data, with female phone numbers still stripped
   before sync and export.
+
+## v3.7.0 — Shout-outs, event debrief, must-see updates
+
+Research: feeling underappreciated is the top reason volunteers
+leave; informal, specific, timely thanks (within 24–48 hours)
+beats annual awards, and regularly acknowledged volunteers are
+about 40% more likely to volunteer again — but only if thanks
+are spread fairly, not always to the same faces (Points of Light
+via tidyhq.com/guides/building-a-volunteer-recognition-program;
+marchingbandmedia.com). Announcements die in group chat because
+must-see notices look like everything else; the fix is a separate
+must-see tier, acknowledgement instead of read ticks, reminding
+only those still waiting, and pinning until acknowledged
+(msgorb.com/blog/why-whatsapp-group-announcements-get-missed;
+grouperly.com/blog/nobody-reads-the-group-chat/;
+play2earnsports.com/team-announcement-app). After an event, a
+5-minute Keep / Stop / Start debrief saved where the next
+organisers will find it is what they actually inherit.
+
+- Shout-outs (Club page): log who did what and when, copy a
+  ready-to-send thank-you for WhatsApp/Messenger, and see the
+  recent list. A fairness hint names established members with no
+  shout-out in 60+ days (or never), so thanks do not only go to
+  the same people. Recent shout-outs ride along in the Talk
+  Share digest, and the Handover pack lists them with the
+  fairness names. Syncs, exports and imports like all other club
+  data; names only, never phone numbers.
+- Event debrief (Events page): every past event gets Keep /
+  Stop / Start fields, saved on the event record, with Copy
+  debrief. For 7 days after an event with no debrief, Needs
+  attention and Copy nudge gently ask for 5 minutes while it is
+  fresh. Recent debriefs are in the Handover pack, so the next
+  tenure inherits the lessons, not just the files.
+- Must-see updates (Talk): tick Must-see when posting, or mark
+  any update later. It stays pinned at the top of its channel
+  until everyone taps Got it, showing x/y confirmed and exactly
+  who is still waiting; then it unpins itself. Needs attention
+  escalates must-see items above ordinary updates (never listed
+  twice), and Copy reminder names only the people still waiting
+  — everyone who already confirmed is left in peace, unlike a
+  group-chat re-ping. A Must-see filter joins the Talk chips.
+  Old saved data loads unchanged: debrief and must-see live on
+  existing event/message records with safe defaults, and
+  shout-outs start empty so no club inherits a fake thank-you.

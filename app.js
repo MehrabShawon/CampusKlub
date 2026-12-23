@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.6.0";
+const APP_VERSION = "3.7.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -402,6 +402,7 @@ function renderEvents() {
          : "Planning estimate: about 73% of sign-ups usually come. Tick attendance and this learns your club's real rate."} Plan food and seats for ${exp.n}, not the full list.</p>
        <p><button class="btn" type="button" data-event-remind="${x.id}">Copy day-before reminder</button></p>` : ""}
      ${!upcoming && rsvp.going && came ? `<p class="muted small">Show-up: ${came} came of ${rsvp.going} signed up (${Math.round(came / rsvp.going * 100)}%).</p>` : ""}
+     ${dUntil !== null && dUntil <= 0 ? debriefBlock(x) : ""}
      <details class="attendance"><summary>Attendance · ${(x.attendance || []).length} checked in</summary>
        <div class="attend-grid">${store.members.length ? store.members.map((m) => `<button type="button" class="chip ${(x.attendance || []).includes(m.id) ? "active" : ""}" data-attend="${x.id}:${m.id}" aria-pressed="${(x.attendance || []).includes(m.id)}">${esc(m.name)}</button>`).join("") : "<p class=\"muted small\">Add members first.</p>"}</div>
        <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button>
@@ -631,7 +632,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts();
 }
 
 
@@ -644,23 +645,35 @@ function renderTalk(){
   if(!store.channels.some(c=>c.id===talkChannel)) talkChannel=store.channels[0].id;
   const ch=store.channels.find(c=>c.id===talkChannel);
   const unread=store.messages.filter(m=>m.kind==="Update"&&m.author!==myName()&&!(m.acks||[]).includes(myName())).length;
+  const mustForMe=store.messages.filter(m=>m.mustSee&&m.author!==myName()&&!(m.acks||[]).includes(myName())).length;
   const el=$("#talkChannels"); if(!el) return;
   el.innerHTML=store.channels.map(c=>`<button type="button" class="chip ${c.id===talkChannel?"active":""}" data-talk-channel="${c.id}">#${esc(c.name)}</button>`).join("");
-  $("#talkPurpose").textContent="#"+ch.name+" — "+(ch.purpose||"")+(unread?` · ${unread} update${unread>1?"s":""} need Got it`:"");
-  const msgs=store.messages.filter(m=>m.channel===talkChannel&&(talkFilter==="All"||(talkFilter==="Saved"?(m.savedBy||[]).includes(myName()):talkFilter==="Pinned"?m.pinned:m.kind===talkFilter)));
-  const roots=msgs.filter(m=>!m.parent), replies=msgs.filter(m=>m.parent);
-  const card=(m,child)=>`<article class="item talk-msg ${m.pinned?"pinned":""} ${child?"talk-reply":""}">
-    <div class="row"><strong>${esc(m.author||"Member")}</strong><span class="badge">${esc(m.kind||"Update")}</span></div>
+  $("#talkPurpose").textContent="#"+ch.name+" — "+(ch.purpose||"")+(mustForMe?` · ${mustForMe} must-see need${mustForMe>1?"":"s"} your Got it`:unread?` · ${unread} update${unread>1?"s":""} need Got it`:"");
+  const msgs=store.messages.filter(m=>m.channel===talkChannel&&(talkFilter==="All"||(talkFilter==="Saved"?(m.savedBy||[]).includes(myName()):talkFilter==="Pinned"?m.pinned:talkFilter==="Must-see"?m.mustSee:m.kind===talkFilter)));
+  /* Must-see still waiting on someone stays at the top until
+     everyone has tapped Got it; everything else keeps its order. */
+  const roots=msgs.filter(m=>!m.parent)
+    .map((m,i)=>({m,i,top:m.mustSee&&mustSeeWaiting(m).length?0:1}))
+    .sort((a,b)=>a.top-b.top||a.i-b.i).map(x=>x.m);
+  const replies=msgs.filter(m=>m.parent);
+  const card=(m,child)=>{
+    const waiting=m.mustSee?mustSeeWaiting(m):[];
+    const total=m.mustSee?mustSeeAudience(m).length:0;
+    const got=total-waiting.length;
+    return `<article class="item talk-msg ${m.pinned?"pinned":""} ${m.mustSee?"must-see":""} ${child?"talk-reply":""}">
+    <div class="row"><strong>${esc(m.author||"Member")}</strong><span>${m.mustSee?`<span class="badge ${waiting.length?"warn":"good"}">Must-see</span> `:""}<span class="badge">${esc(m.kind||"Update")}</span></span></div>
     <p>${esc(m.text)}</p>
-    <p class="muted small">${esc(m.at||"")} · ${(m.acks||[]).length} Got it${m.pinned?" · Pinned":""}</p>
+    <p class="muted small">${esc(m.at||"")} · ${(m.acks||[]).length} Got it${m.pinned?" · Pinned":""}${m.mustSee&&total?waiting.length?` · ${got}/${total} confirmed · waiting: ${esc(namesLine(waiting,8))}`:` · ${got}/${total} — everyone confirmed`:""}</p>
     <div class="button-row">
       <button class="btn small-btn" type="button" data-talk-ack="${m.id}">${(m.acks||[]).includes(myName())?"Got it ✓":"Got it"}</button>
       ${child?"":`<button class="btn small-btn" type="button" data-talk-reply="${m.id}">Reply</button>`}
+      <button class="btn small-btn" type="button" data-talk-mustsee="${m.id}">${m.mustSee?"Must-see ✓":"Must-see"}</button>
+      ${m.mustSee&&waiting.length?`<button class="btn small-btn" type="button" data-talk-remind="${m.id}">Copy reminder</button>`:""}
       <button class="btn small-btn" type="button" data-talk-pin="${m.id}">${m.pinned?"Unpin":"Pin"}</button>
       <button class="btn small-btn" type="button" data-talk-save="${m.id}">${(m.savedBy||[]).includes(myName())?"Saved":"Save"}</button>
       <button class="btn small-btn" type="button" data-talk-task="${m.id}">Make task</button>
       <button class="btn small-btn" type="button" data-talk-decision="${m.id}">Decision</button>
-    </div></article>`;
+    </div></article>`;};
   $("#talkList").innerHTML=roots.length?roots.map(m=>card(m,false)+replies.filter(x=>x.parent===m.id).map(x=>card(x,true)).join("")).join(""):emptyState("Nothing here yet"," Post the first update in #"+ch.name+".");
   $("#decisionList").innerHTML=store.decisions.length?store.decisions.map(d=>`<article class="item"><strong>${esc(d.title)}</strong><p>${esc(d.detail||"")}</p><p class="muted small">${esc(d.date||"")}</p></article>`).join(""):emptyState("No decisions yet"," Mark a message as Decision so it never gets buried.");
   $("#wikiList").innerHTML=store.wiki.length?store.wiki.map(w=>`<article class="item"><strong>${esc(w.title)}</strong><p>${esc(w.body||"")}</p></article>`).join(""):emptyState("Wiki is empty"," Add how things work, for new members and handover.");
@@ -671,23 +684,32 @@ document.addEventListener("click",(e)=>{
   const fB=e.target.closest("[data-talk-filter]"); if(fB){talkFilter=fB.dataset.talkFilter;$$("[data-talk-filter]").forEach(b=>b.classList.toggle("active",b===fB));renderTalk();return;}
   const find=(attr)=>{const b=e.target.closest("["+attr+"]");return b?store.messages.find(m=>m.id===b.getAttribute(attr)):null;};
   let m;
-  if(m=find("data-talk-ack")){m.acks=m.acks||[];const i=m.acks.indexOf(myName());i>=0?m.acks.splice(i,1):m.acks.push(myName());save("messages",store.messages);renderTalk();}
+  if(m=find("data-talk-ack")){m.acks=m.acks||[];const i=m.acks.indexOf(myName());i>=0?m.acks.splice(i,1):m.acks.push(myName());
+    /* Must-see unpins itself once everyone has confirmed. */
+    if(m.mustSee&&mustSeeAudience(m).length&&!mustSeeWaiting(m).length)m.pinned=false;
+    save("messages",store.messages);renderTalk();renderFollow();}
   else if(m=find("data-talk-reply")){talkReplyTo=m.id;renderTalk();$("#talkText")?.focus();}
+  else if(m=find("data-talk-mustsee")){m.mustSee=!m.mustSee;if(m.mustSee){m.kind="Update";m.pinned=true;}save("messages",store.messages);renderTalk();renderFollow();showToast(m.mustSee?"Must-see: pinned until everyone taps Got it":"No longer must-see");}
+  else if(m=find("data-talk-remind")){shareOrCopy(mustSeeReminderText(m),e.target.closest("[data-talk-remind]"),"Reminder copied — only those still waiting are named");}
   else if(m=find("data-talk-pin")){m.pinned=!m.pinned;save("messages",store.messages);renderTalk();}
   else if(m=find("data-talk-save")){m.savedBy=m.savedBy||[];const i=m.savedBy.indexOf(myName());i>=0?m.savedBy.splice(i,1):m.savedBy.push(myName());save("messages",store.messages);renderTalk();}
   else if(m=find("data-talk-task")){store.tasks.unshift({id:uid(),title:m.text.slice(0,90),owner:"",due:"",done:false,priority:"Normal"});save("tasks",store.tasks);logActivity("Task from Talk: "+m.text.slice(0,50),"events",false);renderAll();showToast("Task added in Events");}
   else if(m=find("data-talk-decision")){store.decisions.unshift({id:uid(),title:m.text.slice(0,90),detail:"From #"+(store.channels.find(c=>c.id===m.channel)?.name||"talk")+" · "+(m.author||""),date:todayISO()});save("decisions",store.decisions);renderTalk();showToast("Saved to Decision log");}
 });
 $("#talkForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);const text=String(f.get("text")||"").trim();if(!text)return;
-  store.messages.push({id:uid(),channel:talkChannel,author:myName(),kind:f.get("kind")||"Update",text,at:todayISO(),pinned:false,acks:[],savedBy:[],parent:talkReplyTo});
-  talkReplyTo="";save("messages",store.messages);logActivity("Talk: "+text.slice(0,50),"talk",false);e.target.reset();renderTalk();showToast("Posted");});
+  const mustSee=f.get("mustSee")==="on"&&!talkReplyTo;
+  store.messages.push({id:uid(),channel:talkChannel,author:myName(),kind:mustSee?"Update":(f.get("kind")||"Update"),text,at:todayISO(),pinned:mustSee,mustSee,acks:[],savedBy:[],parent:talkReplyTo});
+  talkReplyTo="";save("messages",store.messages);logActivity("Talk: "+text.slice(0,50),"talk",false);e.target.reset();renderTalk();renderFollow();showToast(mustSee?"Must-see posted — pinned until everyone taps Got it":"Posted");});
 $("#channelForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);const name=String(f.get("name")||"").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");if(!name)return;
   const c={id:uid(),name,purpose:String(f.get("purpose")||"")};store.channels.push(c);talkChannel=c.id;save("channels",store.channels);e.target.reset();renderTalk();showToast("#"+name+" created");});
 $("#wikiForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);
   store.wiki.unshift({id:uid(),title:f.get("title"),body:f.get("body")});save("wiki",store.wiki);e.target.reset();renderTalk();showToast("Wiki page saved");});
 $("#shareDigestBtn")?.addEventListener("click",async(e)=>{
   const pinned=store.messages.filter(m=>m.pinned).slice(-5), dec=store.decisions.slice(0,5);
-  const text=(profile?profile.club:"My club")+" update\n\n"+(pinned.map(m=>"- "+m.text).join("\n")||"No pinned updates")+"\n\nDecisions:\n"+(dec.map(d=>"- "+d.title).join("\n")||"None yet")+"\n\nFull details in Campus Klub.";
+  const thanks=recentShoutouts(30).slice(0,3);
+  const text=(profile?profile.club:"My club")+" update\n\n"+(pinned.map(m=>"- "+m.text).join("\n")||"No pinned updates")+"\n\nDecisions:\n"+(dec.map(d=>"- "+d.title).join("\n")||"None yet")
+    +(thanks.length?"\n\nShout-outs:\n"+thanks.map(s=>`- ${s.member} — ${s.what}`).join("\n"):"")
+    +"\n\nFull details in Campus Klub.";
   if(navigator.share){try{await navigator.share({text});return;}catch(err){}}
   await copyText(text,e.currentTarget);showToast("Digest copied. Paste in WhatsApp or Messenger");});
 
@@ -715,14 +737,20 @@ function followData() {
   const unassigned = open.filter((t) => !taskOwner(t)).sort(byDue);
   const dueSoon = open.filter((t) => { const d = daysUntil(t.due); return d !== null && d >= 0 && d <= 3; }).sort(byDue);
   const memberNames = [...new Set(arrOf("members").map((m) => m.name).filter(Boolean))];
-  const missingGotIt = arrOf("messages")
+  const gotItRows = arrOf("messages")
     .filter((m) => m.kind === "Update")
     .map((m) => ({
       msg: m,
       missing: memberNames.filter((n) => n !== m.author && !(m.acks || []).includes(n))
     }))
-    .filter((x) => x.missing.length)
-    .slice(-5).reverse();
+    .filter((x) => x.missing.length);
+  /* Must-see escalates above ordinary updates, and is never listed
+     twice: the ordinary group excludes must-see messages. */
+  const mustSeeMissing = gotItRows.filter((x) => x.msg.mustSee).slice(-5).reverse();
+  const missingGotIt = gotItRows.filter((x) => !x.msg.mustSee).slice(-5).reverse();
+  const debriefDue = arrOf("events")
+    .filter((e) => { const d = daysUntil(e.date); return d !== null && d < 0 && d >= -7 && !hasDebrief(e); })
+    .sort((a, b) => b.date.localeCompare(a.date));
   const closing = arrOf("opportunities")
     .filter((o) => { const d = daysUntil(o.deadline); return d !== null && d >= 0 && d <= 7; })
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
@@ -734,7 +762,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -747,6 +775,9 @@ function renderFollow() {
   const group = (title, rows, total) => rows.length
     ? `<div class="follow-group"><h3>${esc(title)} <span class="badge">${total}</span></h3>${rows.slice(0, 5).join("")}${total > 5 ? `<p class="muted small">+${total - 5} more</p>` : ""}</div>` : "";
   const groups = [
+    group("Must-see — still waiting", f.mustSeeMissing.map((x) =>
+      row("talk", shortText(x.msg.text), `Waiting on: ${namesLine(x.missing)}`,
+        `${x.missing.length} to confirm`, true)), f.mustSeeMissing.length),
     group("Overdue tasks", f.overdue.map((t) =>
       row("events", t.title, `${taskOwner(t) || "No owner"} · due ${t.due}`, `${-daysUntil(t.due)}d late`, true)), f.overdue.length),
     group("No owner yet", f.unassigned.map((t) =>
@@ -782,13 +813,18 @@ function renderFollow() {
         r.lastDate ? `Last came ${r.lastDate} · missed last ${r.streak} event${r.streak === 1 ? "" : "s"}`
           : `No event attended yet · missed last ${r.streak} events`,
         "Check in", true)), f.quiet.rows.length),
+    group("Debrief while it is fresh", f.debriefDue.map((e) => {
+      const d = -daysUntil(e.date);
+      return row("events", e.name, `Held ${e.date} · 5 minutes: what to keep, stop, start`,
+        d === 1 ? "Yesterday" : `${d}d ago`, true);
+    }), f.debriefDue.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -809,6 +845,11 @@ function nudgeText() {
   if (unowned.length) {
     lines.push("Needs an owner — who can take these?");
     unowned.forEach((t) => lines.push(`- ${t.title}${t.due ? ` (due ${t.due})` : ""}`));
+    lines.push("");
+  }
+  if (f.mustSeeMissing.length) {
+    lines.push("Must-see — please tap Got it in Campus Klub Talk:");
+    f.mustSeeMissing.forEach((x) => lines.push(`- "${shortText(x.msg.text, 90)}" — still waiting: ${namesLine(x.missing, 10)}`));
     lines.push("");
   }
   if (f.missingGotIt.length) {
@@ -838,7 +879,12 @@ function nudgeText() {
     f.welcome.overdueRows.forEach((r) => lines.push(`- ${r.m.name} (joined ${r.age}d ago) — still needs: ${r.overdue.map((st) => st.label.toLowerCase()).join(", ")}`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length)
+  if (f.debriefDue.length) {
+    lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
+    f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
+    lines.push("");
+  }
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -879,6 +925,24 @@ function handoverText() {
     qui.rows.forEach((r) => out.push(`- Quiet: ${r.m.name} — ${r.lastDate ? `last came ${r.lastDate}, ` : "no event attended yet, "}missed last ${r.streak} events. Check in personally, not in the group chat.`));
     out.push("");
   }
+  const thanks = shoutoutData();
+  out.push(`SHOUT-OUTS (${thanks.all.length})`);
+  if (!thanks.all.length) out.push("- None logged yet. Thank people specifically and soon — feeling unthanked is the top reason volunteers leave.");
+  thanks.all.slice(0, 10).forEach((s) => out.push(`- ${s.date || ""} ${s.member} — ${s.what}`));
+  if (thanks.all.length && thanks.overdue.length)
+    out.push(`- Not thanked in 60+ days (or never): ${thanks.overdue.map((r) => r.m.name).join(", ")}. Spread the thanks around.`);
+  out.push("");
+  const debriefed = arrOf("events").filter((e) => hasDebrief(e))
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 5);
+  out.push("EVENT DEBRIEFS (Keep / Stop / Start)");
+  if (!debriefed.length) out.push("- None yet. After each event, spend 5 minutes on the Events page so the next team inherits the lessons, not just the files.");
+  debriefed.forEach((e) => {
+    out.push(`- ${e.name}${e.date ? ` (${e.date})` : ""}`);
+    if (e.debrief.keep) out.push(`  Keep: ${shortText(e.debrief.keep, 300)}`);
+    if (e.debrief.stop) out.push(`  Stop: ${shortText(e.debrief.stop, 300)}`);
+    if (e.debrief.start) out.push(`  Start: ${shortText(e.debrief.start, 300)}`);
+  });
+  out.push("");
   const open = arrOf("tasks").filter((t) => !t.done)
     .sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
   out.push(`OPEN TASKS (${open.length})`);
@@ -1472,6 +1536,168 @@ document.addEventListener("click", (e) => {
 });
 
 
+/* ---------- v3.7 shout-outs, event debrief, must-see updates ----------
+   Research: feeling underappreciated is the top reason volunteers
+   leave; informal, specific, timely thanks (within 24-48 hours)
+   beats annual awards, and regularly acknowledged volunteers are
+   about 40% more likely to volunteer again -- but only if thanks
+   are spread fairly, not always to the same faces (Points of Light
+   via tidyhq.com volunteer recognition guide; marchingbandmedia.com).
+   Announcements die in group chat because must-see notices look
+   like everything else; the fix is a separate must-see tier,
+   acknowledgement instead of read ticks, reminding only those
+   still waiting, and pinning until acknowledged (msgorb.com;
+   grouperly.com; play2earnsports.com team announcement guide).
+   After an event, a 5-minute Keep / Stop / Start debrief saved on
+   the event record is what the next organisers actually inherit.
+   Shout-outs are a normal synced/exported collection (empty in
+   the seed, like dues, so real clubs never inherit a fake one);
+   debrief and mustSee live on existing event/message records, so
+   old saved data loads with sensible defaults. Names only in
+   every copy-out; phone numbers never enter these texts. */
+function shoutoutData() {
+  const all = [...arrOf("shoutouts")]
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const lastByName = new Map();
+  all.forEach((s) => {
+    const key = String(s.member || "").trim().toLowerCase();
+    if (key && !lastByName.has(key)) lastByName.set(key, s.date || "");
+  });
+  /* Fairness: established members (not joined in the last 2 weeks)
+     with no shout-out in 60+ days, or never. New members are the
+     welcome tracker's job, not a fairness gap yet. */
+  const overdue = arrOf("members").filter((m) => m.name)
+    .map((m) => {
+      const last = lastByName.get(String(m.name).trim().toLowerCase()) || "";
+      return { m, last, age: last ? daysSince(last) : null };
+    })
+    .filter((r) => {
+      const joinedAge = r.m.joined ? daysSince(r.m.joined) : null;
+      if (joinedAge !== null && joinedAge < 14) return false;
+      return r.age === null || r.age >= 60;
+    })
+    .sort((a, b) => (b.age ?? 9999) - (a.age ?? 9999) || String(a.m.name).localeCompare(String(b.m.name)));
+  return { all, overdue };
+}
+function recentShoutouts(days) {
+  return shoutoutData().all.filter((s) => {
+    const age = s.date ? daysSince(s.date) : null;
+    return age !== null && age >= 0 && age <= days;
+  });
+}
+function shoutoutText(s) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const first = String(s.member || "").trim().split(/\s+/)[0] || "friend";
+  return [`Shout-out to ${s.member}!`, "",
+    `Thank you for ${String(s.what || "").trim().replace(/\.$/, "")}.`,
+    "", `Small things like this keep ${club} running. We see you, ${first} — thank you.`].join("\n");
+}
+function renderShoutouts() {
+  const box = $("#shoutoutList"); if (!box) return;
+  const d = shoutoutData();
+  const sum = $("#shoutoutSummary");
+  if (sum) sum.textContent = d.all.length ? `${d.all.length} logged` : "None yet";
+  const fair = $("#shoutoutFairness");
+  if (fair) fair.textContent = !d.all.length
+    ? "No shout-outs yet. Thank someone this week — specific and soon beats big and late."
+    : d.overdue.length
+      ? `Fairness check: not thanked in 60+ days (or never) — ${namesLine(d.overdue.map((r) => r.m.name), 6)}. Who has quietly helped lately?`
+      : "Fairness check: everyone has been thanked in the last 60 days. Keep it going.";
+  box.innerHTML = d.all.length ? d.all.slice(0, 8).map((s) => `<article class="item">
+    <div class="row"><h3>${esc(s.member)}</h3>
+      <button class="delete" type="button" data-del="shoutouts:${s.id}">Delete</button></div>
+    <p>${esc(s.what)}</p>
+    <p class="muted small">${esc(s.date || "")}</p>
+    <div class="button-row"><button class="btn small-btn" type="button" data-shoutout-copy="${s.id}">Copy shout-out</button></div>
+  </article>`).join("") + (d.all.length > 8 ? `<p class="muted small">+${d.all.length - 8} earlier shout-outs in the Handover pack.</p>` : "")
+    : emptyState("No shout-outs yet", " Log the first one above, then copy it to the group chat.");
+}
+$("#shoutoutForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const member = String(f.get("member") || "").trim();
+  const what = String(f.get("what") || "").trim();
+  if (!member || !what) { showToast("Who, and what did they do?"); return; }
+  if (!Array.isArray(store.shoutouts)) store.shoutouts = [];
+  store.shoutouts.unshift({ id: uid(), member, what, date: f.get("date") || todayISO() });
+  save("shoutouts", store.shoutouts);
+  logActivity(`Shout-out: ${member}`, "club", false);
+  e.target.reset(); renderAll();
+  showToast(`Shout-out logged for ${member}. Copy it to the group chat`);
+});
+function hasDebrief(e) {
+  const d = e && e.debrief;
+  return !!(d && [d.keep, d.stop, d.start].some((v) => String(v || "").trim()));
+}
+function debriefBlock(x) {
+  const d = x.debrief || {};
+  const done = hasDebrief(x);
+  const field = (key, label, hint) => `<label>${label}
+    <textarea id="debrief-${key}-${esc(x.id)}" rows="2" placeholder="${hint}">${esc(d[key] || "")}</textarea></label>`;
+  const fresh = (() => { const d = daysUntil(x.date); return d !== null && d <= 0 && d >= -7; })();
+  return `<details class="attendance debrief" ${!done && fresh ? "open" : ""}>
+    <summary>Debrief · Keep / Stop / Start${done ? " ✓" : " — 5 minutes while it is fresh"}</summary>
+    <div class="debrief-fields">
+      ${field("keep", "Keep — what worked?", "e.g. Registration desk at the door")}
+      ${field("stop", "Stop — what hurt?", "e.g. Starting 30 minutes late")}
+      ${field("start", "Start — try next time?", "e.g. Sound check the day before")}
+    </div>
+    <p><button class="btn" type="button" data-debrief-save="${x.id}">Save debrief</button>
+    ${done ? `<button class="btn" type="button" data-debrief-copy="${x.id}">Copy debrief</button>` : ""}</p>
+  </details>`;
+}
+function debriefText(e) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const d = e.debrief || {};
+  const lines = [`${e.name} — debrief (${club}${e.date ? `, ${e.date}` : ""})`, ""];
+  if (d.keep) lines.push(`Keep: ${d.keep}`);
+  if (d.stop) lines.push(`Stop: ${d.stop}`);
+  if (d.start) lines.push(`Start: ${d.start}`);
+  lines.push("", "Saved in Campus Klub for the next team.");
+  return lines.join("\n");
+}
+function mustSeeAudience(m) {
+  return [...new Set(arrOf("members").map((x) => x.name).filter(Boolean))]
+    .filter((n) => n !== m.author);
+}
+function mustSeeWaiting(m) {
+  return mustSeeAudience(m).filter((n) => !(m.acks || []).includes(n));
+}
+function mustSeeReminderText(m) {
+  /* Names ONLY the people still waiting -- everyone who already
+     confirmed is left in peace, unlike a group-chat re-ping. */
+  const club = profile && profile.club ? profile.club : "our club";
+  const waiting = mustSeeWaiting(m);
+  return [`Hi ${namesLine(waiting, 10)}, gentle reminder from ${club}:`, "",
+    `"${shortText(m.text, 160)}"`, "",
+    "Please open Campus Klub Talk and tap Got it, so we know you saw it. Thank you!"].join("\n");
+}
+document.addEventListener("click", async (e) => {
+  const shoutCopy = e.target.closest("[data-shoutout-copy]");
+  if (shoutCopy) {
+    const s = arrOf("shoutouts").find((x) => x.id === shoutCopy.dataset.shoutoutCopy);
+    if (s) await shareOrCopy(shoutoutText(s), shoutCopy, "Shout-out copied. Paste in WhatsApp or Messenger");
+    return;
+  }
+  const debSave = e.target.closest("[data-debrief-save]");
+  if (debSave) {
+    const ev = arrOf("events").find((x) => x.id === debSave.dataset.debriefSave);
+    if (!ev) return;
+    const read = (key) => (document.getElementById(`debrief-${key}-${ev.id}`)?.value || "").trim();
+    ev.debrief = { keep: read("keep"), stop: read("stop"), start: read("start"), at: todayISO() };
+    save("events", store.events);
+    logActivity(`Debrief: ${ev.name}`, "events", false);
+    renderAll();
+    showToast(hasDebrief(ev) ? "Debrief saved for the next team" : "Debrief cleared");
+    return;
+  }
+  const debCopy = e.target.closest("[data-debrief-copy]");
+  if (debCopy) {
+    const ev = arrOf("events").find((x) => x.id === debCopy.dataset.debriefCopy);
+    if (ev) await shareOrCopy(debriefText(ev), debCopy, "Debrief copied");
+  }
+});
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -1803,7 +2029,11 @@ function searchIndex() {
     ...(store.dues || []).map((x) => ({ title: x.title, sub: `Dues · ${x.amount} per member`, kind: "club" })),
     ...(store.roleCards || []).map((x) => ({ title: x.role, sub: `Role card · ${x.holder || "holder?"} · backup ${x.backup || "none yet"}`, kind: "members" })),
     { title: "Welcome tracker", sub: "New members: welcome, buddy, first task", kind: "members" },
-    { title: "Quiet members", sub: "Missed events — personal check-in", kind: "club" }
+    { title: "Quiet members", sub: "Missed events — personal check-in", kind: "club" },
+    { title: "Shout-outs", sub: "Thank people specifically, spread the thanks", kind: "club" },
+    ...(store.shoutouts || []).map((x) => ({ title: `Shout-out: ${x.member}`, sub: shortText(x.what, 60), kind: "club" })),
+    ...store.events.filter((x) => hasDebrief(x)).map((x) => ({ title: `Debrief: ${x.name}`, sub: "Keep / Stop / Start", kind: "events" })),
+    ...(store.messages || []).filter((x) => x.mustSee).map((x) => ({ title: x.text.slice(0, 60), sub: "Must-see update", kind: "talk" }))
   ];
 }
 function renderSearch() {

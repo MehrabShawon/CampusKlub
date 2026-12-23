@@ -51,6 +51,7 @@ window.CAMPUSKIT_SEED = {
     { id: "bud2", title: "Printing posters (sample)", kind: "Expense", category: "Event", amount: 120, date: "2026-12-21" }
   ],
   dues: [],
+  shoutouts: [],
   roleCards: [
     { id: "role1", role: "Treasurer", holder: "Demo Member Four", backup: "Demo Member One",
       responsibilities: "Fees, budget and receipts. Reports the balance at each meeting.",

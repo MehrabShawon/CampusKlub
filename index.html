@@ -244,12 +244,14 @@
     <div class="page-head" data-head="talk"><div><h1>Talk</h1><p>Channels, not one endless group chat.</p></div></div>
     <div class="chip-row" id="talkChannels"></div>
     <p class="muted small" id="talkPurpose"></p>
-    <div class="chip-row"><button class="chip active" data-talk-filter="All">All</button><button class="chip" data-talk-filter="Update">Updates</button><button class="chip" data-talk-filter="Question">Questions</button><button class="chip" data-talk-filter="Pinned">Pinned</button><button class="chip" data-talk-filter="Saved">Saved</button></div>
+    <div class="chip-row"><button class="chip active" data-talk-filter="All">All</button><button class="chip" data-talk-filter="Update">Updates</button><button class="chip" data-talk-filter="Question">Questions</button><button class="chip" data-talk-filter="Must-see">Must-see</button><button class="chip" data-talk-filter="Pinned">Pinned</button><button class="chip" data-talk-filter="Saved">Saved</button></div>
     <div id="talkList" class="stack"></div>
     <form class="card form" id="talkForm">
       <p class="muted small" id="talkReplyLine"></p>
       <label>Message <textarea id="talkText" name="text" rows="3" required placeholder="Write an update, question or decision…"></textarea></label>
       <label>Type <select name="kind"><option>Update</option><option>Question</option><option>Decision</option><option>Help needed</option></select></label>
+      <label class="check"><input type="checkbox" name="mustSee"> Must-see — everyone must tap Got it</label>
+      <p class="muted small">Must-see stays pinned at the top until everyone confirms. Reminders name only the people still waiting — never the whole group again.</p>
       <button class="btn primary" type="submit">Post</button>
       <button class="btn" type="button" id="shareDigestBtn">Share digest to WhatsApp / Messenger</button>
       <p class="muted small">Important updates: ask members to tap Got it, so nobody has to guess who saw it.</p>
@@ -356,6 +358,20 @@
       <p class="muted">Members who missed the last 3 events, or have not come in 30+ days, often leave quietly. A kind personal check-in works — never a group call-out, so these names stay out of Copy nudge. Needs attendance ticked on past events.</p>
       <div id="quietList"></div>
       <p class="muted small">Copy a check-in for one person at a time, then mark them checked on. Names only — phone numbers are never included.</p>
+    </article>
+
+    <div class="section-head"><h2>Shout-outs</h2><span id="shoutoutSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Feeling unthanked is the top reason volunteers quietly leave. A specific thank-you within a day or two beats a yearly award. Log who did what, copy it to the group chat, and check the fairness hint so thanks do not only go to the same faces.</p>
+      <form class="mini-form" id="shoutoutForm">
+        <label>Who? <input name="member" list="memberNames" required placeholder="One person"></label>
+        <label>What did they do? <input name="what" required placeholder="Be specific, e.g. stayed late to fix the projector"></label>
+        <label>Date <input name="date" type="date"></label>
+        <button class="btn primary" type="submit">Log shout-out</button>
+      </form>
+      <p class="muted small" id="shoutoutFairness"></p>
+      <div id="shoutoutList" class="stack compact-stack"></div>
+      <p class="muted small">Names only — phone numbers are never included.</p>
     </article>
 
     <div class="section-head"><h2>Quick add</h2></div>
