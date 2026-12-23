@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.8.0";
+const APP_VERSION = "3.9.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -128,10 +128,10 @@ function renderNav() {
   }).join("");
 }
 const toolCount = (id) => ({
-  caption: savedCaptions.length, pr: store.coverage.length + store.posts.length,
-  events: store.events.length + store.tasks.filter((x) => !x.done).length,
-  members: store.members.length, meetings: store.meetings.length, docs: store.docs.length,
-  opportunities: store.opportunities.length, ai: window.CAMPUSKIT_AI_TOOLS.length
+  caption: savedCaptions.length, pr: (store.coverage || []).length + (store.posts || []).length,
+  events: (store.events || []).length + (store.tasks || []).filter((x) => !x.done).length,
+  members: (store.members || []).length, meetings: (store.meetings || []).length, docs: (store.docs || []).length,
+  opportunities: (store.opportunities || []).length, ai: window.CAMPUSKIT_AI_TOOLS.length
 }[id] ?? 0);
 function renderDashboard() {
   $("#toolGrid").innerHTML = TOOLS.filter((t) => t.id !== "dashboard").map((t) =>
@@ -404,8 +404,8 @@ $("#eventForm").addEventListener("submit", (e) => {
 });
 function renderEvents() {
   $("#eventList").innerHTML = store.events.map((x) => {
-    const done = new Set(x.doneItems || []);
-    const pct = x.checklist?.length ? Math.round(done.size / x.checklist.length * 100) : 0;
+    const done = new Set((x.doneItems || []).filter((i) => i >= 0 && i < (x.checklist || []).length));
+    const pct = x.checklist?.length ? Math.min(100, Math.round(done.size / x.checklist.length * 100)) : 0;
     const rsvp = x.rsvp || { going: 0, maybe: 0 };
     const dUntil = daysUntil(x.date);
     const upcoming = dUntil === null || dUntil >= 0;
@@ -426,6 +426,7 @@ function renderEvents() {
      ${!upcoming && rsvp.going && came ? `<p class="muted small">Show-up: ${came} came of ${rsvp.going} signed up (${Math.round(came / rsvp.going * 100)}%).</p>` : ""}
      ${dUntil !== null && dUntil <= 0 ? debriefBlock(x) : ""}
      ${shiftBlock(x)}
+     ${mediaBlock(x)}
      <details class="attendance"><summary>Attendance · ${(x.attendance || []).length} checked in</summary>
        <div class="attend-grid">${store.members.length ? store.members.map((m) => `<button type="button" class="chip ${(x.attendance || []).includes(m.id) ? "active" : ""}" data-attend="${x.id}:${m.id}" aria-pressed="${(x.attendance || []).includes(m.id)}">${esc(m.name)}</button>`).join("") : "<p class=\"muted small\">Add members first.</p>"}</div>
        <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button>
@@ -444,7 +445,7 @@ function renderTasks() {
   $("#taskList").innerHTML = list.length ? list.map((x) =>
     `<article class="item"><div class="row card-title">${cardIcon("tasks")}<h3>${x.done ? "✓ " : ""}${esc(x.title)}</h3>
      <button class="delete" type="button" data-del="tasks:${x.id}">Delete</button></div>
-     <p><span class="badge ${x.priority === "High" ? "warn" : ""}">${esc(x.priority || "Normal")}</span>${overdue(x) ? '<span class="badge warn">Overdue</span>' : ""}</p>
+     <p><span class="badge ${x.priority === "High" ? "warn" : ""}">${esc(x.priority || "Normal")}</span>${overdue(x) ? '<span class="badge warn">Overdue</span>' : ""}${(() => { const b = !x.done && x.due ? busyFor(taskOwner(x), x.due) : null; return b ? `<span class="badge warn">Owner busy then (${esc(b.kind)}, until ${esc(b.to)})</span>` : ""; })()}</p>
      <p class="muted">${esc(x.owner || "Unassigned")}${x.due ? " · due " + esc(x.due) : ""}</p>
      <button class="btn" type="button" data-done="${x.id}">${x.done ? "Mark not done" : "Mark done"}</button></article>`).join("")
     : emptyState("No tasks here"," Add a task and give it an owner.");
@@ -535,9 +536,9 @@ function visiblePhone(member) {
 }
 function renderMembers() {
   const q = ($("#memberSearch").value || "").toLowerCase();
-  const wings = ["All", ...new Set(store.members.map((m) => m.wing))];
+  const wings = ["All", ...new Set(store.members.map((m) => m.wing).filter(Boolean))];
   $("#wingChips").innerHTML = wings.map((w) => `<button type="button" class="chip ${wingFilter === w ? "active" : ""}" data-wing-filter="${esc(w)}">${esc(w)}</button>`).join("");
-  const roles = ["All", ...new Set(store.members.map((m) => m.role))];
+  const roles = ["All", ...new Set(store.members.map((m) => m.role).filter(Boolean))];
   $("#roleChips").innerHTML = roles.map((r) => `<button type="button" class="chip ${roleFilter === r ? "active" : ""}" data-role-filter="${esc(r)}">${esc(r)}</button>`).join("");
   $("#memberStats").innerHTML = `<div class="mini-stat"><strong>${store.members.length}</strong><span>Members</span></div>
     <div class="mini-stat"><strong>${new Set(store.members.map((m) => m.wing)).size}</strong><span>Teams</span></div>
@@ -551,7 +552,7 @@ function renderMembers() {
      <span class="avatar" style="background:${palette[i % palette.length]}" aria-hidden="true">${esc(initials)}</span>
      <div class="grow"><div class="row"><h3>${esc(m.name)}</h3>
      <button class="delete" type="button" data-del="members:${m.id}">Delete</button></div>
-     <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span>${isNewMember(m) ? '<span class="badge good">New member</span>' : ""}</p>
+     <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span>${isNewMember(m) ? '<span class="badge good">New member</span>' : ""}${(() => { const b = busyFor(m.name); return b ? `<span class="badge warn">${esc(b.kind)} · busy until ${esc(b.to)}</span>` : ""; })()}</p>
      <p class="muted">Email: ${esc(m.email || "—")}<br>Phone: ${esc(visiblePhone(m))}</p>
      ${m.joined ? "" : `<p><button class="btn small-btn" type="button" data-mark-new="${m.id}">Mark as new member</button></p>`}</div></div></article>`;
   }).join("")
@@ -655,7 +656,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy();
 }
 
 
@@ -785,7 +786,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -855,13 +856,28 @@ function renderFollow() {
       row("club", `${f.suggestions.fresh.length} anonymous suggestion${f.suggestions.fresh.length === 1 ? "" : "s"}`,
         `Oldest waiting ${f.suggestions.oldestAge === 0 ? "since today" : `${f.suggestions.oldestAge}d`} · read and triage in Club → Suggestion box`,
         "Read privately", true)] : [], f.suggestions.fresh.length),
+    group("Sponsor follow-ups due", f.partners.due.map((p) => {
+      const d = daysUntil(p.nextFollowUp);
+      return row("pr", p.org,
+        `${p.status}${p.owner ? ` · ${p.owner} owns it` : " · nobody owns it"}${p.contact ? ` · contact: ${p.contact}` : ""}${p.promised ? ` · promised: ${shortText(p.promised, 60)}` : ""}`,
+        d < 0 ? `Follow-up ${-d}d late` : d === 0 ? "Follow up today" : `Follow up in ${d}d`, d <= 0);
+    }), f.partners.due.length),
+    group("Photos not collected yet", f.mediaDue.map((x) =>
+      row("events", x.event.name,
+        x.pending.length ? `Waiting on photos from: ${namesLine(x.pending)}${x.consentOn ? "" : " · consent check still open"}`
+          : "Photos in — consent check still open before posting",
+        "Collect + check", true)), f.mediaDue.length),
+    group("Tasks due while owner is busy", f.busyClashes.map((x) =>
+      row("events", x.task.title,
+        `${taskOwner(x.task)} is ${x.period.kind.toLowerCase()} ${x.period.from} to ${x.period.to} · due ${x.task.due} — who can cover or move the date?`,
+        "Needs cover", true)), f.busyClashes.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0);
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -927,12 +943,27 @@ function nudgeText() {
       lines.push(`- ${x.event.name} (${x.event.date}): ${g.role}${g.start ? ` ${g.start}${g.end ? `–${g.end}` : ""}` : ""} needs ${g.missing} more`)));
     lines.push("");
   }
+  if (f.partners.due.length) {
+    lines.push("Sponsor / partner follow-ups due — owners, please send yours:");
+    f.partners.due.forEach((p) => lines.push(`- ${p.org} (${p.status}${p.owner ? `, ${p.owner}` : ", no owner yet"}${p.nextFollowUp ? `, follow up ${p.nextFollowUp}` : ""})`));
+    lines.push("");
+  }
+  if (f.mediaDue.length) {
+    lines.push("Event photos still to collect — please share yours:");
+    f.mediaDue.forEach((x) => lines.push(`- ${x.event.name}${x.pending.length ? ` — waiting on: ${namesLine(x.pending, 10)}` : " — consent check still open"}`));
+    lines.push("");
+  }
+  if (f.busyClashes.length) {
+    lines.push("Tasks due while the owner is busy (exams / away) — who can cover?");
+    f.busyClashes.forEach((x) => lines.push(`- ${x.task.title} (${taskOwner(x.task)}, due ${x.task.due})`));
+    lines.push("");
+  }
   if (f.debriefDue.length) {
     lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -1046,6 +1077,27 @@ function handoverText() {
   sugg.all.filter((s) => s.status === "Planned" || s.status === "Done").slice(0, 10)
     .forEach((s) => out.push(`- [${s.status}] ${s.topic}: ${shortText(s.text, 200)}${s.response ? ` — response: ${shortText(s.response, 200)}` : ""}`));
   out.push("");
+  const partners = partnerData().all;
+  out.push(`SPONSORS AND PARTNERS (${partners.length})`);
+  if (!partners.length) out.push("- None tracked yet. Add them in PR -> Sponsors: who contacted whom, what was promised, next follow-up. Silence after an event is what loses a sponsor.");
+  partners.forEach((p) => out.push(`- ${p.org} [${p.status}]${p.contact ? ` · contact ${p.contact}` : ""}${p.owner ? ` · our owner ${p.owner}` : " · NO OWNER"}${p.event ? ` · for ${p.event}` : ""}${p.promised ? ` · promised: ${shortText(p.promised, 160)}` : ""}${p.nextFollowUp ? ` · next follow-up ${p.nextFollowUp}` : ""} · thank-you ${p.thankYouOn ? "sent " + p.thankYouOn : "NOT sent"} · report ${p.reportOn ? "sent " + p.reportOn : "NOT sent"}`));
+  out.push("");
+  const busy = busyData();
+  const busyRows = [...busy.active, ...busy.upcoming];
+  out.push(`BUSY WEEKS (${busyRows.length} current or coming)`);
+  if (!busyRows.length) out.push("- Nobody marked busy. Exams and travel go in Club -> Busy weeks so tasks stop landing mid-exam.");
+  busyRows.forEach((b) => out.push(`- ${b.member}: ${b.kind} ${b.from} to ${b.to}${b.note ? ` (${shortText(b.note, 80)})` : ""}`));
+  out.push("");
+  const mediaEvents = arrOf("events").filter((e) => mediaStarted(e))
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 8);
+  out.push("EVENT PHOTOS AND CONSENT");
+  if (!mediaEvents.length) out.push("- No photo collection tracked yet. On each event: who holds photos, collected or not, who asked not to be posted, consent checked, ready to post.");
+  mediaEvents.forEach((e) => {
+    const md = mediaData(e);
+    out.push(`- ${e.name}${e.date ? ` (${e.date})` : ""}: ${md.collected}/${md.holders.length} photo sets collected${md.pending.length ? `, waiting on ${md.pending.join(", ")}` : ""} · consent ${md.consentOn ? "checked " + md.consentOn : "NOT checked"} · ${md.ready ? "ready to post" : "not ready to post"}`);
+    if (md.doNotPost.length) out.push(`  Do not post (asked not to appear): ${md.doNotPost.join(", ")}. Keep this list inside the club.`);
+  });
+  out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
   events.forEach((e) => {
@@ -1108,10 +1160,14 @@ function loadData() {
   const unassigned = open.filter((t) => !taskOwner(t))
     .sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
   const memberLoad = arrOf("members").filter((m) => m.name)
-    .map((m) => ({ name: m.name, count: counts.get(m.name) || 0 }))
+    .map((m) => ({ name: m.name, count: counts.get(m.name) || 0, busy: busyFor(m.name) }))
     .sort((a, b) => a.count - b.count || a.name.localeCompare(b.name));
+  /* Never suggest handing work to someone in a marked busy period
+     (exams, travel) while anyone else is free. */
+  const least = memberLoad.find((m) => !m.busy) || memberLoad[0] || null;
   return { open, carriers, median, unassigned, memberLoad,
-    least: memberLoad[0] || null, overloaded: carriers.filter((c) => c.overloaded) };
+    least, busyNow: memberLoad.filter((m) => m.busy),
+    overloaded: carriers.filter((c) => c.overloaded) };
 }
 function roleCardData() {
   const cards = arrOf("roleCards");
@@ -1131,7 +1187,9 @@ function loadSuggestionText() {
   }
   if (l.unassigned.length) lines.push(`${l.unassigned.length} open task${l.unassigned.length === 1 ? "" : "s"} still need an owner.`, "");
   if (l.least && (l.overloaded.length || l.unassigned.length))
-    lines.push(`Lightest load right now: ${l.least.name} (${l.least.count} open). Good first ask.`, "");
+    lines.push(`Lightest load right now: ${l.least.name} (${l.least.count} open)${l.least.busy ? " — note: marked busy, ask gently" : ""}. Good first ask.`, "");
+  if (l.busyNow && l.busyNow.length)
+    lines.push(`In a busy period right now (please do not add work): ${l.busyNow.map((m) => `${m.name} (${m.busy.kind} until ${m.busy.to})`).join(", ")}.`, "");
   if (r.noBackup.length) {
     lines.push("Key roles still need a named backup:");
     r.noBackup.forEach((c) => lines.push(`- ${c.role} (${c.holder || "holder?"})`));
@@ -1150,7 +1208,7 @@ function renderLoad() {
     : l.unassigned.length ? `${l.unassigned.length} unassigned` : "Balanced";
   const max = Math.max(1, ...l.carriers.map((c) => c.count));
   const rows = l.carriers.map((c) => `<div class="load-row">
-      <span class="load-name"><strong>${esc(c.name)}</strong>${c.overloaded ? ' <span class="badge warn">Carrying a lot</span>' : ""}</span>
+      <span class="load-name"><strong>${esc(c.name)}</strong>${c.overloaded ? ' <span class="badge warn">Carrying a lot</span>' : ""}${(() => { const b = busyFor(c.name); return b ? ` <span class="badge warn">${esc(b.kind)} until ${esc(b.to)}</span>` : ""; })()}</span>
       <span class="progress-line load-bar ${c.overloaded ? "hot" : ""}" role="img" aria-label="${c.count} open tasks"><i style="width:${Math.round(c.count / max * 100)}%"></i></span>
       <span class="load-count">${c.count}</span>
       ${c.overloaded && l.least && l.least.name !== c.name
@@ -1168,6 +1226,7 @@ function renderLoad() {
   if (l.open.length && !arrOf("members").length) notes.push("Add members to get a lightest-load suggestion for reassigning.");
   if (r.noBackup.length) notes.push(`No backup named: ${r.noBackup.map((c) => c.role).join(", ")}. Fix in Members → Role cards.`);
   if (r.missing.length) notes.push(`No role card yet: ${r.missing.join(", ")}.`);
+  if (l.busyNow && l.busyNow.length) notes.push(`Busy right now, so not suggested for new work: ${l.busyNow.map((m) => `${m.name} (${m.busy.kind} until ${m.busy.to})`).join(", ")}.`);
   box.innerHTML = (rows.length ? `<div class="load-list">${rows.join("")}</div>` : "")
     + notes.map((n) => `<p class="muted small load-note">${esc(n)}</p>`).join("");
 }
@@ -1438,6 +1497,7 @@ function quietData() {
   for (const m of arrOf("members")) {
     const age = m.joined ? daysSince(m.joined) : null;
     if (age !== null && age < 30) continue;
+    if (busyFor(m.name)) continue; /* exams/away: they told us, no check-in nudge */
     let streak = 0;
     for (const e of recorded) {
       if ((e.attendance || []).includes(m.id)) break;
@@ -1995,7 +2055,10 @@ document.addEventListener("click", async (e) => {
     shift.people = shift.people.includes(name) ? shift.people.filter((n) => n !== name) : [...shift.people, name];
     save("events", store.events); renderAll();
     const sd = shiftData(ev);
-    showToast(sd.conflicts.some((c) => c.name === name) ? `${name} is double-booked — check overlap` : `${shift.role}: ${shift.people.length}/${shift.needed || 1}`);
+    const busyThen = shift.people.includes(name) ? busyFor(name, ev.date) : null;
+    showToast(sd.conflicts.some((c) => c.name === name) ? `${name} is double-booked — check overlap`
+      : busyThen ? `${name} is marked ${busyThen.kind.toLowerCase()} then (until ${busyThen.to}) — check with them`
+      : `${shift.role}: ${shift.people.length}/${shift.needed || 1}`);
     return;
   }
   const shiftCopy = e.target.closest("[data-shift-copy]");
@@ -2020,6 +2083,382 @@ document.addEventListener("click", async (e) => {
   if (suggCopy) {
     const s = arrOf("suggestions").find((x) => x.id === suggCopy.dataset.suggCopy); if (!s) return;
     await shareOrCopy(youAskedText(s), suggCopy, "Copied — post it where members will see"); return;
+  }
+});
+
+/* ---------- v3.9 sponsors, busy weeks, photo consent ----------
+   Research: sponsors renew when the club closes the loop fast --
+   a thank-you plus a short post-event report (attendance, photos,
+   what was delivered) within about 48 hours; going dark after the
+   event reads as disinterest (joincampuslink.com campus sponsor
+   guide; classplay.study sponsorship follow-up; fnny.com event
+   follow-up). In chat-first clubs that promise lives in one
+   person's memory, so here every partner has one named owner, the
+   promise in writing, a next follow-up date, and thank-you/report
+   steps that cannot quietly slip.
+   Busy weeks: exam periods are when student volunteers vanish and
+   tasks pile onto whoever is still visible. Marking a busy period
+   once lets Load check, task badges, shift assignment and Needs
+   attention route work around it instead of into it.
+   Photos: event photos scatter across members' phones, and the
+   person who asked not to be posted is remembered by nobody at
+   posting time. Fix: per event, who holds photos, collected or
+   not, a do-not-post list checked before posting, and a ready
+   flag that only unlocks when collection + consent are done --
+   then one tap puts a recap into the approval pipeline. The
+   do-not-post names never enter any copy-out text.
+   Partners and busy periods are normal synced/exported
+   collections (empty in the seed, like dues); media lives on the
+   event record. No phone numbers are stored in any of the three. */
+const PARTNER_STAGES = ["To contact", "Contacted", "Promised", "Delivered", "Thanked", "Report sent", "Closed"];
+const partnerStage = (p) => PARTNER_STAGES.includes(p && p.status) ? p.status : "To contact";
+const partnerOpen = (p) => !["Report sent", "Closed"].includes(partnerStage(p));
+function partnerData() {
+  const all = [...arrOf("partners")].sort((a, b) =>
+    (partnerOpen(b) - partnerOpen(a)) ||
+    String(a.nextFollowUp || "9999").localeCompare(String(b.nextFollowUp || "9999")) ||
+    String(a.org || "").localeCompare(String(b.org || "")));
+  const due = all.filter((p) => partnerOpen(p) && daysUntil(p.nextFollowUp) !== null && daysUntil(p.nextFollowUp) <= 3);
+  const overdue = due.filter((p) => daysUntil(p.nextFollowUp) < 0);
+  return { all, due, overdue };
+}
+function partnerText(p) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const first = String(p.contact || "").trim().split(/[\s,]+/)[0];
+  const stage = partnerStage(p);
+  const lines = [`Hello${first ? ` ${first}` : ""},`, ""];
+  if (stage === "Delivered" || stage === "Thanked" || stage === "Report sent") {
+    lines.push(`Thank you from ${club} for supporting ${p.event || "our event"}. Your support made a real difference to our members.`);
+    if (p.promised) lines.push("", `As promised: ${p.promised}.`);
+    lines.push("", "We would love to share a short report with attendance and photos, and hear how it looked from your side. Would a brief call this week suit you?");
+  } else if (stage === "Promised") {
+    lines.push(`Thank you from ${club} for agreeing to support ${p.event || "our event"}.`);
+    if (p.promised) lines.push("", `From our side we promised: ${p.promised}. We are on it.`);
+    lines.push("", "Please tell us if you need anything else from us before the day.");
+  } else {
+    lines.push(`I am writing from ${club}${p.event ? ` about ${p.event}` : ""}. We would love ${p.org || "your organisation"} to be part of it.`);
+    if (p.promised) lines.push("", `What we can offer: ${p.promised}.`);
+    lines.push("", "Would you be open to a short conversation this week? Happy to share our proposal first.");
+  }
+  lines.push("", `Warm regards,${p.owner ? `\n${p.owner}` : ""}\n${club}`);
+  return lines.join("\n");
+}
+function renderPartners() {
+  const box = $("#partnerList"); if (!box) return;
+  if (!Array.isArray(store.partners)) store.partners = [];
+  const d = partnerData();
+  const sum = $("#partnerSummary");
+  if (sum) sum.textContent = d.overdue.length ? `${d.overdue.length} follow-up${d.overdue.length === 1 ? "" : "s"} late`
+    : d.due.length ? `${d.due.length} due soon` : d.all.length ? `${d.all.length} tracked` : "None yet";
+  const nextLabel = { "To contact": "Mark contacted", "Contacted": "Mark promised", "Promised": "Mark delivered",
+    "Delivered": "Thank-you sent", "Thanked": "Report sent", "Report sent": "Close loop", "Closed": "Reopen" };
+  box.innerHTML = d.all.length ? d.all.map((p) => {
+    const st = partnerStage(p);
+    const dd = daysUntil(p.nextFollowUp);
+    const dueBadge = !partnerOpen(p) || dd === null ? ""
+      : dd < 0 ? `<span class="badge warn">Follow-up ${-dd}d late · ${esc(p.nextFollowUp)}</span>`
+      : dd === 0 ? '<span class="badge warn">Follow up today</span>'
+      : dd <= 3 ? `<span class="badge warn">Follow up in ${dd}d · ${esc(p.nextFollowUp)}</span>`
+      : `<span class="badge">Follow up ${esc(p.nextFollowUp)}</span>`;
+    return `<article class="item">
+     <div class="row"><h3>${esc(p.org)}</h3>
+     <button class="delete" type="button" data-del="partners:${p.id}">Delete</button></div>
+     <p><span class="badge ${st === "Closed" || st === "Report sent" ? "good" : ""}">${esc(st)}</span>${dueBadge}${p.event ? `<span class="badge">${esc(p.event)}</span>` : ""}</p>
+     <p class="muted">${p.contact ? `Contact: ${esc(p.contact)}` : "No contact named"}${p.owner ? ` · our owner: ${esc(p.owner)}` : " · nobody owns this yet"}${p.lastContact ? ` · last contact ${esc(p.lastContact)}` : ""}${p.promised ? `<br>Promised: ${esc(p.promised)}` : ""}</p>
+     <div class="welcome-steps">
+       <button type="button" class="chip step-chip ${p.thankYouOn ? "done" : ""}" data-partner-step="${p.id}:thankYouOn" aria-pressed="${!!p.thankYouOn}">${p.thankYouOn ? "✓ " : ""}Thank-you sent${p.thankYouOn ? ` · ${esc(p.thankYouOn)}` : ""}</button>
+       <button type="button" class="chip step-chip ${p.reportOn ? "done" : ""}" data-partner-step="${p.id}:reportOn" aria-pressed="${!!p.reportOn}">${p.reportOn ? "✓ " : ""}Report sent${p.reportOn ? ` · ${esc(p.reportOn)}` : ""}</button>
+     </div>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-partner-next="${p.id}">${nextLabel[st]}</button>
+       <button class="btn small-btn" type="button" data-partner-copy="${p.id}">Copy message</button>
+       ${partnerOpen(p) ? `<button class="btn small-btn" type="button" data-partner-snooze="${p.id}">Follow up in 7 days</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No sponsors tracked yet", " Add the first one above — who contacted whom, what was promised, and the next follow-up date.");
+}
+$("#partnerForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const org = String(f.get("org") || "").trim();
+  if (!org) { showToast("Name the organisation first"); return; }
+  if (!Array.isArray(store.partners)) store.partners = [];
+  store.partners.unshift({ id: uid(), org,
+    contact: String(f.get("contact") || "").trim(),
+    owner: String(f.get("owner") || "").trim(),
+    event: String(f.get("event") || "").trim(),
+    promised: String(f.get("promised") || "").trim(),
+    status: String(f.get("status") || "To contact"),
+    nextFollowUp: String(f.get("nextFollowUp") || ""),
+    lastContact: "", thankYouOn: "", reportOn: "" });
+  save("partners", store.partners);
+  logActivity(`Sponsor tracked: ${org}`, "pr", false);
+  e.target.reset(); renderAll();
+  showToast(`${org} tracked — follow-ups will surface in Needs attention`);
+});
+
+/* Busy weeks */
+function busyData() {
+  const all = [...arrOf("busyPeriods")]
+    .filter((b) => b.member && b.from && b.to)
+    .sort((a, b) => String(a.from).localeCompare(String(b.from)));
+  const today = todayISO();
+  return { all,
+    active: all.filter((b) => b.from <= today && today <= b.to),
+    upcoming: all.filter((b) => b.from > today),
+    past: all.filter((b) => b.to < today) };
+}
+function busyFor(name, dateISO) {
+  const n = String(name || "").trim().toLowerCase();
+  if (!n) return null;
+  const day = dateISO || todayISO();
+  return arrOf("busyPeriods").find((b) =>
+    String(b.member || "").trim().toLowerCase() === n && b.from && b.to && b.from <= day && day <= b.to) || null;
+}
+function busyClashData() {
+  return arrOf("tasks").filter((t) => !t.done && t.due && taskOwner(t))
+    .map((task) => ({ task, period: busyFor(taskOwner(task), task.due) }))
+    .filter((x) => x.period)
+    .sort((a, b) => String(a.task.due).localeCompare(String(b.task.due)));
+}
+function renderBusy() {
+  const box = $("#busyList"); if (!box) return;
+  if (!Array.isArray(store.busyPeriods)) store.busyPeriods = [];
+  const d = busyData();
+  const sum = $("#busySummary");
+  if (sum) sum.textContent = d.active.length ? `${d.active.length} busy now`
+    : d.upcoming.length ? `${d.upcoming.length} coming` : "Nobody marked";
+  const row = (b, badge, warn) => `<div class="follow-row quiet-row">
+    <span><strong>${esc(b.member)}</strong>
+    <small>${esc(b.kind)} · ${esc(b.from)} to ${esc(b.to)}${b.note ? ` · ${esc(b.note)}` : ""}</small></span>
+    <span class="button-row"><span class="badge ${warn ? "warn" : ""}">${badge}</span>
+    <button class="btn small-btn" type="button" data-del="busyPeriods:${b.id}">Remove</button></span></div>`;
+  const rows = [
+    ...d.active.map((b) => row(b, `Busy until ${b.to}`, true)),
+    ...d.upcoming.map((b) => { const dd = daysUntil(b.from);
+      return row(b, dd === 1 ? "Starts tomorrow" : `Starts in ${dd}d`, dd <= 7); })
+  ];
+  box.innerHTML = (rows.length ? `<div class="follow-list">${rows.join("")}</div>`
+    : emptyState("No busy periods marked", " Exams coming? Mark them here before tasks land on the wrong person."))
+    + (d.past.length ? `<p class="muted small">${d.past.length} past period${d.past.length === 1 ? "" : "s"} kept for the record. <button class="btn small-btn" type="button" data-busy-clear-past="1">Clear past</button></p>` : "");
+}
+$("#busyForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const member = String(f.get("member") || "").trim();
+  const from = String(f.get("from") || ""), to = String(f.get("to") || "");
+  if (!member || !from || !to) { showToast("Who, from when, until when?"); return; }
+  if (to < from) { showToast("End date must be after the start date"); return; }
+  if (!Array.isArray(store.busyPeriods)) store.busyPeriods = [];
+  const overlap = store.busyPeriods.some((b) =>
+    String(b.member || "").trim().toLowerCase() === member.toLowerCase() && b.from <= to && from <= b.to);
+  store.busyPeriods.unshift({ id: uid(), member, kind: String(f.get("kind") || "Busy"),
+    from, to, note: String(f.get("note") || "").trim() });
+  save("busyPeriods", store.busyPeriods);
+  logActivity(`Busy period: ${member} (${from} to ${to})`, "club", false);
+  e.target.reset(); renderAll();
+  showToast(overlap ? `${member} already had a busy period overlapping — both kept`
+    : `${member} marked busy — Load check will route around them`);
+});
+
+/* Event photos + consent */
+function mediaData(event) {
+  const m = (event && event.media) || {};
+  const holders = Array.isArray(m.holders) ? m.holders : [];
+  const pending = holders.filter((h) => !h.collected).map((h) => h.name);
+  const collected = holders.length - pending.length;
+  const doNotPost = Array.isArray(m.doNotPost) ? m.doNotPost : [];
+  const consentOn = m.consentOn || "";
+  const ready = !!m.readyOn && holders.length > 0 && !pending.length && !!consentOn;
+  return { holders, pending, collected, doNotPost, consentOn, ready, readyOn: m.readyOn || "" };
+}
+function mediaStarted(event) {
+  const md = mediaData(event);
+  return md.holders.length > 0 || md.doNotPost.length > 0 || !!md.consentOn;
+}
+function mediaDueData() {
+  return arrOf("events")
+    .map((event) => ({ event, d: daysUntil(event.date), ...mediaData(event) }))
+    .filter((x) => x.d !== null && x.d <= 0 && x.d >= -14 && mediaStarted(x.event) && !x.ready)
+    .sort((a, b) => b.d - a.d);
+}
+function mediaRequestText(event) {
+  /* Names only the people still holding photos. The do-not-post
+     list is deliberately never in this text. */
+  const club = profile && profile.club ? profile.club : "our club";
+  const md = mediaData(event);
+  const lines = [`Hi ${namesLine(md.pending, 10)}, photo request from ${club}:`, "",
+    `Please share your photos/videos from ${event.name}${event.date ? ` (${event.date})` : ""} in our shared folder, or send the best ones here.`,
+    "", "Once everything is in and we have checked consent, we will post the recap. Thank you for capturing the day!"];
+  return lines.join("\n");
+}
+function mediaBlock(x) {
+  const md = mediaData(x);
+  const d = daysUntil(x.date);
+  const summary = md.ready ? "Photos & consent · ready to post ✓"
+    : md.holders.length ? `Photos & consent · ${md.collected}/${md.holders.length} collected${md.pending.length ? ` · waiting on ${namesLine(md.pending, 3)}` : ""}${md.consentOn ? "" : " · consent check open"}`
+    : "Photos & consent · who holds the photos?";
+  const holderRows = md.holders.map((h) => `<div class="media-holder">
+      <button type="button" class="chip step-chip ${h.collected ? "done" : ""}" data-media-collected="${x.id}:${h.id}" aria-pressed="${!!h.collected}">${h.collected ? "✓ Collected" : "Not collected"} · ${esc(h.name)}</button>
+      <button class="delete" type="button" data-media-holder-del="${x.id}:${h.id}">Remove</button>
+    </div>`).join("");
+  const recapPost = arrOf("posts").find((p) => p.mediaEventId === x.id);
+  return `<details class="attendance media" ${!md.ready && mediaStarted(x) && d !== null && d <= 0 && d >= -7 ? "open" : ""}>
+    <summary>${esc(summary)}</summary>
+    <p class="muted small">Photos scatter across phones after every event. List who holds them, tap when collected, and check the do-not-post list before anything goes public. Ready to post unlocks only when every set is in and consent is checked.</p>
+    ${holderRows}
+    <div class="buddy-row">
+      <input id="media-holder-${esc(x.id)}" list="memberNames" placeholder="Who has photos? e.g. Sara (camera)" aria-label="Photo holder for ${esc(x.name)}">
+      <button class="btn small-btn" type="button" data-media-holder-add="${x.id}">Add holder</button>
+    </div>
+    <div class="buddy-row">
+      <input id="media-donotpost-${esc(x.id)}" placeholder="Asked not to be posted (names, comma separated)" value="${esc(md.doNotPost.join(", "))}" aria-label="Do not post list for ${esc(x.name)}">
+      <button class="btn small-btn" type="button" data-media-donotpost-save="${x.id}">Save list</button>
+    </div>
+    ${md.doNotPost.length ? `<p class="muted small"><span class="badge warn">Do not post: ${esc(md.doNotPost.join(", "))}</span> Keep this inside the club — it never goes into copy-out texts.</p>` : ""}
+    <div class="welcome-steps">
+      <button type="button" class="chip step-chip ${md.consentOn ? "done" : ""}" data-media-consent="${x.id}" aria-pressed="${!!md.consentOn}">${md.consentOn ? "✓ " : ""}Consent checked${md.consentOn ? ` · ${esc(md.consentOn)}` : " — do-not-post list reviewed"}</button>
+      <button type="button" class="chip step-chip ${md.ready ? "done" : ""}" data-media-ready="${x.id}" aria-pressed="${md.ready}">${md.ready ? "✓ Ready to post" : "Mark ready to post"}</button>
+    </div>
+    <div class="button-row">
+      ${md.pending.length ? `<button class="btn small-btn" type="button" data-media-copy="${x.id}">Copy photo request</button>` : ""}
+      ${md.ready && !recapPost ? `<button class="btn small-btn" type="button" data-media-post="${x.id}">Create recap post (PR pipeline)</button>` : ""}
+      ${recapPost ? `<span class="badge good">Recap post in PR · ${esc(postStatus(recapPost))}</span>` : ""}
+    </div>
+  </details>`;
+}
+document.addEventListener("click", async (e) => {
+  const pNext = e.target.closest("[data-partner-next]");
+  if (pNext) {
+    const p = arrOf("partners").find((x) => x.id === pNext.dataset.partnerNext); if (!p) return;
+    const st = partnerStage(p);
+    const i = PARTNER_STAGES.indexOf(st);
+    p.status = st === "Closed" ? "To contact" : PARTNER_STAGES[Math.min(i + 1, PARTNER_STAGES.length - 1)];
+    if (p.status === "Contacted" || p.status === "Promised") p.lastContact = todayISO();
+    if (p.status === "Thanked" && !p.thankYouOn) p.thankYouOn = todayISO();
+    if (p.status === "Report sent" && !p.reportOn) p.reportOn = todayISO();
+    save("partners", store.partners);
+    logActivity(`Sponsor ${p.org}: ${p.status}`, "pr", false);
+    renderAll(); showToast(`${p.org} — ${p.status}`); return;
+  }
+  const pStep = e.target.closest("[data-partner-step]");
+  if (pStep) {
+    const [id, key] = pStep.dataset.partnerStep.split(":");
+    const p = arrOf("partners").find((x) => x.id === id);
+    if (!p || !["thankYouOn", "reportOn"].includes(key)) return;
+    p[key] = p[key] ? "" : todayISO();
+    save("partners", store.partners); renderAll();
+    showToast(p[key] ? "Step done" : "Step reopened"); return;
+  }
+  const pSnooze = e.target.closest("[data-partner-snooze]");
+  if (pSnooze) {
+    const p = arrOf("partners").find((x) => x.id === pSnooze.dataset.partnerSnooze); if (!p) return;
+    const base = new Date(); base.setDate(base.getDate() + 7);
+    p.nextFollowUp = todayISO(base);
+    save("partners", store.partners); renderAll();
+    showToast(`Next follow-up with ${p.org}: ${p.nextFollowUp}`); return;
+  }
+  const pCopy = e.target.closest("[data-partner-copy]");
+  if (pCopy) {
+    const p = arrOf("partners").find((x) => x.id === pCopy.dataset.partnerCopy); if (!p) return;
+    await shareOrCopy(partnerText(p), pCopy, "Message copied — send it to the contact directly");
+    if (partnerStage(p) === "To contact") { p.status = "Contacted"; p.lastContact = todayISO(); save("partners", store.partners); renderAll(); }
+    return;
+  }
+  if (e.target.closest("[data-busy-clear-past]")) {
+    const today = todayISO();
+    store.busyPeriods = arrOf("busyPeriods").filter((b) => b.to >= today);
+    save("busyPeriods", store.busyPeriods); renderAll(); showToast("Past busy periods cleared"); return;
+  }
+  const evOf = (id) => arrOf("events").find((x) => x.id === id);
+  const mediaOf = (ev) => { if (!ev.media || typeof ev.media !== "object") ev.media = {};
+    if (!Array.isArray(ev.media.holders)) ev.media.holders = [];
+    if (!Array.isArray(ev.media.doNotPost)) ev.media.doNotPost = []; return ev.media; };
+  const holderAdd = e.target.closest("[data-media-holder-add]");
+  if (holderAdd) {
+    const ev = evOf(holderAdd.dataset.mediaHolderAdd); if (!ev) return;
+    const input = document.getElementById(`media-holder-${ev.id}`);
+    const name = input ? input.value.trim() : "";
+    if (!name) { showToast("Who has the photos?"); input?.focus(); return; }
+    const m = mediaOf(ev);
+    if (m.holders.some((h) => h.name.toLowerCase() === name.toLowerCase())) { showToast(`${name} is already listed`); return; }
+    m.holders.push({ id: uid(), name, collected: false });
+    m.readyOn = "";
+    save("events", store.events); renderAll();
+    showToast(`${name} listed — tap when their photos are in`); return;
+  }
+  const holderToggle = e.target.closest("[data-media-collected]");
+  if (holderToggle) {
+    const [eid, hid] = holderToggle.dataset.mediaCollected.split(":");
+    const ev = evOf(eid); if (!ev) return;
+    const h = mediaOf(ev).holders.find((x) => x.id === hid); if (!h) return;
+    h.collected = !h.collected;
+    if (!h.collected) ev.media.readyOn = "";
+    save("events", store.events); renderAll();
+    const md = mediaData(ev);
+    showToast(h.collected ? `Collected from ${h.name} (${md.collected}/${md.holders.length})` : `${h.name} back to not collected`); return;
+  }
+  const holderDel = e.target.closest("[data-media-holder-del]");
+  if (holderDel) {
+    const [eid, hid] = holderDel.dataset.mediaHolderDel.split(":");
+    const ev = evOf(eid); if (!ev) return;
+    const m = mediaOf(ev);
+    m.holders = m.holders.filter((x) => x.id !== hid);
+    m.readyOn = "";
+    save("events", store.events); renderAll(); showToast("Holder removed"); return;
+  }
+  const dnpSave = e.target.closest("[data-media-donotpost-save]");
+  if (dnpSave) {
+    const ev = evOf(dnpSave.dataset.mediaDonotpostSave); if (!ev) return;
+    const raw = document.getElementById(`media-donotpost-${ev.id}`)?.value || "";
+    const m = mediaOf(ev);
+    m.doNotPost = [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];
+    /* A changed do-not-post list invalidates a previous consent check. */
+    if (m.consentOn) { m.consentOn = ""; m.readyOn = ""; }
+    save("events", store.events); renderAll();
+    showToast(m.doNotPost.length ? `Do-not-post list saved (${m.doNotPost.length}) — check consent again before posting` : "Do-not-post list cleared"); return;
+  }
+  const consent = e.target.closest("[data-media-consent]");
+  if (consent) {
+    const ev = evOf(consent.dataset.mediaConsent); if (!ev) return;
+    const m = mediaOf(ev);
+    m.consentOn = m.consentOn ? "" : todayISO();
+    if (!m.consentOn) m.readyOn = "";
+    save("events", store.events); renderAll();
+    showToast(m.consentOn ? "Consent checked against the do-not-post list" : "Consent check reopened"); return;
+  }
+  const readyBtn = e.target.closest("[data-media-ready]");
+  if (readyBtn) {
+    const ev = evOf(readyBtn.dataset.mediaReady); if (!ev) return;
+    const m = mediaOf(ev), md = mediaData(ev);
+    if (md.ready) { m.readyOn = ""; save("events", store.events); renderAll(); showToast("No longer marked ready"); return; }
+    if (!md.holders.length) { showToast("Add who holds the photos first"); return; }
+    if (md.pending.length) { showToast(`Still waiting on photos from ${namesLine(md.pending, 3)}`); return; }
+    if (!md.consentOn) { showToast("Check consent against the do-not-post list first"); return; }
+    m.readyOn = todayISO();
+    save("events", store.events);
+    logActivity(`Photos ready to post: ${ev.name}`, "events", false);
+    renderAll(); showToast("Ready to post — create the recap in the PR pipeline"); return;
+  }
+  const mediaCopy = e.target.closest("[data-media-copy]");
+  if (mediaCopy) {
+    const ev = evOf(mediaCopy.dataset.mediaCopy); if (!ev) return;
+    await shareOrCopy(mediaRequestText(ev), mediaCopy, "Photo request copied. Paste in WhatsApp or Messenger"); return;
+  }
+  const mediaPost = e.target.closest("[data-media-post]");
+  if (mediaPost) {
+    const ev = evOf(mediaPost.dataset.mediaPost); if (!ev) return;
+    if (!mediaData(ev).ready) { showToast("Collect photos and check consent first"); return; }
+    if (arrOf("posts").some((p) => p.mediaEventId === ev.id)) { showToast("Recap post already in the PR pipeline"); go("pr"); return; }
+    if (!Array.isArray(store.posts)) store.posts = [];
+    const due = new Date(); due.setDate(due.getDate() + 1);
+    const review = new Date(); review.setDate(review.getDate() + 2);
+    store.posts.unshift({ id: uid(), title: `${ev.name} recap`, platform: "Facebook",
+      date: todayISO(due), status: "Draft", owner: "", approver: "",
+      reviewBy: todayISO(review), mediaEventId: ev.id });
+    save("posts", store.posts);
+    logActivity(`Recap post created: ${ev.name}`, "pr", false);
+    renderAll(); go("pr");
+    showToast("Recap post added as Draft — name an owner and approver"); return;
   }
 });
 
@@ -2342,7 +2781,7 @@ function searchIndex() {
     ...store.members.map((m) => ({ title: m.name, sub: `${m.role} · ${m.wing}`, kind: "members" })),
     ...store.events.map((x) => ({ title: x.name, sub: `Event · ${fmtDate(x.date)}`, kind: "events" })),
     ...store.tasks.map((x) => ({ title: x.title, sub: `Task · ${x.owner || "Unassigned"}`, kind: "events" })),
-    ...store.posts.map((x) => ({ title: x.title, sub: `${x.platform} · ${x.status}`, kind: "pr" })),
+    ...(store.posts || []).map((x) => ({ title: x.title, sub: `${x.platform} · ${postStatus(x)}`, kind: "pr" })),
     ...store.docs.map((x) => ({ title: x.title, sub: x.category, kind: "docs" })),
     ...store.meetings.map((x) => ({ title: x.title, sub: `Meeting · ${fmtDate(x.date)}`, kind: "meetings" })),
     ...store.opportunities.map((x) => ({ title: x.title, sub: `Deadline · ${fmtDate(x.deadline)}`, kind: "opportunities" })),
@@ -2358,7 +2797,12 @@ function searchIndex() {
     { title: "Shout-outs", sub: "Thank people specifically, spread the thanks", kind: "club" },
     ...(store.shoutouts || []).map((x) => ({ title: `Shout-out: ${x.member}`, sub: shortText(x.what, 60), kind: "club" })),
     ...store.events.filter((x) => hasDebrief(x)).map((x) => ({ title: `Debrief: ${x.name}`, sub: "Keep / Stop / Start", kind: "events" })),
-    ...(store.messages || []).filter((x) => x.mustSee).map((x) => ({ title: x.text.slice(0, 60), sub: "Must-see update", kind: "talk" }))
+    ...(store.messages || []).filter((x) => x.mustSee).map((x) => ({ title: x.text.slice(0, 60), sub: "Must-see update", kind: "talk" })),
+    { title: "Sponsors & partners", sub: "Follow-ups, promises, thank-you and report", kind: "pr" },
+    ...(store.partners || []).map((x) => ({ title: x.org, sub: `Sponsor · ${x.status}${x.nextFollowUp ? " · follow up " + x.nextFollowUp : ""}`, kind: "pr" })),
+    { title: "Busy weeks", sub: "Exams and away periods — who not to load", kind: "club" },
+    ...(store.busyPeriods || []).map((x) => ({ title: `${x.member} — ${x.kind}`, sub: `Busy ${x.from} to ${x.to}`, kind: "club" })),
+    ...arrOf("events").filter((x) => mediaStarted(x)).map((x) => ({ title: `Photos: ${x.name}`, sub: mediaData(x).ready ? "Collected, consent checked, ready to post" : "Photo collection / consent open", kind: "events" }))
   ];
 }
 function renderSearch() {

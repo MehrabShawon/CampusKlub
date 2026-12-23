@@ -59,6 +59,8 @@ window.CAMPUSKIT_SEED = {
   dues: [],
   shoutouts: [],
   suggestions: [],
+  partners: [],
+  busyPeriods: [],
   roleCards: [
     { id: "role1", role: "Treasurer", holder: "Demo Member Four", backup: "Demo Member One",
       responsibilities: "Fees, budget and receipts. Reports the balance at each meeting.",

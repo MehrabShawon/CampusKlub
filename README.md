@@ -66,6 +66,13 @@ checklists and deadline tracking.
   visible gaps and double-booking warnings; members can send
   truly anonymous suggestions that leaders triage and answer
   with "You asked, we did".
+- **Sponsors, busy weeks, photo consent** — every sponsor or
+  partner has one named owner, the promise in writing, a next
+  follow-up date and thank-you/report steps; members mark exam
+  and busy periods so Load check routes work around them; each
+  event tracks who holds the photos, who asked not to be
+  posted, and only unlocks "ready to post" when collection and
+  consent are both done.
 - **Documents** — constitution, templates and handover notes.
 - **Opportunities** — campus ambassador, fellowship and
   competition deadlines with days-left badges.
@@ -718,3 +725,47 @@ tellsafe.app member feedback).
   reads "No deadline set" instead of "Closed". Names only in
   every copy-out; female phone numbers and AI keys still never
   sync or export.
+
+## v3.9.0 — Sponsor follow-ups, busy weeks, photo consent
+
+Research: sponsors renew when the club closes the loop fast — a
+thank-you plus a short post-event report (attendance, photos,
+what was delivered) within about 48 hours; going dark after the
+event reads as disinterest (joincampuslink.com campus sponsor
+guide; classplay.study sponsorship follow-up). Exam periods are
+when student volunteers vanish and tasks pile onto whoever is
+still visible. Event photos scatter across members' phones, and
+the person who asked not to be posted is remembered by nobody at
+posting time (getcommunal.com photo release / consent log;
+escsa.org.uk club photo policy).
+
+- Sponsor / partner tracker (PR page): organisation, contact
+  person, one named owner on our side, what we promised, status
+  To contact → Contacted → Promised → Delivered → Thanked →
+  Report sent → Closed, next follow-up date with overdue flags,
+  thank-you/report step chips, a 7-day snooze, and a copy-ready
+  message that changes with the stage. Due follow-ups surface
+  in Needs attention and Copy nudge. No phone numbers stored.
+- Busy weeks (Club page): members mark exam / busy / travel
+  periods once. Load check stops suggesting people who are busy
+  now, task cards flag "Owner busy then", shift assignment warns
+  when someone is busy on the event date, quiet-member check-ins
+  skip people who already told the club why, and tasks due
+  inside a busy period appear in Needs attention asking who can
+  cover. Past periods can be cleared in one tap.
+- Photo collection + consent (Events page, per event): who
+  holds photos and whether each set is collected, a do-not-post
+  list (names, kept inside the club, never in copy-out texts),
+  a consent-checked step that resets if the list changes, and
+  "ready to post" that only unlocks when every set is in and
+  consent is checked. One tap then creates the recap post as a
+  Draft in the PR approval pipeline. Uncollected photos from
+  recent events surface in Needs attention and Copy nudge.
+- Handover pack gains sponsors (with thank-you/report status),
+  current and coming busy weeks, and photo/consent status per
+  event. Fixes: tool counts and post search no longer break on
+  a workspace missing a collection or carrying the old "Ready"
+  label; event checklist progress cannot exceed 100%; member
+  filter chips no longer show blank teams/roles. Names only in
+  every copy-out; female phone numbers and AI keys still never
+  sync or export, and the suggestion box stays anonymous.

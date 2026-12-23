@@ -1352,3 +1352,8 @@ html[data-theme="dark"] .hero .btn.primary,html[data-theme="dark"] .hero .btn{co
 @media(min-width:560px){.shift-add{grid-template-columns:1fr 1fr}.shift-add label:first-child{grid-column:1/-1}}
 .suggestion-response{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 2px}
 .suggestion-response input{flex:1;min-width:180px;min-height:44px}
+
+/* v3.9: sponsors, busy weeks, photo consent */
+.media-holder{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.media-holder .step-chip{flex:1;min-width:180px;justify-content:flex-start;text-align:left}
+.media .buddy-row input{flex:1;min-width:180px;min-height:44px}

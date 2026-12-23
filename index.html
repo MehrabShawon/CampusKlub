@@ -107,7 +107,7 @@
   <section class="view" id="view-pr">
     <div class="page-head" data-head="pr"><div><h1>PR</h1><p>Releases, coverage, posts.</p></div></div>
 
-    <div class="chip-row subnav"><button class="chip" data-scroll-to="prForm">Press release</button><button class="chip" data-scroll-to="coverageForm">Coverage</button><button class="chip" data-scroll-to="postForm">Posts</button></div>
+    <div class="chip-row subnav"><button class="chip" data-scroll-to="prForm">Press release</button><button class="chip" data-scroll-to="coverageForm">Coverage</button><button class="chip" data-scroll-to="postForm">Posts</button><button class="chip" data-scroll-to="partnerForm">Sponsors</button></div>
     <form class="card form" id="prForm">
       <h2>Press release</h2>
       <label>Release type
@@ -157,6 +157,22 @@
       <p class="muted small">Draft → In review → Approved → Posted. One named approver, one review date — no post stuck waiting on everyone and no one.</p>
       <button class="btn primary" type="submit">Add post</button>
     </form>
+    <form class="card form" id="partnerForm">
+      <h2>Sponsors &amp; partners</h2>
+      <p class="muted">Who contacted whom, what was promised, and when to follow up — so a sponsor never hears silence after the event. Thank-you and a short report within about 48 hours is what brings partners back. Names only; no phone numbers are stored here.</p>
+      <label>Organisation <input name="org" required placeholder="e.g. City Bank, Print House, Alumni Association"></label>
+      <label>Contact person <input name="contact" placeholder="e.g. Ms Rahman, Marketing"></label>
+      <label>Contacted by (our member) <input name="owner" list="memberNames" placeholder="One person owns this relationship"></label>
+      <label>For which event / purpose <input name="event" placeholder="e.g. Orientation Day"></label>
+      <label>What we promised them <input name="promised" placeholder="e.g. Logo on backdrop, 2 posts, report with photos"></label>
+      <label>Status
+        <select name="status"><option>To contact</option><option>Contacted</option><option>Promised</option><option>Delivered</option></select>
+      </label>
+      <label>Next follow-up <input name="nextFollowUp" type="date"></label>
+      <button class="btn primary" type="submit">Add sponsor / partner</button>
+    </form>
+    <div class="card"><div class="row"><h2>Follow-ups</h2><span id="partnerSummary"></span></div><div id="partnerList" class="stack"></div></div>
+
     <div class="card"><h2>Posts</h2><div class="chip-row" data-chip-group="posts"><button class="chip active" data-post-filter="All">All</button><button class="chip" data-post-filter="Draft">Draft</button><button class="chip" data-post-filter="In review">In review</button><button class="chip" data-post-filter="Approved">Approved</button><button class="chip" data-post-filter="Posted">Posted</button></div><div id="postList" class="stack"></div></div>
   </section>
 
@@ -355,6 +371,23 @@
         <button class="btn primary" id="copyLoadBtn" type="button">Copy suggestion</button>
       </div>
       <p class="muted small">Names only — phone numbers are never included.</p>
+    </article>
+
+    <div class="section-head"><h2>Busy weeks</h2><span id="busySummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Exams and busy weeks are normal — the problem is tasks landing on someone mid-exam because nobody knew. Mark a busy period here and Load check will stop suggesting that person, tasks due inside the period get flagged, and Needs attention asks who can cover. No reason details needed beyond the kind.</p>
+      <form class="mini-form" id="busyForm">
+        <label>Who? <input name="member" list="memberNames" required placeholder="One person"></label>
+        <label>Kind
+          <select name="kind"><option>Exams</option><option>Busy</option><option>Travel</option><option>Family</option><option>Other</option></select>
+        </label>
+        <label>From <input name="from" type="date" required></label>
+        <label>Until <input name="to" type="date" required></label>
+        <label>Note (optional) <input name="note" placeholder="e.g. Final exams, back after"></label>
+        <button class="btn primary" type="submit">Mark busy period</button>
+      </form>
+      <div id="busyList" class="stack compact-stack"></div>
+      <p class="muted small">Names and dates only — phone numbers are never included.</p>
     </article>
 
     <div class="section-head"><h2>Quiet members</h2><span id="quietSummary"></span></div>
