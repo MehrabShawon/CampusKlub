@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.7.0";
+const APP_VERSION = "3.8.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -161,6 +161,7 @@ document.addEventListener("click", (e) => {
   const delBtn = e.target.closest("[data-del]");
   if (delBtn) {
     const [key, id] = delBtn.dataset.del.split(":");
+    if (!Array.isArray(store[key])) return;
     store[key] = store[key].filter((x) => x.id !== id);
     save(key, store[key]);
     logActivity("Removed an item", key, false);
@@ -328,6 +329,7 @@ function addFromForm(formId, key, render) {
   $(formId).addEventListener("submit", (e) => {
     e.preventDefault();
     const item = { id: uid(), ...Object.fromEntries(new FormData(e.target)) };
+    if (!Array.isArray(store[key])) store[key] = [];
     store[key].unshift(item);
     save(key, store[key]);
     e.target.reset();
@@ -357,10 +359,30 @@ function renderCoverage() {
   ).join("") : emptyState("No coverage yet"," Add your first news mention above.");
 }
 function renderPosts() {
-  const sorted = [...store.posts].filter((x) => postFilter === "All" || x.status === postFilter).sort((a, b) => a.date.localeCompare(b.date));
-  $("#postList").innerHTML = sorted.length ? sorted.map((x) =>
-    itemCard("posts", x, x.title, `<span class="badge">${esc(x.platform)}</span><span class="badge">${esc(x.date)}</span><span class="badge">${esc(x.status)}</span> <button class="chip" type="button" data-post-next="${x.id}">${x.status === "Posted" ? "Reopen" : "Mark next"}</button>`)
-  ).join("") : emptyState("No posts yet"," Plan your first post above.");
+  if (!Array.isArray(store.posts)) store.posts = [];
+  const sorted = [...store.posts]
+    .filter((x) => postFilter === "All" || postStatus(x) === postFilter)
+    .sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  const nextLabel = { "Draft": "Send for review", "In review": "Approve", "Approved": "Mark posted", "Posted": "Reopen" };
+  $("#postList").innerHTML = sorted.length ? sorted.map((x) => {
+    const st = postStatus(x);
+    const reviewLate = st === "In review" && daysUntil(x.reviewBy) !== null && daysUntil(x.reviewBy) < 0;
+    const datePassed = st !== "Posted" && daysUntil(x.date) !== null && daysUntil(x.date) < 0;
+    const waiting = st === "In review"
+      ? `Waiting on ${esc(x.approver || "an approver — name one")}${x.reviewBy ? ` · review by ${esc(x.reviewBy)}` : ""}`
+      : st === "Approved" && x.approvedBy ? `Approved by ${esc(x.approvedBy)}${x.approvedOn ? ` on ${esc(x.approvedOn)}` : ""}`
+      : st === "Draft" && x.changesRequestedOn ? `Changes requested ${esc(x.changesRequestedOn)}${Number(x.rounds) > 1 ? ` · round ${Number(x.rounds)}` : ""} — fix, then send again`
+      : "";
+    return `<article class="item"><div class="row card-title">${cardIcon("posts")}<h3>${esc(x.title)}</h3>
+     <button class="delete" type="button" data-del="posts:${x.id}">Delete</button></div>
+     <p><span class="badge">${esc(x.platform || "Post")}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge ${st === "Posted" || st === "Approved" ? "good" : ""}">${esc(st)}</span>${reviewLate ? '<span class="badge warn">Review overdue</span>' : ""}${datePassed ? '<span class="badge warn">Post date passed</span>' : ""}</p>
+     <p class="muted">${x.owner ? `Owner: ${esc(x.owner)}` : "No owner yet"}${x.approver ? ` · Approver: ${esc(x.approver)}` : ""}${waiting ? `<br>${waiting}` : ""}</p>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-post-next="${x.id}">${nextLabel[st]}</button>
+       ${st === "In review" ? `<button class="btn small-btn" type="button" data-post-changes="${x.id}">Request changes</button>
+       <button class="btn small-btn" type="button" data-post-remind="${x.id}">Copy review request</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No posts yet"," Plan your first post above.");
 }
 
 /* ---------- events and tasks ---------- */
@@ -403,6 +425,7 @@ function renderEvents() {
        <p><button class="btn" type="button" data-event-remind="${x.id}">Copy day-before reminder</button></p>` : ""}
      ${!upcoming && rsvp.going && came ? `<p class="muted small">Show-up: ${came} came of ${rsvp.going} signed up (${Math.round(came / rsvp.going * 100)}%).</p>` : ""}
      ${dUntil !== null && dUntil <= 0 ? debriefBlock(x) : ""}
+     ${shiftBlock(x)}
      <details class="attendance"><summary>Attendance · ${(x.attendance || []).length} checked in</summary>
        <div class="attend-grid">${store.members.length ? store.members.map((m) => `<button type="button" class="chip ${(x.attendance || []).includes(m.id) ? "active" : ""}" data-attend="${x.id}:${m.id}" aria-pressed="${(x.attendance || []).includes(m.id)}">${esc(m.name)}</button>`).join("") : "<p class=\"muted small\">Add members first.</p>"}</div>
        <p><button class="btn" type="button" data-share-event="${x.id}">Copy check-in text</button>
@@ -594,13 +617,13 @@ function renderDocs() {
 }
 function renderOpps() {
   const today = new Date(); today.setHours(0, 0, 0, 0);
-  const sorted = [...store.opportunities].filter((x) => oppFilter === "all" || (oppFilter === "saved" && savedOpps.includes(x.id)) || (oppFilter === "urgent" && (new Date(x.deadline + "T00:00:00") - today) / 86400000 <= 14 && (new Date(x.deadline + "T00:00:00") - today) >= 0)).sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const sorted = [...store.opportunities].filter((x) => oppFilter === "all" || (oppFilter === "saved" && savedOpps.includes(x.id)) || (oppFilter === "urgent" && (new Date(x.deadline + "T00:00:00") - today) / 86400000 <= 14 && (new Date(x.deadline + "T00:00:00") - today) >= 0)).sort((a, b) => String(a.deadline || "9999").localeCompare(String(b.deadline || "9999")));
   $("#oppList").innerHTML = sorted.map((x) => {
-    const days = Math.round((new Date(x.deadline + "T00:00:00") - today) / 86400000);
-    const label = days < 0 ? "Closed" : days === 0 ? "Closes today" : `${days} days left`;
+    const days = x.deadline ? Math.round((new Date(x.deadline + "T00:00:00") - today) / 86400000) : null;
+    const label = days === null ? "No deadline set" : days < 0 ? "Closed" : days === 0 ? "Closes today" : `${days} days left`;
     return `<article class="item"><div class="row card-title">${cardIcon("opportunities")}<h3>${esc(x.title)}</h3><button class="delete" type="button" data-del="opportunities:${x.id}">Delete</button></div>
       <p class="muted">${esc(x.org || "")} · deadline ${esc(x.deadline)}</p>
-      <p><span class="badge ${days <= 7 ? "warn" : "good"}">${label}</span>
+      <p><span class="badge ${days !== null && days <= 7 ? "warn" : "good"}">${label}</span>
       <button class="chip ${savedOpps.includes(x.id) ? "active" : ""}" type="button" data-save-opp="${x.id}">${savedOpps.includes(x.id) ? "Saved" : "Save"}</button>
       ${x.link ? `<a class="chip" href="${esc(x.link)}" target="_blank" rel="noopener">Apply</a>` : ""} <button class="chip" type="button" data-copy="${esc("Reminder: " + x.title + " (" + (x.org||"") + ") closes " + x.deadline + (x.link ? " " + x.link : ""))}">Copy reminder</button></p></article>`;
   }).join("") || emptyState("No opportunities yet"," Add a deadline above so nobody misses it.");
@@ -632,7 +655,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions();
 }
 
 
@@ -762,7 +785,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -818,13 +841,27 @@ function renderFollow() {
       return row("events", e.name, `Held ${e.date} · 5 minutes: what to keep, stop, start`,
         d === 1 ? "Yesterday" : `${d}d ago`, true);
     }), f.debriefDue.length),
+    group("Posts waiting for approval", f.approvals.waiting.map((p) => {
+      const late = daysUntil(p.reviewBy) !== null && daysUntil(p.reviewBy) < 0;
+      return row("pr", p.title,
+        `Waiting on ${p.approver || "an approver — name one"}${p.reviewBy ? ` · review by ${p.reviewBy}` : ""}${p.date ? ` · posts ${p.date}` : ""}`,
+        late ? "Review overdue" : "In review", late);
+    }), f.approvals.waiting.length),
+    group("Volunteer shifts still open", f.shiftGaps.map((x) =>
+      row("events", x.event.name,
+        `${x.gaps.map((g) => `${g.role}${g.start ? ` ${g.start}` : ""} needs ${g.missing} more`).join(" · ")}${x.conflicts.length ? ` · double-booked: ${namesLine(x.conflicts.map((c) => c.name))}` : ""}`,
+        x.d === 0 ? "Event today" : `Event in ${x.d}d`, true)), f.shiftGaps.length),
+    group("New suggestions to read", f.suggestions.fresh.length ? [
+      row("club", `${f.suggestions.fresh.length} anonymous suggestion${f.suggestions.fresh.length === 1 ? "" : "s"}`,
+        `Oldest waiting ${f.suggestions.oldestAge === 0 ? "since today" : `${f.suggestions.oldestAge}d`} · read and triage in Club → Suggestion box`,
+        "Read privately", true)] : [], f.suggestions.fresh.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0);
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -879,12 +916,23 @@ function nudgeText() {
     f.welcome.overdueRows.forEach((r) => lines.push(`- ${r.m.name} (joined ${r.age}d ago) — still needs: ${r.overdue.map((st) => st.label.toLowerCase()).join(", ")}`));
     lines.push("");
   }
+  if (f.approvals.waiting.length) {
+    lines.push("Posts waiting for approval — one approver each, please review:");
+    f.approvals.waiting.forEach((p) => lines.push(`- ${p.title} — waiting on ${p.approver || "an approver"}${p.reviewBy ? `, review by ${p.reviewBy}` : ""}${p.date ? `, posts ${p.date}` : ""}`));
+    lines.push("");
+  }
+  if (f.shiftGaps.length) {
+    lines.push("Volunteer shifts still open — who can take one?");
+    f.shiftGaps.forEach((x) => x.gaps.forEach((g) =>
+      lines.push(`- ${x.event.name} (${x.event.date}): ${g.role}${g.start ? ` ${g.start}${g.end ? `–${g.end}` : ""}` : ""} needs ${g.missing} more`)));
+    lines.push("");
+  }
   if (f.debriefDue.length) {
     lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -986,9 +1034,25 @@ function handoverText() {
     .sort((a, b) => a.date.localeCompare(b.date));
   const opps = arrOf("opportunities").filter((o) => { const d = daysUntil(o.deadline); return d !== null && d >= 0; })
     .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const pipe = arrOf("posts").filter((p) => postStatus(p) !== "Posted")
+    .sort((a, b) => String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  out.push(`POSTS IN THE PIPELINE (${pipe.length})`);
+  if (!pipe.length) out.push("- Nothing waiting. Draft → In review → Approved → Posted, one named approver per post.");
+  pipe.forEach((p) => out.push(`- ${p.title} [${postStatus(p)}]${p.platform ? ` · ${p.platform}` : ""}${p.date ? ` · posts ${p.date}` : ""}${p.owner ? ` · owner ${p.owner}` : ""}${p.approver ? ` · approver ${p.approver}` : " · NO APPROVER NAMED"}${p.reviewBy ? ` · review by ${p.reviewBy}` : ""}`));
+  out.push("");
+  const sugg = suggestionData();
+  out.push(`SUGGESTION BOX (${sugg.all.length} received, ${sugg.fresh.length} still new)`);
+  out.push("- Anonymous by design: no author is stored. Read new ones, triage, and announce what changed (You asked, we did) so members trust the box.");
+  sugg.all.filter((s) => s.status === "Planned" || s.status === "Done").slice(0, 10)
+    .forEach((s) => out.push(`- [${s.status}] ${s.topic}: ${shortText(s.text, 200)}${s.response ? ` — response: ${shortText(s.response, 200)}` : ""}`));
+  out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
-  events.forEach((e) => out.push(`- Event: ${e.name} · ${e.date}`));
+  events.forEach((e) => {
+    out.push(`- Event: ${e.name} · ${e.date}`);
+    const sd = shiftData(e);
+    sd.shifts.forEach((s) => out.push(`  Shift: ${s.role}${s.start ? ` ${s.start}${s.end ? `–${s.end}` : ""}` : ""} — ${(s.people || []).join(", ") || "nobody yet"} (${(s.people || []).length}/${s.needed || 1})`));
+  });
   opps.forEach((o) => out.push(`- Deadline: ${o.title}${o.org ? ` (${o.org})` : ""} · closes ${o.deadline}${o.link ? ` ${o.link}` : ""}`));
   out.push("", "ACCOUNTS AND ASSETS CHECKLIST",
     "Tick each one off together, outgoing and incoming leads side by side.",
@@ -1698,6 +1762,267 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- v3.8 approval pipeline, shift roster, suggestion box ----------
+   Research: content approvals stall not because approvers are slow
+   but because it is unclear who is next, feedback scatters across
+   chats, and no review deadline exists (heyorbit.tech approval
+   guide; socialagentry.com approval workflow). Fix: Draft -> In
+   review -> Approved -> Posted with ONE named approver, a review-by
+   date, request-changes rounds, and overdue reviews surfaced in
+   Needs attention. Old "Ready" posts read as Approved, so saved
+   data keeps working.
+   Event-day volunteering breaks as invisible gaps: a sign-up is
+   not a schedule, gaps nobody can see never get claimed, short
+   named shifts (about 2-3 hours) fill and finish best, and
+   no-shows are mostly forgetting (signupgenius volunteer guide;
+   signupspark.app shift guide). Fix: per-event shifts with role,
+   time, how many needed, tap-to-assign members, visible gaps,
+   double-booking conflicts, long-shift hint, copy-ready roster.
+   Members leave clubs quietly: complaining costs socially when
+   leaders are friends, and a suggestion box only works when
+   anonymity is technical (no author field at all) and members see
+   what changed (raayek.com student club feedback; tellsafe.app
+   member feedback). Fix: anonymous box with triage
+   (New -> Seen -> Planned -> Done) and a "You asked, we did"
+   copy-out. Suggestions are a count only in Needs attention and
+   never enter Copy nudge. Names only in every other copy-out;
+   phone numbers never enter these texts. */
+function postStatus(p) {
+  const s = String((p && p.status) || "Draft");
+  if (s === "Ready") return "Approved"; /* pre-v3.8 label */
+  return ["Draft", "In review", "Approved", "Posted"].includes(s) ? s : "Draft";
+}
+function approvalData() {
+  const posts = arrOf("posts");
+  const waiting = posts.filter((p) => postStatus(p) === "In review")
+    .sort((a, b) => String(a.reviewBy || a.date || "9999").localeCompare(String(b.reviewBy || b.date || "9999")));
+  const overdue = waiting.filter((p) => daysUntil(p.reviewBy) !== null && daysUntil(p.reviewBy) < 0);
+  const noApprover = waiting.filter((p) => !String(p.approver || "").trim());
+  return { waiting, overdue, noApprover };
+}
+function reviewRequestText(p) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const first = String(p.approver || "").trim().split(/\s+/)[0];
+  return [`Hi${first ? ` ${first}` : ""}, one post needs your approval for ${club}:`, "",
+    `- ${p.title}${p.platform ? ` (${p.platform})` : ""}${p.date ? `, posts ${p.date}` : ""}`,
+    p.reviewBy ? `- Please review by ${p.reviewBy}` : "- Please review when you can",
+    "", "Approve it or request changes in Campus Klub → PR → Posts. Thank you!"].join("\n");
+}
+const shiftMins = (t) => {
+  const m = String(t || "").match(/^(\d{1,2}):(\d{2})$/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+function shiftData(event) {
+  const shifts = Array.isArray(event && event.shifts) ? event.shifts : [];
+  const gaps = shifts
+    .map((s) => ({ ...s, missing: Math.max(0, (Number(s.needed) || 1) - (s.people || []).length) }))
+    .filter((s) => s.missing > 0);
+  const filled = shifts.reduce((a, s) => a + Math.min((s.people || []).length, Number(s.needed) || 1), 0);
+  const wanted = shifts.reduce((a, s) => a + (Number(s.needed) || 1), 0);
+  /* Double-booked: same person on two shifts whose times overlap.
+     Untimed shifts cannot prove a clash, so they never flag. */
+  const conflicts = [];
+  const byName = new Map();
+  shifts.forEach((s) => (s.people || []).forEach((n) => {
+    const key = String(n).trim().toLowerCase();
+    if (!byName.has(key)) byName.set(key, []);
+    byName.get(key).push(s);
+  }));
+  byName.forEach((list, key) => {
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j];
+      const as = shiftMins(a.start), ae = shiftMins(a.end), bs = shiftMins(b.start), be = shiftMins(b.end);
+      if (as !== null && ae !== null && bs !== null && be !== null && as < be && bs < ae)
+        conflicts.push({ name: (a.people || []).find((n) => String(n).trim().toLowerCase() === key) || key, a: a.role, b: b.role });
+    }
+  });
+  return { shifts, gaps, filled, wanted, conflicts };
+}
+function shiftGapData() {
+  return arrOf("events")
+    .map((event) => ({ event, d: daysUntil(event.date), ...shiftData(event) }))
+    .filter((x) => x.d !== null && x.d >= 0 && x.d <= 7 && (x.gaps.length || x.conflicts.length))
+    .sort((a, b) => a.d - b.d);
+}
+function rosterText(event) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const sd = shiftData(event);
+  const lines = [`${event.name} — volunteer shifts (${club}${event.date ? `, ${event.date}` : ""}${event.venue ? `, ${event.venue}` : ""})`, ""];
+  if (!sd.shifts.length) lines.push("No shifts yet. Add them in Campus Klub → Events.");
+  sd.shifts.forEach((s) => lines.push(
+    `- ${s.role}${s.start ? ` ${s.start}${s.end ? `–${s.end}` : ""}` : ""}: ${(s.people || []).join(", ") || "nobody yet"} (${(s.people || []).length}/${s.needed || 1})`));
+  if (sd.gaps.length) {
+    lines.push("", "Still needed — who can take one?");
+    sd.gaps.forEach((g) => lines.push(`- ${g.role}${g.start ? ` ${g.start}${g.end ? `–${g.end}` : ""}` : ""}: ${g.missing} more`));
+  }
+  if (sd.conflicts.length) {
+    lines.push("", "Please check — double-booked:");
+    sd.conflicts.forEach((c) => lines.push(`- ${c.name}: ${c.a} and ${c.b} overlap`));
+  }
+  lines.push("", "Thank you! Full roster is in Campus Klub → Events.");
+  return lines.join("\n");
+}
+function shiftBlock(x) {
+  const sd = shiftData(x);
+  const members = arrOf("members");
+  const summary = sd.shifts.length
+    ? `Volunteer shifts · ${sd.filled}/${sd.wanted} filled${sd.gaps.length ? ` · ${sd.gaps.reduce((a, g) => a + g.missing, 0)} still needed` : " · all covered"}${sd.conflicts.length ? ` · ${sd.conflicts.length} double-booked` : ""}`
+    : "Volunteer shifts · none yet — who does what on the day?";
+  const rows = sd.shifts.map((s) => {
+    const start = shiftMins(s.start), end = shiftMins(s.end);
+    const long = start !== null && end !== null && end - start > 240;
+    const missing = Math.max(0, (Number(s.needed) || 1) - (s.people || []).length);
+    return `<div class="shift-row">
+      <div class="row"><strong>${esc(s.role)}</strong>
+      <button class="delete" type="button" data-shift-del="${x.id}:${s.id}">Delete</button></div>
+      <p><span class="badge">${s.start ? `${esc(s.start)}${s.end ? `–${esc(s.end)}` : ""}` : "Time TBC"}</span><span class="badge ${missing ? "warn" : "good"}">${(s.people || []).length}/${s.needed || 1}${missing ? ` · needs ${missing} more` : " · covered"}</span>${long ? '<span class="badge warn">Long shift — split it if you can</span>' : ""}</p>
+      <div class="attend-grid">${members.length ? members.map((m) =>
+        `<button type="button" class="chip ${(s.people || []).includes(m.name) ? "active" : ""}" data-shift-person="${x.id}:${s.id}:${esc(m.name)}" aria-pressed="${(s.people || []).includes(m.name)}">${esc(m.name)}</button>`).join("")
+        : '<span class="muted small">Add members first, then tap names to assign.</span>'}</div>
+    </div>`;
+  }).join("");
+  const conflictLine = sd.conflicts.length
+    ? `<p class="muted small">Double-booked: ${sd.conflicts.map((c) => `${esc(c.name)} (${esc(c.a)} + ${esc(c.b)})`).join("; ")}. Tap a name to unassign.</p>` : "";
+  return `<details class="attendance shifts" ${sd.gaps.length && daysUntil(x.date) !== null && daysUntil(x.date) >= 0 && daysUntil(x.date) <= 7 ? "open" : ""}>
+    <summary>${esc(summary)}</summary>
+    <p class="muted small">Short, named shifts fill best — about 2–3 hours each. Tap member names to assign.</p>
+    ${rows}${conflictLine}
+    <div class="shift-add">
+      <label>Shift <input id="shift-role-${esc(x.id)}" placeholder="e.g. Registration, Photography, Sound, Clean-up"></label>
+      <label>From <input id="shift-start-${esc(x.id)}" type="time"></label>
+      <label>To <input id="shift-end-${esc(x.id)}" type="time"></label>
+      <label>People needed <input id="shift-needed-${esc(x.id)}" type="number" min="1" max="50" value="1"></label>
+      <button class="btn" type="button" data-shift-add="${x.id}">Add shift</button>
+      ${sd.shifts.length ? `<button class="btn" type="button" data-shift-copy="${x.id}">Copy roster</button>` : ""}
+    </div>
+  </details>`;
+}
+function suggestionData() {
+  const all = [...arrOf("suggestions")]
+    .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const fresh = all.filter((s) => (s.status || "New") === "New");
+  const oldest = fresh.length ? fresh[fresh.length - 1] : null;
+  return { all, fresh, oldestAge: oldest && oldest.date ? Math.max(0, daysSince(oldest.date) ?? 0) : 0 };
+}
+function youAskedText(s) {
+  const club = profile && profile.club ? profile.club : "our club";
+  return [`You asked, we did — ${club}`, "",
+    `Suggestion (${s.topic || "General"}): ${s.text}`,
+    s.response ? `What changed: ${s.response}` : "We have picked this up — more soon.",
+    "", "Keep them coming in Campus Klub → Club → Suggestion box. It is anonymous."].join("\n");
+}
+function renderSuggestions() {
+  const box = $("#suggestionList"); if (!box) return;
+  const d = suggestionData();
+  const sum = $("#suggestionSummary");
+  if (sum) sum.textContent = d.fresh.length ? `${d.fresh.length} new to read` : d.all.length ? `${d.all.length} received` : "Empty";
+  const next = { "New": ["Seen", "Mark seen"], "Seen": ["Planned", "Plan it"], "Planned": ["Done", "Mark done"], "Done": ["Seen", "Reopen"] };
+  box.innerHTML = d.all.length ? d.all.slice(0, 12).map((s) => {
+    const st = s.status || "New";
+    const [to, label] = next[st] || next.New;
+    return `<article class="item">
+     <div class="row"><h3>${esc(s.topic || "Suggestion")}</h3>
+     <button class="delete" type="button" data-del="suggestions:${s.id}">Delete</button></div>
+     <p>${esc(s.text)}</p>
+     <p><span class="badge ${st === "New" ? "warn" : st === "Done" ? "good" : ""}">${esc(st)}</span>${s.date ? `<span class="badge">${esc(s.date)}</span>` : ""}<span class="badge">Anonymous</span></p>
+     ${s.response ? `<p class="muted small">Response: ${esc(s.response)}</p>` : ""}
+     <div class="suggestion-response">
+       <input id="sugg-response-${esc(s.id)}" placeholder="What changed? (for You asked, we did)" value="${esc(s.response || "")}" aria-label="Response">
+       <button class="btn small-btn" type="button" data-sugg-response="${s.id}">Save response</button>
+     </div>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-sugg-status="${s.id}:${to}">${label}</button>
+       ${st === "Planned" || st === "Done" ? `<button class="btn small-btn" type="button" data-sugg-copy="${s.id}">Copy You asked, we did</button>` : ""}
+     </div></article>`;
+  }).join("") + (d.all.length > 12 ? `<p class="muted small">+${d.all.length - 12} earlier suggestions.</p>` : "")
+    : emptyState("No suggestions yet", " Share the box at the next meeting — anonymous, no name stored.");
+}
+$("#suggestionForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const text = String(f.get("text") || "").trim();
+  if (!text) { showToast("Write the suggestion first"); return; }
+  if (!Array.isArray(store.suggestions)) store.suggestions = [];
+  /* No author, no device, no exact time -- date only. Anonymity is
+     structural, not a promise someone has to trust. */
+  store.suggestions.unshift({ id: uid(), topic: String(f.get("topic") || "Other"), text, date: todayISO(), status: "New", response: "" });
+  save("suggestions", store.suggestions);
+  e.target.reset(); renderAll();
+  showToast("Sent anonymously. Thank you");
+});
+document.addEventListener("click", async (e) => {
+  const changes = e.target.closest("[data-post-changes]");
+  if (changes) {
+    const post = arrOf("posts").find((x) => x.id === changes.dataset.postChanges); if (!post) return;
+    post.status = "Draft"; post.changesRequestedOn = todayISO();
+    save("posts", store.posts); logActivity(`Changes requested: ${post.title}`, "pr", false);
+    renderAll(); showToast("Back to Draft — owner fixes, then sends again"); return;
+  }
+  const remind = e.target.closest("[data-post-remind]");
+  if (remind) {
+    const post = arrOf("posts").find((x) => x.id === remind.dataset.postRemind); if (!post) return;
+    await shareOrCopy(reviewRequestText(post), remind, "Review request copied"); return;
+  }
+  const shiftAdd = e.target.closest("[data-shift-add]");
+  if (shiftAdd) {
+    const ev = arrOf("events").find((x) => x.id === shiftAdd.dataset.shiftAdd); if (!ev) return;
+    const role = (document.getElementById(`shift-role-${ev.id}`)?.value || "").trim();
+    if (!role) { showToast("Name the shift, e.g. Registration"); return; }
+    const start = document.getElementById(`shift-start-${ev.id}`)?.value || "";
+    const end = document.getElementById(`shift-end-${ev.id}`)?.value || "";
+    if (start && end && shiftMins(end) <= shiftMins(start)) { showToast("End time must be after start time"); return; }
+    const needed = Math.max(1, Math.min(50, parseInt(document.getElementById(`shift-needed-${ev.id}`)?.value, 10) || 1));
+    if (!Array.isArray(ev.shifts)) ev.shifts = [];
+    ev.shifts.push({ id: uid(), role, start, end, needed, people: [] });
+    ev.shifts.sort((a, b) => String(a.start || "99").localeCompare(String(b.start || "99")));
+    save("events", store.events); logActivity(`Shift added: ${role} (${ev.name})`, "events", false);
+    renderAll(); showToast(`Shift added — tap names to assign`); return;
+  }
+  const shiftDel = e.target.closest("[data-shift-del]");
+  if (shiftDel) {
+    const [eid, sid] = shiftDel.dataset.shiftDel.split(":");
+    const ev = arrOf("events").find((x) => x.id === eid); if (!ev || !Array.isArray(ev.shifts)) return;
+    ev.shifts = ev.shifts.filter((s) => s.id !== sid);
+    save("events", store.events); renderAll(); showToast("Shift deleted"); return;
+  }
+  const shiftPerson = e.target.closest("[data-shift-person]");
+  if (shiftPerson) {
+    const parts = shiftPerson.dataset.shiftPerson.split(":");
+    const ev = arrOf("events").find((x) => x.id === parts[0]); if (!ev) return;
+    const shift = (ev.shifts || []).find((s) => s.id === parts[1]); if (!shift) return;
+    const name = parts.slice(2).join(":");
+    shift.people = Array.isArray(shift.people) ? shift.people : [];
+    shift.people = shift.people.includes(name) ? shift.people.filter((n) => n !== name) : [...shift.people, name];
+    save("events", store.events); renderAll();
+    const sd = shiftData(ev);
+    showToast(sd.conflicts.some((c) => c.name === name) ? `${name} is double-booked — check overlap` : `${shift.role}: ${shift.people.length}/${shift.needed || 1}`);
+    return;
+  }
+  const shiftCopy = e.target.closest("[data-shift-copy]");
+  if (shiftCopy) {
+    const ev = arrOf("events").find((x) => x.id === shiftCopy.dataset.shiftCopy); if (!ev) return;
+    await shareOrCopy(rosterText(ev), shiftCopy, "Roster copied. Paste in WhatsApp or Messenger"); return;
+  }
+  const suggStatus = e.target.closest("[data-sugg-status]");
+  if (suggStatus) {
+    const [id, to] = suggStatus.dataset.suggStatus.split(":");
+    const s = arrOf("suggestions").find((x) => x.id === id); if (!s) return;
+    s.status = to; save("suggestions", store.suggestions); renderAll();
+    showToast(to === "Done" ? "Done — copy You asked, we did so members see it" : `Marked ${to.toLowerCase()}`); return;
+  }
+  const suggResponse = e.target.closest("[data-sugg-response]");
+  if (suggResponse) {
+    const s = arrOf("suggestions").find((x) => x.id === suggResponse.dataset.suggResponse); if (!s) return;
+    s.response = (document.getElementById(`sugg-response-${s.id}`)?.value || "").trim();
+    save("suggestions", store.suggestions); renderAll(); showToast("Response saved"); return;
+  }
+  const suggCopy = e.target.closest("[data-sugg-copy]");
+  if (suggCopy) {
+    const s = arrOf("suggestions").find((x) => x.id === suggCopy.dataset.suggCopy); if (!s) return;
+    await shareOrCopy(youAskedText(s), suggCopy, "Copied — post it where members will see"); return;
+  }
+});
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -2149,8 +2474,13 @@ document.addEventListener("click", async (e) => {
   const postNext = e.target.closest("[data-post-next]");
   if (postNext) {
     const post = store.posts.find((x) => x.id === postNext.dataset.postNext); if (!post) return;
-    post.status = post.status === "Draft" ? "Ready" : post.status === "Ready" ? "Posted" : "Draft";
-    save("posts", store.posts); logActivity(`Post ${post.status}: ${post.title}`, "pr", false); renderAll(); showToast(post.status);
+    const st = postStatus(post);
+    post.status = st === "Draft" ? "In review" : st === "In review" ? "Approved" : st === "Approved" ? "Posted" : "Draft";
+    if (post.status === "In review") { post.sentForReviewOn = todayISO(); post.rounds = (Number(post.rounds) || 0) + 1; }
+    if (post.status === "Approved") { post.approvedBy = myName(); post.approvedOn = todayISO(); }
+    if (post.status === "Draft") { post.approvedBy = ""; post.approvedOn = ""; }
+    save("posts", store.posts); logActivity(`Post ${post.status}: ${post.title}`, "pr", false); renderAll();
+    showToast(post.status === "In review" ? `In review — waiting on ${post.approver || "approver"}` : post.status);
   }
   const pinDoc = e.target.closest("[data-pin-doc]");
   if (pinDoc) {
@@ -2476,6 +2806,9 @@ $("#exportBtn")?.addEventListener("click", () => {
   exportKeys.forEach((key) => {
     const raw = localStorage.getItem("ck_" + key);
     if (raw !== null) { try { data[key] = JSON.parse(raw); } catch {} }
+    /* Collections never edited live only in memory (seed); export
+       them too, or a fresh club's backup silently loses members. */
+    else if (key in store) data[key] = structuredClone(store[key]);
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
@@ -2551,7 +2884,7 @@ document.addEventListener("click",async(e)=>{
   },600);})();
 const TOUR=[["dashboard","Home","Your club at a glance: alerts, today, tools. Start here every day."],
 ["caption","Captions","Make ready-to-post captions in English, Bangla or Banglish. Copy and post."],
-["pr","PR","Press releases, coverage log and post pipeline: Draft → Ready → Posted."],
+["pr","PR","Press releases, coverage log and post pipeline: Draft → In review → Approved → Posted, one named approver."],
 ["events","Events","Checklists, RSVP, QR check-in at the door, tasks with priorities."],
 ["members","Members","Teams, roles and contacts. Female phone numbers stay hidden. See Who can do what."],
 ["meetings","Meetings","Agenda, minutes and action items that become tasks in one tap."],

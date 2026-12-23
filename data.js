@@ -4,13 +4,19 @@ window.CAMPUSKIT_SEED = {
     { id: "cov1", outlet: "Campus News (demo)", headline: "Sample club hosts student workshop", link: "", date: "2026-12-18" }
   ],
   posts: [
-    { id: "post1", title: "Workshop recap carousel", platform: "Facebook", date: "2026-12-27", status: "Draft" },
-    { id: "post2", title: "Recruitment announcement", platform: "Instagram", date: "2026-12-29", status: "Ready" }
+    { id: "post1", title: "Workshop recap carousel", platform: "Facebook", date: "2026-12-27", status: "Draft",
+      owner: "Demo Member One", approver: "Demo Member Three", reviewBy: "2026-12-26" },
+    { id: "post2", title: "Recruitment announcement", platform: "Instagram", date: "2026-12-29", status: "In review",
+      owner: "Demo Member Three", approver: "Demo Member One", reviewBy: "2026-12-28" }
   ],
   events: [
     { id: "ev1", name: "Orientation Day (sample)", type: "Orientation", date: "2027-01-10",
       time: "10:00 AM", venue: "Main auditorium", rsvp: { going: 24, maybe: 6 },
-      checklist: ["Book venue", "Confirm chief guest", "Prepare slide deck", "Assign photography", "Print attendance sheet", "Post recap within 24 hours"] }
+      checklist: ["Book venue", "Confirm chief guest", "Prepare slide deck", "Assign photography", "Print attendance sheet", "Post recap within 24 hours"],
+      shifts: [
+        { id: "shift1", role: "Registration desk", start: "09:00", end: "11:00", needed: 2, people: ["Demo Member One"] },
+        { id: "shift2", role: "Photography", start: "10:00", end: "12:00", needed: 1, people: [] }
+      ] }
   ],
   tasks: [
     { id: "task1", title: "Draft orientation caption", owner: "Media & PR", due: "2027-01-05", done: false, priority: "High" },
@@ -52,6 +58,7 @@ window.CAMPUSKIT_SEED = {
   ],
   dues: [],
   shoutouts: [],
+  suggestions: [],
   roleCards: [
     { id: "role1", role: "Treasurer", holder: "Demo Member Four", backup: "Demo Member One",
       responsibilities: "Fees, budget and receipts. Reports the balance at each meeting.",

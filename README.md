@@ -60,6 +60,12 @@ checklists and deadline tracking.
   with a fairness check, a 5-minute Keep / Stop / Start debrief
   after every event, and must-see updates that stay pinned until
   everyone taps Got it, reminding only those still waiting.
+- **Approvals, shifts, suggestion box** — posts move Draft →
+  In review → Approved → Posted with one named approver and a
+  review-by date; every event has a volunteer shift roster with
+  visible gaps and double-booking warnings; members can send
+  truly anonymous suggestions that leaders triage and answer
+  with "You asked, we did".
 - **Documents** — constitution, templates and handover notes.
 - **Opportunities** — campus ambassador, fellowship and
   competition deadlines with days-left badges.
@@ -667,3 +673,48 @@ organisers will find it is what they actually inherit.
   Old saved data loads unchanged: debrief and must-see live on
   existing event/message records with safe defaults, and
   shout-outs start empty so no club inherits a fake thank-you.
+
+## v3.8.0 — Approval pipeline, shift roster, suggestion box
+
+Research: content approvals stall because it is unclear who is
+next, feedback scatters across chats, and no review deadline
+exists — not because approvers are slow (heyorbit.tech approval
+guide; socialagentry.com approval workflow). Event-day
+volunteering breaks as invisible gaps: a sign-up is not a
+schedule, gaps nobody can see never get claimed, and short named
+shifts (about 2–3 hours) fill and finish best (SignUpGenius
+volunteer guide; signupspark.app shift guide). Members leave
+clubs quietly when speaking up feels like criticising a friend;
+a suggestion box only works when anonymity is technical and
+members see what changed (raayek.com student club feedback;
+tellsafe.app member feedback).
+
+- Approval pipeline (PR page): posts now move Draft → In review
+  → Approved → Posted with an owner, ONE named approver and a
+  review-by date. Request changes sends a post back to Draft
+  with the round counted; approving stamps who approved and
+  when. Overdue reviews and waiting posts surface in Needs
+  attention and Copy nudge, and Copy review request names the
+  approver for WhatsApp/Messenger. Old "Ready" posts read as
+  Approved, so saved data keeps working.
+- Volunteer shift roster (Events page): each event gets shifts
+  with a role, start/end time and how many people are needed.
+  Tap member names to assign; gaps ("needs 1 more"),
+  double-booked members with overlapping shifts, and long
+  shifts over 4 hours are flagged. Copy roster sends the whole
+  plan plus open gaps to the group chat. Events within 7 days
+  with open shifts appear in Needs attention and Copy nudge.
+- Anonymous suggestion box (Club page): topic + words + date
+  only — there is no author field at all, so anonymity is
+  structural. Leaders triage New → Seen → Planned → Done, save
+  a response, and copy a "You asked, we did" note so members
+  see the box works. New suggestions are a count only in Needs
+  attention and never enter Copy nudge. The Handover pack gains
+  the post pipeline and suggestion-box status.
+- Fixes: workspace export now includes collections that were
+  never edited (they lived only in memory, so a fresh club's
+  backup silently lost members); posts/opportunities with a
+  missing date no longer break sorting, and a missing deadline
+  reads "No deadline set" instead of "Closed". Names only in
+  every copy-out; female phone numbers and AI keys still never
+  sync or export.

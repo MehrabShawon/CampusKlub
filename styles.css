@@ -1343,3 +1343,12 @@ html[data-theme="dark"] .hero .btn.primary,html[data-theme="dark"] .hero .btn{co
 .talk-msg.must-see{border-left:5px solid var(--warn)}
 .debrief-fields{display:grid;gap:11px;margin-top:12px}
 .debrief-fields label{display:grid;gap:6px;font-weight:650}
+
+/* v3.8: approval pipeline, shift roster, suggestion box */
+.shift-row{border-top:1px solid var(--border);padding:12px 0 4px;margin-top:10px}
+.shift-row .attend-grid{margin:6px 0 2px}
+.shift-add{display:grid;gap:11px;border-top:1px solid var(--border);padding-top:14px;margin-top:12px}
+.shift-add label{display:grid;gap:6px;font-weight:650}
+@media(min-width:560px){.shift-add{grid-template-columns:1fr 1fr}.shift-add label:first-child{grid-column:1/-1}}
+.suggestion-response{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0 2px}
+.suggestion-response input{flex:1;min-width:180px;min-height:44px}

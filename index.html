@@ -149,11 +149,15 @@
       </label>
       <label>Date <input name="date" type="date" required></label>
       <label>Status
-        <select name="status"><option>Draft</option><option>Ready</option><option>Posted</option></select>
+        <select name="status"><option>Draft</option><option>In review</option><option>Approved</option><option>Posted</option></select>
       </label>
+      <label>Owner — who makes it <input name="owner" list="memberNames" placeholder="One person"></label>
+      <label>Approver — one person who says yes <input name="approver" list="memberNames" placeholder="One person, not everyone"></label>
+      <label>Review by <input name="reviewBy" type="date"></label>
+      <p class="muted small">Draft → In review → Approved → Posted. One named approver, one review date — no post stuck waiting on everyone and no one.</p>
       <button class="btn primary" type="submit">Add post</button>
     </form>
-    <div class="card"><h2>Posts</h2><div class="chip-row" data-chip-group="posts"><button class="chip active" data-post-filter="All">All</button><button class="chip" data-post-filter="Draft">Draft</button><button class="chip" data-post-filter="Ready">Ready</button><button class="chip" data-post-filter="Posted">Posted</button></div><div id="postList" class="stack"></div></div>
+    <div class="card"><h2>Posts</h2><div class="chip-row" data-chip-group="posts"><button class="chip active" data-post-filter="All">All</button><button class="chip" data-post-filter="Draft">Draft</button><button class="chip" data-post-filter="In review">In review</button><button class="chip" data-post-filter="Approved">Approved</button><button class="chip" data-post-filter="Posted">Posted</button></div><div id="postList" class="stack"></div></div>
   </section>
 
   <!-- EVENT PLANNER -->
@@ -372,6 +376,20 @@
       <p class="muted small" id="shoutoutFairness"></p>
       <div id="shoutoutList" class="stack compact-stack"></div>
       <p class="muted small">Names only — phone numbers are never included.</p>
+    </article>
+
+    <div class="section-head"><h2>Suggestion box</h2><span id="suggestionSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Members leave quietly when speaking up feels awkward — criticising the club can feel like criticising a friend. This box stores no name, ever: only the topic, the words and the date. Triage each one, and copy a "You asked, we did" note when something changes, so people see it works.</p>
+      <form class="mini-form" id="suggestionForm">
+        <label>Topic
+          <select name="topic"><option>Events</option><option>Meetings</option><option>Communication</option><option>Fairness</option><option>Ideas</option><option>Other</option></select>
+        </label>
+        <label>Your suggestion <textarea name="text" rows="3" required placeholder="Say it plainly. No name is saved with this."></textarea></label>
+        <button class="btn primary" type="submit">Send anonymously</button>
+      </form>
+      <div id="suggestionList" class="stack compact-stack"></div>
+      <p class="muted small">Anonymous by design — there is no author field to leak. New suggestions appear in Needs attention as a count only, never in Copy nudge.</p>
     </article>
 
     <div class="section-head"><h2>Quick add</h2></div>
