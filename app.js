@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.11.0";
+const APP_VERSION = "3.12.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -722,7 +722,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates();
 }
 
 
@@ -852,7 +852,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -961,13 +961,28 @@ function renderFollow() {
       row("events", o.x.name,
         `Planned ${fmtAmt(o.m.planned)} · spent ${fmtAmt(o.m.spent)} — check linked Budget entries`,
         `Over by ${fmtAmt(o.m.spent - o.m.planned)}`, true)), f.eventOver.length),
+    group("Feedback — ask while it is fresh", f.feedback.needsAsk.map((x) => {
+      const d = -daysUntil(x.event.date);
+      return row("events", x.event.name,
+        x.count ? `${x.count} response${x.count === 1 ? "" : "s"}${x.came ? ` of ${x.came} checked in (${x.rate}%)` : ""} — copy the ask in Events → Event feedback`
+          : "No responses yet — copy the ask in Events → Event feedback, replies collapse after 48 hours",
+        d === 0 ? "Held today" : d === 1 ? "Yesterday" : `${d}d ago`, true);
+    }), f.feedback.needsAsk.length),
+    group("Certificates waiting", f.certs.stale.map((c) =>
+      row("club", c.name,
+        `${c.type} · ${c.eventName || "event?"} · ${certStatus(c).toLowerCase()}${c.spellingChecked ? "" : " · spelling not checked yet"}`,
+        c.eventDate && daysSince(c.eventDate) >= 7 ? `${daysSince(c.eventDate)}d since event` : "Check spelling", true)), f.certs.stale.length),
+    group("Alumni — say hello", f.alumni.stale.map((a) =>
+      row("members", a.name,
+        `${a.openTo && a.openTo.length ? "Open to " + a.openTo.join(", ").toLowerCase() : "Alumnus / mentor"}${a.expertise ? ` · ${a.expertise}` : ""} — copy a warm intro in Members → Alumni & mentors`,
+        a.lastContacted ? `Not contacted in ${Math.floor(daysSince(a.lastContacted) / 30)} months` : "Never contacted", true)), f.alumni.stale.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5);
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -1060,12 +1075,24 @@ function nudgeText() {
     f.claims.stale.forEach((c) => lines.push(`- ${c.what} (${c.who}, ${fmtMoney(c.amount)}, ${c.status.toLowerCase()})`));
     lines.push("");
   }
+  if (f.feedback.needsAsk.length) {
+    lines.push("Event feedback — two minutes, please, while it is fresh:");
+    f.feedback.needsAsk.forEach((x) => lines.push(`- ${x.event.name} (${x.event.date})${x.count ? ` — ${x.count} response${x.count === 1 ? "" : "s"} so far` : " — no responses yet"}`));
+    lines.push("");
+  }
+  if (f.certs.ready.length) {
+    lines.push("Certificates ready to collect:");
+    f.certs.ready.forEach((c) => lines.push(`- ${c.name} (${c.type}${c.eventName ? `, ${c.eventName}` : ""})`));
+    lines.push("");
+  }
+  /* Alumni are never named in the group nudge, like applicants --
+     saying hello to a mentor is personal. */
   if (f.debriefDue.length) {
     lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -1217,6 +1244,22 @@ function handoverText() {
   if (!claims.all.length) out.push("- No claims. Members who spend their own money log it in Club -> Reimbursement claims with the receipt.");
   claims.open.forEach((c) => out.push(`- [${c.status}] ${c.what} — ${c.who}, ${money(c.amount)}${c.spentOn ? `, spent ${c.spentOn}` : ""} · ${c.receipt || "receipt?"}${c.receiptNote ? ` (${shortText(c.receiptNote, 80)})` : ""}`));
   if (claims.open.length) out.push(`- Still to approve: ${money(claims.waitingAmount)} · approved, still to pay: ${money(claims.approvedAmount)}`);
+  out.push("");
+  const fb = feedbackData();
+  out.push(`EVENT FEEDBACK (${fb.all.length} responses)`);
+  if (!fb.groups.length) out.push("- None logged yet. Ask within a day of each event — replies collapse after 48 hours — and log responses in Events -> Event feedback.");
+  fb.groups.forEach((g) => out.push(`- ${g.eventName}: ${g.count} response${g.count === 1 ? "" : "s"}${g.avg !== null ? `, average ${g.avg}/5` : ""}${g.came ? `, ${g.rate}% of ${g.came} checked in` : ""} · would attend again: ${g.again.Yes} yes, ${g.again.Maybe} maybe, ${g.again.No} no`));
+  out.push("");
+  const alum = alumniData();
+  out.push(`ALUMNI AND MENTORS (${alum.all.length})`);
+  if (!alum.all.length) out.push("- None yet. Add graduates in Members -> Alumni & mentors: what they do now, expertise, what they are open to. No phone numbers are stored.");
+  alum.all.forEach((a) => out.push(`- ${a.name}${a.batch ? ` (${a.batch})` : ""}${a.nowDoing ? ` — ${a.nowDoing}` : ""}${a.expertise ? ` · expertise: ${a.expertise}` : ""}${a.openTo && a.openTo.length ? ` · open to: ${a.openTo.join(", ").toLowerCase()}` : ""}${a.contactNote ? ` · reach via ${a.contactNote}` : ""} · last contacted ${a.lastContacted || "never"}`));
+  out.push("");
+  const certs = certData();
+  out.push(`CERTIFICATES (${certs.all.length}: ${certs.counts.Pending} pending, ${certs.counts.Printed} printed, ${certs.counts.Issued} issued)`);
+  if (!certs.all.length) out.push("- None tracked yet. Club -> Certificates: names exactly as printed, spelling-checked, Pending -> Printed -> Issued.");
+  certs.all.filter((c) => certStatus(c) !== "Issued")
+    .forEach((c) => out.push(`- [${certStatus(c)}] ${c.name} — ${c.type}${c.eventName ? `, ${c.eventName}` : ""}${c.spellingChecked ? " · spelling checked" : " · SPELLING NOT CHECKED"}`));
   out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
@@ -2962,6 +3005,393 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- v3.12 feedback, alumni, certificates ----------
+   Research: clubs skip post-event feedback or ask too late --
+   response rates collapse after 24-48 hours, and without it
+   they cannot justify budgets or know what to fix (myunivent
+   campus-events feedback guide; clubsurvey.net post-event
+   survey guide). Fix: log each response fast, average +
+   response rate vs checked-in attendance, copy-ready ask
+   while fresh, recent events with zero/few responses surface
+   in Needs attention. Alumni drift out of reach after
+   graduation (spreadsheets, personal contacts); passive
+   directories sit idle and cold messages go unanswered, so
+   the useful bits are what each alum is open to and a
+   last-contacted nudge (plademy alumni use-case; gradnet
+   alumni mentorship guide). Certificates: "issue
+   certificates" as a checklist line loses who got theirs,
+   and name-spelling errors force reprints -- so names exactly
+   as printed, a spelling-checked flag, and Pending -> Printed
+   -> Issued. All three are normal synced/exported collections
+   (empty in the seed, like dues). No phone numbers are stored
+   in any of them; alumni are never named in the group nudge. */
+
+const eventById = (id) => arrOf("events").find((e) => e.id === id);
+function fillEventSelect(sel, emptyLabel) {
+  if (!sel) return;
+  const cur = sel.value;
+  const events = [...arrOf("events")].sort((a, b) =>
+    String(b.date || "").localeCompare(String(a.date || "")));
+  sel.innerHTML = (emptyLabel ? `<option value="">${esc(emptyLabel)}</option>` : "") +
+    events.map((e) => `<option value="${esc(e.id)}">${esc(e.name)}${e.date ? " · " + esc(e.date) : ""}</option>`).join("");
+  if (cur && events.some((e) => e.id === cur)) sel.value = cur;
+}
+
+/* Post-event feedback */
+function feedbackData() {
+  const all = arrOf("feedback");
+  const groups = new Map();
+  all.forEach((r) => {
+    const key = r.eventId || ("name:" + (r.eventName || "Event"));
+    if (!groups.has(key)) {
+      const ev = r.eventId ? eventById(r.eventId) : null;
+      groups.set(key, { key, eventId: r.eventId || "", event: ev || null,
+        eventName: (ev && ev.name) || r.eventName || "Event",
+        eventDate: (ev && ev.date) || "", rows: [] });
+    }
+    groups.get(key).rows.push(r);
+  });
+  const list = [...groups.values()].map((g) => {
+    const ratings = g.rows.map((r) => Number(r.rating)).filter((n) => n >= 1 && n <= 5);
+    const came = g.event ? (g.event.attendance || []).length : 0;
+    return { ...g, count: g.rows.length,
+      avg: ratings.length ? Math.round(ratings.reduce((a, b) => a + b, 0) / ratings.length * 10) / 10 : null,
+      came, rate: came ? Math.min(100, Math.round(g.rows.length / came * 100)) : null,
+      again: { Yes: g.rows.filter((r) => r.again === "Yes").length,
+        Maybe: g.rows.filter((r) => r.again === "Maybe").length,
+        No: g.rows.filter((r) => r.again === "No").length } };
+  }).sort((a, b) => String(b.eventDate || "").localeCompare(String(a.eventDate || "")));
+  /* Ask while fresh: held today or in the last 14 days, with no
+     responses, or under 30% of a known checked-in crowd. */
+  const needsAsk = arrOf("events")
+    .filter((e) => { const d = daysUntil(e.date); return d !== null && d <= 0 && d >= -14; })
+    .map((e) => {
+      const g = list.find((x) => x.eventId === e.id);
+      const came = (e.attendance || []).length;
+      const count = g ? g.count : 0;
+      return { event: e, count, came, rate: came ? Math.min(100, Math.round(count / came * 100)) : null };
+    })
+    .filter((x) => x.count === 0 || (x.came >= 5 && x.rate < 30))
+    .sort((a, b) => String(b.event.date).localeCompare(String(a.event.date)));
+  return { all, groups: list, needsAsk };
+}
+function feedbackAskText(eventName, eventDate) {
+  const club = profile && profile.club ? profile.club : "our club";
+  return [`Hi everyone, thank you for coming to ${eventName}${eventDate ? ` (${eventDate})` : ""}!`, "",
+    `Two minutes of feedback helps ${club} do better next time:`,
+    "1. Overall, how was it? (1-5)",
+    "2. What was the best part?",
+    "3. One thing we should improve?",
+    "4. Would you attend again? (yes / maybe / no)",
+    "", "Reply here or fill the form — honest answers help most. Thank you!"].join("\n");
+}
+function feedbackSummaryText(g) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const lines = [`${g.eventName} — feedback summary (${club})`, "",
+    `${g.count} response${g.count === 1 ? "" : "s"}${g.came ? ` from ${g.came} checked in (${g.rate}% response rate)` : ""}`,
+    g.avg !== null ? `Average rating: ${g.avg} / 5` : "Average rating: —",
+    `Would attend again: ${g.again.Yes} yes · ${g.again.Maybe} maybe · ${g.again.No} no`];
+  const best = g.rows.map((r) => String(r.best || "").trim()).filter(Boolean);
+  const improve = g.rows.map((r) => String(r.improve || "").trim()).filter(Boolean);
+  if (best.length) lines.push("", "Best parts:", ...best.map((b) => `- ${b}`));
+  if (improve.length) lines.push("", "Improve next time:", ...improve.map((b) => `- ${b}`));
+  return lines.join("\n");
+}
+function renderFeedback() {
+  const box = $("#feedbackList"); if (!box) return;
+  if (!Array.isArray(store.feedback)) store.feedback = [];
+  fillEventSelect($("#feedbackEventSelect"), arrOf("events").length ? "" : "Add an event first");
+  const d = feedbackData();
+  const sum = $("#feedbackSummary");
+  if (sum) sum.textContent = d.needsAsk.length ? `${d.needsAsk.length} to ask`
+    : d.all.length ? `${d.all.length} responses` : "None yet";
+  const askCards = d.needsAsk.filter((x) => x.count === 0).map((x) => {
+    const dd = -daysUntil(x.event.date);
+    return `<article class="item">
+     <div class="row"><h3>${esc(x.event.name)}</h3><span class="badge warn">${dd === 0 ? "Held today" : dd === 1 ? "Yesterday" : dd + "d ago"} · no feedback yet</span></div>
+     <p class="muted">Ask now — replies collapse after 24–48 hours.${x.came ? ` ${x.came} checked in.` : ""}</p>
+     <div class="button-row"><button class="btn small-btn" type="button" data-feedback-ask="${esc(x.event.id)}">Copy ask message</button></div>
+    </article>`;
+  }).join("");
+  const groupCards = d.groups.map((g) => `<article class="item">
+     <div class="row"><h3>${esc(g.eventName)}</h3><span class="badge ${g.avg !== null && g.avg >= 4 ? "good" : g.avg !== null && g.avg < 3 ? "warn" : ""}">${g.avg !== null ? g.avg + " / 5" : "No ratings"}</span></div>
+     <p class="muted">${g.count} response${g.count === 1 ? "" : "s"}${g.came ? ` · ${g.rate}% of ${g.came} checked in` : " · tick attendance on the event to see the response rate"} · again: ${g.again.Yes} yes, ${g.again.Maybe} maybe, ${g.again.No} no</p>
+     ${g.rows.map((r) => `<p class="muted small">${"★".repeat(Math.max(0, Math.min(5, Number(r.rating) || 0)))}${r.best ? ` Best: ${esc(r.best)}` : ""}${r.improve ? ` · Improve: ${esc(r.improve)}` : ""}${r.again ? ` · Again: ${esc(r.again)}` : ""}
+       <button class="delete" type="button" data-del="feedback:${esc(r.id)}">Delete</button></p>`).join("")}
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-feedback-summary="${esc(g.key)}">Copy summary</button>
+       <button class="btn small-btn" type="button" data-feedback-ask-group="${esc(g.key)}">Copy ask message</button>
+     </div>
+    </article>`).join("");
+  box.innerHTML = (askCards + groupCards) ||
+    emptyState("No feedback yet", " After an event, copy the ask message the same day and log responses here.");
+}
+$("#feedbackForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const ev = eventById(String(f.get("eventId") || ""));
+  if (!ev) { showToast("Pick the event first — add it above if needed"); return; }
+  if (!Array.isArray(store.feedback)) store.feedback = [];
+  store.feedback.unshift({ id: uid(), eventId: ev.id, eventName: ev.name,
+    rating: Math.max(1, Math.min(5, Number(f.get("rating") || 5))),
+    best: String(f.get("best") || "").trim(),
+    improve: String(f.get("improve") || "").trim(),
+    again: ["Yes", "Maybe", "No"].includes(f.get("again")) ? f.get("again") : "Yes",
+    date: todayISO() });
+  save("feedback", store.feedback);
+  logActivity(`Feedback logged: ${ev.name}`, "events", false);
+  e.target.reset(); renderAll();
+  const g = feedbackData().groups.find((x) => x.eventId === ev.id);
+  showToast(g ? `${ev.name}: ${g.count} response${g.count === 1 ? "" : "s"}, average ${g.avg}/5` : "Response logged");
+});
+
+/* Alumni / mentor directory */
+const ALUMNI_OPEN_TO = ["Mentor", "Speak", "Judge", "Sponsor", "Advise"];
+let alumniFilter = "All";
+function alumniData() {
+  const all = [...arrOf("alumni")].sort((a, b) =>
+    String(a.lastContacted || "0000").localeCompare(String(b.lastContacted || "0000")) ||
+    String(a.name || "").localeCompare(String(b.name || "")));
+  /* Quiet nudge only: never contacted and added a month ago,
+     or not contacted in 6+ months. Fresh additions never nag. */
+  const stale = all.filter((a) => {
+    if (a.lastContacted) { const s = daysSince(a.lastContacted); return s !== null && s >= 180; }
+    const added = daysSince(a.addedOn);
+    return added !== null && added >= 30;
+  });
+  return { all, stale };
+}
+function alumniText(a) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const first = String(a.name || "").trim().split(/\s+/)[0];
+  const open = (a.openTo || []).map((x) => x.toLowerCase());
+  const ask = open.includes("speak") ? "speak at one of our sessions"
+    : open.includes("judge") ? "judge one of our competitions"
+    : open.includes("mentor") ? "mentor a few of our members"
+    : open.includes("sponsor") ? "support one of our events"
+    : open.includes("advise") ? "advise us on a plan we are shaping"
+    : "share your experience with our members";
+  return [`Hello ${first},`, "",
+    `Warm greetings from ${club}${a.batch ? ` — your juniors from ${a.batch} still talk about your time here` : ""}.`,
+    a.nowDoing ? `We heard you are now ${a.nowDoing} — congratulations!` : "",
+    `Would you be open to ${ask}${a.expertise ? `, especially around ${a.expertise}` : ""}? We will keep it short, plan around your time, and handle all the organising.`,
+    "", "No pressure at all if this season is busy — a hello back would already make our day.",
+    "", `With gratitude,\n${club}`].filter(Boolean).join("\n");
+}
+function renderAlumni() {
+  const box = $("#alumniList"); if (!box) return;
+  if (!Array.isArray(store.alumni)) store.alumni = [];
+  const d = alumniData();
+  const sum = $("#alumniSummary");
+  if (sum) sum.textContent = d.stale.length ? `${Math.min(d.stale.length, 5)} to say hello to`
+    : d.all.length ? `${d.all.length} in directory` : "None yet";
+  const chips = $("#alumniChips");
+  if (chips) chips.innerHTML = ["All", ...ALUMNI_OPEN_TO].map((s) =>
+    `<button type="button" class="chip ${alumniFilter === s ? "active" : ""}" data-alumni-filter="${s}">${s === "All" ? "All" : "Open to " + s.toLowerCase()}</button>`).join("");
+  const q = String($("#alumniSearch")?.value || "").trim().toLowerCase();
+  const rows = d.all.filter((a) =>
+    (alumniFilter === "All" || (a.openTo || []).includes(alumniFilter)) &&
+    (!q || [a.name, a.batch, a.nowDoing, a.expertise, (a.openTo || []).join(" ")]
+      .join(" ").toLowerCase().includes(q)));
+  box.innerHTML = rows.length ? rows.map((a) => {
+    const since = a.lastContacted ? daysSince(a.lastContacted) : null;
+    const stale = d.stale.includes(a);
+    return `<article class="item">
+     <div class="row"><h3>${esc(a.name)}</h3>
+     <button class="delete" type="button" data-del="alumni:${esc(a.id)}">Delete</button></div>
+     <p>${(a.openTo || []).map((s) => `<span class="badge good">Open to ${esc(s.toLowerCase())}</span>`).join("")}${a.batch ? `<span class="badge">${esc(a.batch)}</span>` : ""}${stale ? `<span class="badge warn">${a.lastContacted ? "Not contacted in 6+ months" : "Never contacted"}</span>` : ""}</p>
+     <p class="muted">${a.nowDoing ? `Now: ${esc(a.nowDoing)}` : "Now doing not noted"}${a.expertise ? `<br>Expertise: ${esc(a.expertise)}` : ""}${a.contactNote ? `<br>Reach via: ${esc(a.contactNote)}` : ""}<br>${a.lastContacted ? `Last contacted ${esc(a.lastContacted)}${since !== null && since > 0 ? ` (${since}d ago)` : " (today)"}` : "Never contacted yet"}</p>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-alumni-copy="${esc(a.id)}">Copy intro / ask</button>
+       <button class="btn small-btn" type="button" data-alumni-contacted="${esc(a.id)}">Mark contacted today</button>
+     </div></article>`;
+  }).join("") : emptyState(d.all.length ? "No match" : "No alumni yet",
+    d.all.length ? " Clear the search or filter." : " Add graduates above — what they do now, and what they are open to.");
+}
+$("#alumniForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const name = String(f.get("name") || "").trim();
+  if (!name) { showToast("Name the alumnus first"); return; }
+  if (!Array.isArray(store.alumni)) store.alumni = [];
+  store.alumni.unshift({ id: uid(), name,
+    batch: String(f.get("batch") || "").trim(),
+    nowDoing: String(f.get("nowDoing") || "").trim(),
+    expertise: String(f.get("expertise") || "").trim(),
+    openTo: f.getAll("openTo").filter((s) => ALUMNI_OPEN_TO.includes(s)),
+    contactNote: String(f.get("contactNote") || "").trim(),
+    lastContacted: String(f.get("lastContacted") || ""),
+    addedOn: todayISO() });
+  save("alumni", store.alumni);
+  logActivity(`Alumnus added: ${name}`, "members", false);
+  e.target.reset(); renderAll();
+  showToast(`${name} in the directory — a warm hello beats a cold ask later`);
+});
+$("#alumniSearch")?.addEventListener("input", renderAlumni);
+
+/* Certificate tracker */
+const CERT_STATUSES = ["Pending", "Printed", "Issued"];
+const certStatus = (c) => CERT_STATUSES.includes(c && c.status) ? c.status : "Pending";
+function certData() {
+  const all = [...arrOf("certificates")].map((c) => {
+    const ev = c.eventId ? eventById(c.eventId) : null;
+    return { ...c, eventName: (ev && ev.name) || c.eventName || "",
+      eventDate: (ev && ev.date) || c.eventDate || "" };
+  }).sort((a, b) =>
+    (CERT_STATUSES.indexOf(certStatus(a)) - CERT_STATUSES.indexOf(certStatus(b))) ||
+    String(a.eventName).localeCompare(String(b.eventName)) ||
+    String(a.name || "").localeCompare(String(b.name || "")));
+  const counts = {};
+  CERT_STATUSES.forEach((s) => { counts[s] = all.filter((c) => certStatus(c) === s).length; });
+  const ready = all.filter((c) => certStatus(c) === "Printed");
+  /* Actionable only: not issued a week after the event, or
+     still pending with spelling unchecked after a few days --
+     a fresh bulk add must not flood Needs attention. */
+  const stale = all.filter((c) => {
+    if (certStatus(c) === "Issued") return false;
+    const sinceEvent = c.eventDate ? daysSince(c.eventDate) : null;
+    if (sinceEvent !== null && sinceEvent >= 7) return true;
+    const age = daysSince(c.createdOn);
+    return certStatus(c) === "Pending" && !c.spellingChecked && age !== null && age >= 3;
+  });
+  return { all, counts, ready, stale };
+}
+function certsReadyText() {
+  const d = certData();
+  const club = profile && profile.club ? profile.club : "our club";
+  if (!d.ready.length) return [`Certificates — ${club}`, "",
+    d.all.length ? "None are printed and ready yet. We will share the list as soon as they are."
+      : "No certificates tracked yet."].join("\n");
+  const lines = [`Certificates ready to collect — ${club}`, ""];
+  [...new Set(d.ready.map((c) => c.eventName || "Event"))].forEach((evName) => {
+    lines.push(evName + ":");
+    d.ready.filter((c) => (c.eventName || "Event") === evName)
+      .forEach((c) => lines.push(`- ${c.name} (${c.type})`));
+    lines.push("");
+  });
+  lines.push("Please collect yours from the club, and tell us at once if your name is spelled wrong — we will reprint it.");
+  return lines.join("\n");
+}
+function renderCertificates() {
+  const box = $("#certList"); if (!box) return;
+  if (!Array.isArray(store.certificates)) store.certificates = [];
+  fillEventSelect($("#certEventSelect"), "Pick an event (or type below)");
+  const d = certData();
+  const sum = $("#certSummary");
+  if (sum) sum.textContent = d.stale.length ? `${d.stale.length} waiting`
+    : d.ready.length ? `${d.ready.length} ready to collect`
+    : d.all.length ? `${d.counts.Issued} of ${d.all.length} issued` : "None yet";
+  const totals = $("#certTotals");
+  if (totals) totals.innerHTML = d.all.length
+    ? CERT_STATUSES.map((s) => `<div class="mini-stat"><strong>${d.counts[s]}</strong><span>${s}</span></div>`).join("") : "";
+  box.innerHTML = d.all.length ? d.all.map((c) => {
+    const st = certStatus(c);
+    return `<article class="item">
+     <div class="row"><h3>${esc(c.name)}</h3>
+     <button class="delete" type="button" data-del="certificates:${esc(c.id)}">Delete</button></div>
+     <p><span class="badge ${st === "Issued" ? "good" : st === "Printed" ? "" : "warn"}">${esc(st)}</span><span class="badge">${esc(c.type)}</span>${c.eventName ? `<span class="badge">${esc(c.eventName)}</span>` : ""}${c.spellingChecked ? '<span class="badge good">Spelling checked ✓</span>' : '<span class="badge warn">Spelling not checked</span>'}</p>
+     <p class="muted">${c.eventDate ? `Event ${esc(c.eventDate)} · ` : ""}added ${esc(c.createdOn || "—")}${c.issuedOn ? ` · issued ${esc(c.issuedOn)}` : ""}</p>
+     <div class="button-row">
+       ${!c.spellingChecked && st !== "Issued" ? `<button class="btn small-btn" type="button" data-cert-spelling="${esc(c.id)}">Spelling checked ✓</button>` : ""}
+       ${st === "Pending" ? `<button class="btn small-btn" type="button" data-cert-next="${esc(c.id)}" ${c.spellingChecked ? "" : 'title="Check the spelling first"'}>Mark printed</button>` : ""}
+       ${st === "Printed" ? `<button class="btn small-btn" type="button" data-cert-next="${esc(c.id)}">Mark issued</button>` : ""}
+       ${st === "Issued" ? `<button class="btn small-btn" type="button" data-cert-reopen="${esc(c.id)}">Reopen</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No certificates tracked yet", " Add names above, one per line, exactly as they should print.");
+}
+$("#certForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const ev = eventById(String(f.get("eventId") || ""));
+  const eventName = ev ? ev.name : String(f.get("eventName") || "").trim();
+  const names = [...new Set(String(f.get("names") || "").split(/\n+/)
+    .map((s) => s.trim()).filter(Boolean))];
+  if (!names.length) { showToast("Add at least one name, exactly as printed"); return; }
+  if (!eventName) { showToast("Pick the event, or type its name"); return; }
+  if (!Array.isArray(store.certificates)) store.certificates = [];
+  const type = ["Participation", "Winner", "Organiser", "Speaker", "Volunteer"]
+    .includes(f.get("type")) ? f.get("type") : "Participation";
+  const spellingChecked = !!f.get("spellingChecked");
+  const fresh = names
+    .filter((name) => !store.certificates.some((c) =>
+      c.name.toLowerCase() === name.toLowerCase() && c.type === type &&
+      ((ev && c.eventId === ev.id) || (!ev && (c.eventName || "").toLowerCase() === eventName.toLowerCase()))))
+    .map((name) => ({ id: uid(), name, eventId: ev ? ev.id : "", eventName,
+      eventDate: ev ? (ev.date || "") : "", type, spellingChecked,
+      status: "Pending", createdOn: todayISO(), issuedOn: "" }));
+  store.certificates = [...fresh, ...store.certificates];
+  save("certificates", store.certificates);
+  logActivity(`Certificates added: ${fresh.length} for ${eventName}`, "club", false);
+  e.target.reset(); renderAll();
+  showToast(fresh.length === names.length
+    ? `${fresh.length} certificate${fresh.length === 1 ? "" : "s"} pending${spellingChecked ? "" : " — check spellings before printing"}`
+    : `${fresh.length} added, ${names.length - fresh.length} already tracked`);
+});
+$("#copyCertsBtn")?.addEventListener("click", async (e) => {
+  await shareOrCopy(certsReadyText(), e.currentTarget, "Ready list copied. Paste in WhatsApp or Messenger");
+});
+
+document.addEventListener("click", async (e) => {
+  const fbAsk = e.target.closest("[data-feedback-ask]");
+  if (fbAsk) {
+    const ev = eventById(fbAsk.dataset.feedbackAsk); if (!ev) return;
+    await shareOrCopy(feedbackAskText(ev.name, ev.date), fbAsk, "Ask copied — send it today, while it is fresh"); return;
+  }
+  const fbAskGroup = e.target.closest("[data-feedback-ask-group]");
+  if (fbAskGroup) {
+    const g = feedbackData().groups.find((x) => x.key === fbAskGroup.dataset.feedbackAskGroup); if (!g) return;
+    await shareOrCopy(feedbackAskText(g.eventName, g.eventDate), fbAskGroup, "Ask copied. Paste in WhatsApp or Messenger"); return;
+  }
+  const fbSummary = e.target.closest("[data-feedback-summary]");
+  if (fbSummary) {
+    const g = feedbackData().groups.find((x) => x.key === fbSummary.dataset.feedbackSummary); if (!g) return;
+    await shareOrCopy(feedbackSummaryText(g), fbSummary, "Feedback summary copied"); return;
+  }
+  const alumFilterBtn = e.target.closest("[data-alumni-filter]");
+  if (alumFilterBtn) { alumniFilter = alumFilterBtn.dataset.alumniFilter; renderAlumni(); return; }
+  const alumOf = (id) => arrOf("alumni").find((a) => a.id === id);
+  const alumCopy = e.target.closest("[data-alumni-copy]");
+  if (alumCopy) {
+    const a = alumOf(alumCopy.dataset.alumniCopy); if (!a) return;
+    await shareOrCopy(alumniText(a), alumCopy, "Intro copied — send it personally, not to a group"); return;
+  }
+  const alumContacted = e.target.closest("[data-alumni-contacted]");
+  if (alumContacted) {
+    const a = alumOf(alumContacted.dataset.alumniContacted); if (!a) return;
+    a.lastContacted = todayISO();
+    save("alumni", store.alumni);
+    logActivity(`Alumnus contacted: ${a.name}`, "members", false);
+    renderAll(); showToast(`${a.name} marked contacted today`); return;
+  }
+  const certOf = (id) => arrOf("certificates").find((c) => c.id === id);
+  const certSpelling = e.target.closest("[data-cert-spelling]");
+  if (certSpelling) {
+    const c = certOf(certSpelling.dataset.certSpelling); if (!c) return;
+    c.spellingChecked = true;
+    save("certificates", store.certificates); renderAll();
+    showToast(`"${c.name}" spelling checked — safe to print`); return;
+  }
+  const certNext = e.target.closest("[data-cert-next]");
+  if (certNext) {
+    const c = certOf(certNext.dataset.certNext); if (!c) return;
+    if (certStatus(c) === "Pending" && !c.spellingChecked) {
+      showToast("Check the spelling first — a wrong name means a reprint"); return;
+    }
+    c.status = certStatus(c) === "Pending" ? "Printed" : "Issued";
+    if (c.status === "Issued") c.issuedOn = todayISO();
+    save("certificates", store.certificates);
+    logActivity(`Certificate ${c.status.toLowerCase()}: ${c.name}`, "club", false);
+    renderAll(); showToast(`${c.name}: ${c.status.toLowerCase()}`); return;
+  }
+  const certReopen = e.target.closest("[data-cert-reopen]");
+  if (certReopen) {
+    const c = certOf(certReopen.dataset.certReopen); if (!c) return;
+    c.status = "Printed"; c.issuedOn = "";
+    save("certificates", store.certificates); renderAll();
+    showToast(`${c.name} back to printed, ready to collect`); return;
+  }
+});
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -3308,7 +3738,13 @@ function searchIndex() {
     { title: "Recruitment", sub: "Applicants: Applied to Joined, one owner each", kind: "members" },
     ...(store.applicants || []).map((a) => ({ title: a.name, sub: `Applicant · ${applicantStage(a)}${a.wing ? " · " + a.wing : ""}`, kind: "members" })),
     { title: "Reimbursement claims", sub: "Spent your own money? Claim it back with the receipt", kind: "club" },
-    ...(store.claims || []).map((c) => ({ title: c.what, sub: `Claim · ${c.who} · ${fmtMoney(c.amount)} · ${claimStatus(c)}`, kind: "club" }))
+    ...(store.claims || []).map((c) => ({ title: c.what, sub: `Claim · ${c.who} · ${fmtMoney(c.amount)} · ${claimStatus(c)}`, kind: "club" })),
+    { title: "Event feedback", sub: "Ratings, best part, one improvement — ask within a day", kind: "events" },
+    ...feedbackData().groups.map((g) => ({ title: `Feedback: ${g.eventName}`, sub: `${g.count} responses${g.avg !== null ? ` · average ${g.avg}/5` : ""}`, kind: "events" })),
+    { title: "Alumni & mentors", sub: "Graduates open to mentoring, speaking, judging", kind: "members" },
+    ...(store.alumni || []).map((a) => ({ title: a.name, sub: `Alumnus${a.batch ? " · " + a.batch : ""}${a.expertise ? " · " + a.expertise : ""}${a.openTo && a.openTo.length ? " · open to " + a.openTo.join(", ").toLowerCase() : ""}`, kind: "members" })),
+    { title: "Certificates", sub: "Pending, printed, issued — spelling checked first", kind: "club" },
+    ...(store.certificates || []).map((c) => ({ title: c.name, sub: `Certificate · ${c.type}${c.eventName ? " · " + c.eventName : ""} · ${certStatus(c)}`, kind: "club" }))
   ];
 }
 function renderSearch() {

@@ -837,3 +837,45 @@ person owns the renewal date.
   owns the renewal.
 - Names only in every copy-out; female phone numbers and AI
   keys still never sync or export.
+
+## v3.12.0 — Event feedback, alumni & mentors, certificates
+
+Research: clubs skip post-event feedback or ask too late —
+response rates collapse after 24–48 hours, and without it
+they cannot justify budgets or know what to fix (myunivent
+campus-events feedback guide; clubsurvey.net post-event
+survey guide). Alumni drift out of reach after graduation
+(spreadsheets, personal contacts); passive directories sit
+idle and cold messages go unanswered, so the useful bits
+are what each alum is open to and a last-contacted nudge
+(plademy alumni use-case; gradnet alumni mentorship guide).
+"Issue certificates" as a checklist line loses track of who
+got theirs, and name-spelling errors force reprints.
+
+- Event feedback (Events page): log each response fast —
+  overall 1–5 rating, best part, one improvement, would
+  attend again. Per event: average rating, response count
+  and response rate vs checked-in attendance, copy-ready
+  summary and copy-ready ask message. Events held in the
+  last 14 days with zero or few responses surface in Needs
+  attention and Copy nudge while asking still works.
+- Alumni & mentors (Members page): name, batch/year, now
+  doing, expertise, open to (mentor / speak / judge /
+  sponsor / advise), best way to reach (no phone numbers
+  stored), last contacted with one-tap Mark contacted
+  today, search and open-to filters, and a copy-ready
+  intro/ask per person. Quiet Needs attention nudge only
+  when never contacted (added a month ago) or not contacted
+  in 6+ months; alumni are never named in the group nudge.
+- Certificates (Club page): bulk-add names one per line,
+  exactly as printed, for one event and type (participation
+  / winner / organiser / speaker / volunteer), with a
+  spelling-checked flag that must be set before printing.
+  Pending → Printed → Issued with counts by status,
+  copy-ready "certificates ready" message listing names,
+  and Needs attention for certificates still not issued a
+  week after their event or pending with spelling unchecked.
+- Handover pack gains feedback results, the alumni
+  directory, and outstanding certificates. Search covers
+  all three. Names only in every copy-out; female phone
+  numbers and AI keys still never sync or export.

@@ -193,6 +193,25 @@
     </form>
     <div id="eventList" class="stack"></div>
 
+    <div class="section-head"><h2>Event feedback</h2><span id="feedbackSummary"></span></div>
+    <article class="card">
+      <p class="muted">Ask within a day — after 24–48 hours almost nobody replies, and without feedback you cannot justify the budget or know what to fix. Log each response here (from your form or in person): rating, best part, one improvement. Copy the ask message while it is still fresh.</p>
+      <form class="mini-form" id="feedbackForm">
+        <label>Event <select name="eventId" id="feedbackEventSelect"></select></label>
+        <label>Overall rating
+          <select name="rating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Weak</option><option value="1">1 — Poor</option></select>
+        </label>
+        <label>Best part <input name="best" placeholder="e.g. The hands-on practice"></label>
+        <label>One improvement <input name="improve" placeholder="e.g. Start on time"></label>
+        <label>Would attend again?
+          <select name="again"><option>Yes</option><option>Maybe</option><option>No</option></select>
+        </label>
+        <button class="btn primary" type="submit">Log response</button>
+      </form>
+      <div id="feedbackList" class="stack compact-stack"></div>
+      <p class="muted small">Response rate compares replies with checked-in attendance. Names are not stored with feedback.</p>
+    </article>
+
     <form class="card form" id="taskForm">
       <h2>Add task</h2>
       <label>Task <input name="title" required></label>
@@ -252,6 +271,32 @@
       </form>
       <div class="chip-row" id="applicantFunnel"></div>
       <div id="applicantList" class="stack compact-stack"></div>
+    </article>
+    <div class="section-head"><h2>Alumni &amp; mentors</h2><span id="alumniSummary"></span></div>
+    <article class="card">
+      <p class="muted">Alumni drift out of reach after graduation, and a passive list sits idle. What makes this useful: what each person is open to, and a gentle nudge when nobody has said hello in months. No phone numbers are stored — a profile link or best way to reach them is enough.</p>
+      <form class="mini-form" id="alumniForm">
+        <label>Name <input name="name" required placeholder="e.g. Sara Rahman"></label>
+        <label>Batch / year <input name="batch" placeholder="e.g. Batch 9 · 2024"></label>
+        <label>Now doing <input name="nowDoing" placeholder="e.g. HR executive, or MSc abroad"></label>
+        <label>Expertise / topics <input name="expertise" placeholder="e.g. Public speaking, sponsorship"></label>
+        <div>
+          <p class="muted small" style="margin:0 0 6px">Open to</p>
+          <div class="check-grid" style="margin:0">
+            <label class="check"><input type="checkbox" name="openTo" value="Mentor"> Mentor</label>
+            <label class="check"><input type="checkbox" name="openTo" value="Speak"> Speak</label>
+            <label class="check"><input type="checkbox" name="openTo" value="Judge"> Judge</label>
+            <label class="check"><input type="checkbox" name="openTo" value="Sponsor"> Sponsor</label>
+            <label class="check"><input type="checkbox" name="openTo" value="Advise"> Advise</label>
+          </div>
+        </div>
+        <label>Best way to reach <input name="contactNote" placeholder="e.g. LinkedIn profile link — no phone numbers"></label>
+        <label>Last contacted <input name="lastContacted" type="date"></label>
+        <button class="btn primary" type="submit">Add alumnus / mentor</button>
+      </form>
+      <label class="search">Search <input id="alumniSearch" placeholder="Name, expertise, now doing"></label>
+      <div class="chip-row" id="alumniChips"></div>
+      <div id="alumniList" class="stack compact-stack"></div>
     </article>
     <div class="section-head"><h2>Role cards</h2></div>
     <article class="card">
@@ -543,6 +588,25 @@
         <button class="btn primary" type="submit">Add equipment</button>
       </form>
       <div id="equipmentList" class="stack compact-stack"></div>
+    </article>
+
+    <div class="section-head"><h2>Certificates</h2><span id="certSummary"></span></div>
+    <article class="card">
+      <p class="muted">“Issue certificates” as a checklist line loses track of who got theirs — and one misspelled name means a reprint. Add names exactly as they should print, tick spelling-checked against the registration list, then move each one Pending → Printed → Issued.</p>
+      <form class="mini-form" id="certForm">
+        <label>Event <select name="eventId" id="certEventSelect"></select></label>
+        <label>Or event name <input name="eventName" placeholder="Only if not in the list above"></label>
+        <label>Type
+          <select name="type"><option>Participation</option><option>Winner</option><option>Organiser</option><option>Speaker</option><option>Volunteer</option></select>
+        </label>
+        <label>Names, one per line — exactly as printed <textarea name="names" rows="4" required placeholder="Sara Rahman&#10;Tanvir Ahmed&#10;Nusrat Jahan"></textarea></label>
+        <label class="check"><input type="checkbox" name="spellingChecked"> Spellings checked against the registration list</label>
+        <button class="btn primary" type="submit">Add certificates</button>
+      </form>
+      <div id="certTotals" class="member-stats"></div>
+      <div id="certList" class="stack compact-stack"></div>
+      <div class="button-row"><button class="btn" id="copyCertsBtn" type="button">Copy “certificates ready” message</button></div>
+      <p class="muted small">Names only in the copy-out — phone numbers are never included.</p>
     </article>
 
     <div class="section-head"><h2>Handover pack</h2></div>
