@@ -466,3 +466,32 @@ top bar / bottom nav / sheets / FAB, and glass buttons, chips and
 fields. Every surface keeps a deep blue tint so white text stays
 high contrast. Light theme unchanged; reduced-transparency and
 no-backdrop-filter fallbacks still honoured.
+
+## v3.3.0 — Follow-through and handover
+
+Research: volunteer clubs rarely fail loudly. They lose work quietly —
+a promise buried in group-chat scroll, silence read as agreement, and
+one outgoing lead holding every account, contact and password when a
+tenure ends. v3.3 attacks those three leaks:
+
+- Needs attention (Club page top): overdue tasks, tasks with no owner,
+  tasks due within 3 days, Talk updates still missing Got it (count
+  plus who has not confirmed, by name), opportunities closing within
+  7 days, and upcoming events — one calm list instead of six places
+  to check. Tap any row to jump to it.
+- Copy nudge: one plain-text message listing overdue, unowned and
+  unconfirmed items, ready to paste into WhatsApp or Messenger where
+  members already are. Names only — phone numbers never included.
+- Handover pack: one tap copies or downloads a .txt for the next
+  tenure — members by team and role (no female phone numbers), open
+  tasks, recent decisions, wiki pages, documents, budget summary,
+  coming events and deadlines — plus an accounts-and-assets checklist
+  (social accounts, email, Drive, website, bank, mobile money, keys,
+  equipment). Prompts only: no passwords are stored or printed.
+- Fixes: export file now stamps the real app version (it said 2.4.0);
+  captions for deadline/recap/invitation no longer end in "undefined"
+  hashtags; copy buttons keep their own label after copying; dates
+  use the local calendar day, not UTC (early-morning entries in UTC+6
+  were stamped yesterday); past events say "Past event" instead of
+  "0 days to go"; your own Talk update no longer counts as needing
+  your Got it; bottom-bar picker can no longer silently drop a tab.

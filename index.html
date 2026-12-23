@@ -53,7 +53,7 @@
 
     <button class="club-entry" type="button" data-go="club">
       <span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span>
-      <span class="club-entry-text"><strong>Club</strong><small>Quick add, overview, notices, poll</small></span>
+      <span class="club-entry-text"><strong>Club</strong><small>Needs attention, handover, overview, notices</small></span>
       <span class="club-entry-arrow" aria-hidden="true">›</span>
     </button>
 
@@ -293,7 +293,17 @@
   </section>
   <!-- CLUB -->
   <section class="view" id="view-club">
-    <div class="page-head"><span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span><div><h1>Club</h1><p>Quick add, overview, notices and poll.</p></div></div>
+    <div class="page-head"><span class="tile" style="--tool:#6d28d9;--tool2:#be185d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><path d="M16 5.2a3.5 3.5 0 0 1 0 5.9M17.5 14.8c2 .7 3.5 2.6 3.5 5.2"/></svg></span><div><h1>Club</h1><p>Needs attention, quick add, overview and handover.</p></div></div>
+
+    <div class="section-head"><h2>Needs attention</h2><span id="followSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Overdue work, missing owners and unread updates — in one place, so nothing quietly slips.</p>
+      <div id="followList" class="follow-list"></div>
+      <div class="button-row follow-actions">
+        <button class="btn primary" id="copyNudgeBtn" type="button">Copy nudge</button>
+      </div>
+      <p class="muted small">Paste the nudge into WhatsApp or Messenger. Names only — phone numbers are never included.</p>
+    </article>
 
     <div class="section-head"><h2>Quick add</h2></div>
     <div class="quick-grid" id="quickGrid"></div>
@@ -349,6 +359,16 @@
         <button class="btn primary" type="submit">Add entry</button>
       </form>
       <div id="budgetList" class="stack compact-stack"></div>
+    </article>
+
+    <div class="section-head"><h2>Handover pack</h2></div>
+    <article class="card">
+      <p class="muted">One file for the next tenure: members, open tasks, decisions, wiki, documents, budget and what is coming up — plus a checklist for accounts and assets. No passwords, no female phone numbers.</p>
+      <div class="button-row">
+        <button class="btn primary" id="copyHandoverBtn" type="button">Copy handover</button>
+        <button class="btn" id="downloadHandoverBtn" type="button">Download .txt</button>
+      </div>
+      <details><summary><strong>Preview</strong></summary><pre class="output handover-preview" id="handoverPreview"></pre></details>
     </article>
 
     <div class="section-head"><h2>Recent</h2></div>
@@ -462,6 +482,8 @@
       <p><strong>Attendance:</strong> open an event, tap Attendance, tick who came. Or tap QR check-in and let members scan the code at the door.</p>
       <p><strong>Demo tour:</strong> Settings → Demo tour walks through every tool in one minute.</p>
       <p><strong>Budget:</strong> Club page → Budget. Add income and expenses; balance updates alone.</p>
+      <p><strong>Needs attention:</strong> Club page top. Overdue tasks, tasks with no owner, updates still missing Got it, closing deadlines and upcoming events. Copy nudge sends one plain message to your group chat.</p>
+      <p><strong>Handover:</strong> Club page → Handover pack. One copy-ready file for the next tenure, with an accounts-and-assets checklist. Never write passwords in it.</p>
       <p><strong>Sample data:</strong> only for exploring. Clear it below before starting your real club, or Reset to start over.</p>
     </div>
 
@@ -483,6 +505,7 @@
         <button class="btn" id="clearSampleBtn" type="button">Clear sample data</button>
         <button class="btn" id="resetBtn" type="button">Reset</button>
       </div>
+      <p class="muted small" id="appVersion"></p>
     </div>
 
   </section>

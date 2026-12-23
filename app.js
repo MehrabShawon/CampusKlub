@@ -1,5 +1,7 @@
 "use strict";
 
+const APP_VERSION = "3.3.0";
+
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
   pen: '<path d="M17 3l4 4L8 20l-5 1 1-5z"/><path d="M15 5l4 4"/>',
@@ -50,6 +52,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+/* Local calendar date (YYYY-MM-DD). toISOString() is UTC, so early-morning
+   entries in UTC+6 would be stamped with yesterday's date. */
+const todayISO = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 function load(key, fallback) {
   try {
@@ -143,6 +148,7 @@ function renderDashboard() {
     : "Sample data — set up your club in Settings";
   $("#profileLine").textContent = profileText;
   const sp = $("#settingsProfile"); if (sp) sp.textContent = profileText;
+  const av = $("#appVersion"); if (av) av.textContent = "Campus Klub v" + APP_VERSION;
   renderPulse();
 }
 document.addEventListener("click", (e) => {
@@ -167,21 +173,22 @@ document.addEventListener("click", (e) => {
   }
 });
 async function copyText(text, btn) {
-  try { await navigator.clipboard.writeText(text); btn.textContent = "Copied"; }
+  const label = btn ? btn.textContent : "";
+  try { await navigator.clipboard.writeText(text); if (btn) btn.textContent = "Copied"; }
   catch {
-    if (window.CampusKlub && window.CampusKlub.copyText) { window.CampusKlub.copyText(text); btn.textContent = "Copied"; }
-    else btn.textContent = "Copy failed";
+    if (window.CampusKlub && window.CampusKlub.copyText) { window.CampusKlub.copyText(text); if (btn) btn.textContent = "Copied"; }
+    else if (btn) btn.textContent = "Copy failed";
   }
-  setTimeout(() => { btn.textContent = "Copy"; }, 1600);
+  if (btn) setTimeout(() => { btn.textContent = label; }, 1600);
 }
 $("#saveNavBtn").addEventListener("click", () => {
   const picked = $$("#navPicker input:checked").map((i) => i.value);
+  if (!picked.includes("dashboard")) picked.unshift("dashboard");
   if (picked.length < 3 || picked.length > 6) {
-    $("#navMsg").textContent = "Pick 3–6 tabs.";
+    $("#navMsg").textContent = "Pick 3–6 tabs, including Home.";
     return;
   }
-  if (!picked.includes("dashboard")) picked.unshift("dashboard");
-  navTabs = picked.slice(0, 6);
+  navTabs = picked;
   save("navTabs", navTabs);
   renderDashboard(); renderNav();
   $("#navMsg").textContent = "Saved.";
@@ -270,14 +277,17 @@ const TYPE_TAGS = {
   competition: "#Competition #CampusKlub",
   recruitment: "#Recruitment #JoinUs #CampusKlub",
   achievement: "#Achievement #ProudMoment #CampusKlub",
-  announcement: "#Announcement #CampusKlub"
+  announcement: "#Announcement #CampusKlub",
+  deadline: "#Deadline #Reminder #CampusKlub",
+  recap: "#Recap #Highlights #CampusKlub",
+  invitation: "#Invitation #JoinUs #CampusKlub"
 };
 $("#captionForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const f = new FormData(e.target);
   const templates = CAPTIONS[f.get("lang")][f.get("tone")];
   $("#captionOut").innerHTML = templates.map((make, i) => {
-    const text = make(f.get("club"), f.get("event"), f.get("detail")) + "\n\n" + TYPE_TAGS[f.get("type")];
+    const text = make(f.get("club"), f.get("event"), f.get("detail")) + "\n\n" + (TYPE_TAGS[f.get("type")] || TYPE_TAGS.announcement);
     const saved = savedCaptions.includes(text);
     return `<article class="item"><div class="row"><h3>Option ${i + 1}</h3><span class="badge">${text.length}</span></div><div class="output">${esc(text)}</div>
       <p class="caption-meta"><button class="btn primary" type="button" data-copy="${esc(text)}">Copy</button>
@@ -376,7 +386,7 @@ function renderEvents() {
     const rsvp = x.rsvp || { going: 0, maybe: 0 };
     return `<article class="item"><div class="row card-title">${cardIcon("events")}<h3>${esc(x.name)}</h3>
      <button class="delete" type="button" data-del="events:${x.id}">Delete</button></div>
-     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span>${x.date ? `<span class="badge countdown-badge">${Math.max(0, Math.ceil((new Date(x.date + "T00:00:00") - new Date()) / 86400000))} days to go</span>` : ""}</p>
+     <p><span class="badge">${esc(x.type)}</span>${x.date ? `<span class="badge">${esc(x.date)}</span>` : ""}<span class="badge good">${pct}% ready</span>${x.date ? `<span class="badge countdown-badge">${(() => { const d = Math.round((new Date(x.date + "T00:00:00") - new Date(new Date().setHours(0,0,0,0))) / 86400000); return d < 0 ? "Past event" : d === 0 ? "Today" : d + " days to go"; })()}</span>` : ""}</p>
      <div class="progress-line" aria-label="${pct}% checklist complete"><i style="width:${pct}%"></i></div>
      <div>${(x.checklist || []).map((c, i) => `<button type="button" class="check-task ${done.has(i) ? "done" : ""}" data-check-event="${x.id}:${i}" aria-pressed="${done.has(i)}"><span class="box">${done.has(i) ? svgIcon("check") : ""}</span><span>${esc(c)}</span></button>`).join("")}</div>
      <div class="rsvp-row"><button class="rsvp ${x.rsvpChoice === "going" ? "selected" : ""}" data-rsvp="${x.id}:going">Going · ${rsvp.going}</button>
@@ -542,7 +552,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow();
 }
 
 
@@ -554,7 +564,7 @@ function renderTalk(){
   ["messages","decisions","wiki"].forEach(k=>{ if(!Array.isArray(store[k])) store[k]=[]; });
   if(!store.channels.some(c=>c.id===talkChannel)) talkChannel=store.channels[0].id;
   const ch=store.channels.find(c=>c.id===talkChannel);
-  const unread=store.messages.filter(m=>m.kind==="Update"&&!(m.acks||[]).includes(myName())).length;
+  const unread=store.messages.filter(m=>m.kind==="Update"&&m.author!==myName()&&!(m.acks||[]).includes(myName())).length;
   const el=$("#talkChannels"); if(!el) return;
   el.innerHTML=store.channels.map(c=>`<button type="button" class="chip ${c.id===talkChannel?"active":""}" data-talk-channel="${c.id}">#${esc(c.name)}</button>`).join("");
   $("#talkPurpose").textContent="#"+ch.name+" — "+(ch.purpose||"")+(unread?` · ${unread} update${unread>1?"s":""} need Got it`:"");
@@ -587,10 +597,10 @@ document.addEventListener("click",(e)=>{
   else if(m=find("data-talk-pin")){m.pinned=!m.pinned;save("messages",store.messages);renderTalk();}
   else if(m=find("data-talk-save")){m.savedBy=m.savedBy||[];const i=m.savedBy.indexOf(myName());i>=0?m.savedBy.splice(i,1):m.savedBy.push(myName());save("messages",store.messages);renderTalk();}
   else if(m=find("data-talk-task")){store.tasks.unshift({id:uid(),title:m.text.slice(0,90),owner:"",due:"",done:false,priority:"Normal"});save("tasks",store.tasks);logActivity("Task from Talk: "+m.text.slice(0,50),"events",false);renderAll();showToast("Task added in Events");}
-  else if(m=find("data-talk-decision")){store.decisions.unshift({id:uid(),title:m.text.slice(0,90),detail:"From #"+(store.channels.find(c=>c.id===m.channel)?.name||"talk")+" · "+(m.author||""),date:new Date().toISOString().slice(0,10)});save("decisions",store.decisions);renderTalk();showToast("Saved to Decision log");}
+  else if(m=find("data-talk-decision")){store.decisions.unshift({id:uid(),title:m.text.slice(0,90),detail:"From #"+(store.channels.find(c=>c.id===m.channel)?.name||"talk")+" · "+(m.author||""),date:todayISO()});save("decisions",store.decisions);renderTalk();showToast("Saved to Decision log");}
 });
 $("#talkForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);const text=String(f.get("text")||"").trim();if(!text)return;
-  store.messages.push({id:uid(),channel:talkChannel,author:myName(),kind:f.get("kind")||"Update",text,at:new Date().toISOString().slice(0,10),pinned:false,acks:[],savedBy:[],parent:talkReplyTo});
+  store.messages.push({id:uid(),channel:talkChannel,author:myName(),kind:f.get("kind")||"Update",text,at:todayISO(),pinned:false,acks:[],savedBy:[],parent:talkReplyTo});
   talkReplyTo="";save("messages",store.messages);logActivity("Talk: "+text.slice(0,50),"talk",false);e.target.reset();renderTalk();showToast("Posted");});
 $("#channelForm")?.addEventListener("submit",(e)=>{e.preventDefault();const f=new FormData(e.target);const name=String(f.get("name")||"").trim().toLowerCase().replace(/[^a-z0-9-]+/g,"-").replace(/^-|-$/g,"");if(!name)return;
   const c={id:uid(),name,purpose:String(f.get("purpose")||"")};store.channels.push(c);talkChannel=c.id;save("channels",store.channels);e.target.reset();renderTalk();showToast("#"+name+" created");});
@@ -601,6 +611,201 @@ $("#shareDigestBtn")?.addEventListener("click",async(e)=>{
   const text=(profile?profile.club:"My club")+" update\n\n"+(pinned.map(m=>"- "+m.text).join("\n")||"No pinned updates")+"\n\nDecisions:\n"+(dec.map(d=>"- "+d.title).join("\n")||"None yet")+"\n\nFull details in Campus Klub.";
   if(navigator.share){try{await navigator.share({text});return;}catch(err){}}
   await copyText(text,e.currentTarget);showToast("Digest copied. Paste in WhatsApp or Messenger");});
+
+/* ---------- v3.3 follow-through + handover ----------
+   Research: clubs lose work in three quiet ways -- promises buried in
+   group chat, silence read as agreement, and one person holding the
+   accounts/contacts when a tenure ends. Needs attention surfaces the
+   first two; the handover pack fixes the third. Names only in every
+   copy-out: phone numbers never enter these texts. */
+const arrOf = (k) => (Array.isArray(store[k]) ? store[k] : []);
+const daysUntil = (dateStr) => {
+  if (!dateStr) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(dateStr + "T00:00:00");
+  return Number.isNaN(d) ? null : Math.round((d - today) / 86400000);
+};
+const taskOwner = (t) => {
+  const o = String(t.owner || "").trim();
+  return o && o.toLowerCase() !== "unassigned" ? o : "";
+};
+function followData() {
+  const open = arrOf("tasks").filter((t) => !t.done);
+  const byDue = (a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999"));
+  const overdue = open.filter((t) => daysUntil(t.due) !== null && daysUntil(t.due) < 0).sort(byDue);
+  const unassigned = open.filter((t) => !taskOwner(t)).sort(byDue);
+  const dueSoon = open.filter((t) => { const d = daysUntil(t.due); return d !== null && d >= 0 && d <= 3; }).sort(byDue);
+  const memberNames = [...new Set(arrOf("members").map((m) => m.name).filter(Boolean))];
+  const missingGotIt = arrOf("messages")
+    .filter((m) => m.kind === "Update")
+    .map((m) => ({
+      msg: m,
+      missing: memberNames.filter((n) => n !== m.author && !(m.acks || []).includes(n))
+    }))
+    .filter((x) => x.missing.length)
+    .slice(-5).reverse();
+  const closing = arrOf("opportunities")
+    .filter((o) => { const d = daysUntil(o.deadline); return d !== null && d >= 0 && d <= 7; })
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  const upcomingEvents = arrOf("events")
+    .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
+    .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
+  return { overdue, unassigned, dueSoon, missingGotIt, closing, upcomingEvents };
+}
+const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+const namesLine = (names, cap = 6) =>
+  names.slice(0, cap).join(", ") + (names.length > cap ? ` +${names.length - cap} more` : "");
+function renderFollow() {
+  const box = $("#followList"); if (!box) return;
+  const f = followData();
+  const row = (view, title, meta, badge, warn) =>
+    `<button class="follow-row" type="button" data-go="${view}"><span><strong>${esc(title)}</strong><small>${esc(meta)}</small></span><span class="badge ${warn ? "warn" : "good"}">${esc(badge)}</span></button>`;
+  const group = (title, rows, total) => rows.length
+    ? `<div class="follow-group"><h3>${esc(title)} <span class="badge">${total}</span></h3>${rows.slice(0, 5).join("")}${total > 5 ? `<p class="muted small">+${total - 5} more</p>` : ""}</div>` : "";
+  const groups = [
+    group("Overdue tasks", f.overdue.map((t) =>
+      row("events", t.title, `${taskOwner(t) || "No owner"} · due ${t.due}`, `${-daysUntil(t.due)}d late`, true)), f.overdue.length),
+    group("No owner yet", f.unassigned.map((t) =>
+      row("events", t.title, t.due ? `Due ${t.due}` : "No due date", "Needs owner", true)), f.unassigned.length),
+    group("Due in 3 days", f.dueSoon.map((t) => {
+      const d = daysUntil(t.due);
+      return row("events", t.title, `${taskOwner(t) || "No owner"} · due ${t.due}`, d === 0 ? "Due today" : `Due in ${d}d`, d === 0);
+    }), f.dueSoon.length),
+    group("Still missing Got it", f.missingGotIt.map((x) =>
+      row("talk", shortText(x.msg.text), `Waiting on: ${namesLine(x.missing)}`,
+        `${x.missing.length} to confirm`, true)), f.missingGotIt.length),
+    group("Closing this week", f.closing.map((o) => {
+      const d = daysUntil(o.deadline);
+      return row("opportunities", o.title, `${o.org || "Opportunity"} · closes ${o.deadline}`,
+        d === 0 ? "Closes today" : `Closes in ${d}d`, true);
+    }), f.closing.length),
+    group("Upcoming events", f.upcomingEvents.map((e) => {
+      const d = daysUntil(e.date);
+      return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
+        d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
+    }), f.upcomingEvents.length)
+  ].filter(Boolean);
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length;
+  const sum = $("#followSummary");
+  if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
+  box.innerHTML = groups.length ? groups.join("")
+    : emptyState("All clear", " Nothing overdue, unowned or unconfirmed. Nice work.");
+  const hp = $("#handoverPreview");
+  if (hp) hp.textContent = handoverText();
+}
+function nudgeText() {
+  const f = followData();
+  const club = profile && profile.club ? profile.club : "our club";
+  const lines = [`Hi everyone, quick follow-up from ${club}:`, ""];
+  if (f.overdue.length) {
+    lines.push("Overdue:");
+    f.overdue.forEach((t) => lines.push(`- ${t.title} (${taskOwner(t) || "no owner yet"}, due ${t.due})`));
+    lines.push("");
+  }
+  const unowned = f.unassigned.filter((t) => !f.overdue.includes(t));
+  if (unowned.length) {
+    lines.push("Needs an owner — who can take these?");
+    unowned.forEach((t) => lines.push(`- ${t.title}${t.due ? ` (due ${t.due})` : ""}`));
+    lines.push("");
+  }
+  if (f.missingGotIt.length) {
+    lines.push("Please tap Got it in Campus Klub Talk:");
+    f.missingGotIt.forEach((x) => lines.push(`- "${shortText(x.msg.text, 90)}" — still waiting: ${namesLine(x.missing, 10)}`));
+    lines.push("");
+  }
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length)
+    lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
+  lines.push("Thank you! Full details are in Campus Klub.");
+  return lines.join("\n");
+}
+function handoverText() {
+  const club = profile && profile.club ? profile.club : "My club";
+  const money = (n) => Number(n || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+  const out = [`${club} — handover pack`, `Made ${todayISO()} with Campus Klub v${APP_VERSION}`, "",
+    "For the next tenure. Female members' phone numbers are not included.",
+    "Never write passwords in this file — hand them over in person or with a password manager.", ""];
+  const members = arrOf("members");
+  out.push(`MEMBERS (${members.length})`);
+  if (!members.length) out.push("- None added yet.");
+  const roleRank = { "President / Lead": 0, "Vice President": 1, "Secretary": 2, "Treasurer": 3, "Team Lead": 4, "Member": 5 };
+  [...new Set(members.map((m) => m.wing || "General"))].sort().forEach((wing) => {
+    out.push(`${wing}:`);
+    members.filter((m) => (m.wing || "General") === wing)
+      .sort((a, b) => (roleRank[a.role] ?? 9) - (roleRank[b.role] ?? 9) || String(a.name).localeCompare(String(b.name)))
+      .forEach((m) => {
+        const contact = [m.email || "", m.gender === "female" ? "" : (m.phone || "")].filter(Boolean).join(" · ");
+        out.push(`- ${m.name} — ${m.role || "Member"}${contact ? ` (${contact})` : ""}`);
+      });
+  });
+  out.push("");
+  const open = arrOf("tasks").filter((t) => !t.done)
+    .sort((a, b) => String(a.due || "9999").localeCompare(String(b.due || "9999")));
+  out.push(`OPEN TASKS (${open.length})`);
+  if (!open.length) out.push("- None. Everything is done.");
+  open.forEach((t) => {
+    const d = daysUntil(t.due);
+    out.push(`- ${t.title} — ${taskOwner(t) || "UNASSIGNED"}${t.due ? ` · due ${t.due}${d !== null && d < 0 ? " (OVERDUE)" : ""}` : ""}${t.priority && t.priority !== "Normal" ? ` · ${t.priority} priority` : ""}`);
+  });
+  out.push("");
+  const decisions = arrOf("decisions").slice(0, 10);
+  out.push("RECENT DECISIONS");
+  if (!decisions.length) out.push("- None recorded yet.");
+  decisions.forEach((d) => out.push(`- ${d.title}${d.detail ? ` — ${d.detail}` : ""}${d.date ? ` (${d.date})` : ""}`));
+  out.push("");
+  const wiki = arrOf("wiki");
+  out.push(`CLUB WIKI (${wiki.length} pages)`);
+  if (!wiki.length) out.push("- Empty. Add how things work in Talk → Club wiki.");
+  wiki.forEach((w) => { out.push(`## ${w.title}`, shortText(w.body, 600), ""); });
+  const docs = arrOf("docs");
+  out.push(`DOCUMENTS (${docs.length})`);
+  if (!docs.length) out.push("- None listed yet.");
+  docs.forEach((d) => out.push(`- ${d.title} [${d.category || "Other"}]${d.link ? ` ${d.link}` : ""}${d.note ? ` — ${d.note}` : ""}`));
+  out.push("");
+  const budget = arrOf("budget");
+  const income = budget.filter((x) => x.kind === "Income").reduce((a, x) => a + Number(x.amount || 0), 0);
+  const expense = budget.filter((x) => x.kind !== "Income").reduce((a, x) => a + Number(x.amount || 0), 0);
+  out.push("BUDGET", `- Income: ${money(income)}`, `- Expenses: ${money(expense)}`, `- Balance: ${money(income - expense)}`);
+  [...budget].sort((a, b) => String(b.date || "").localeCompare(String(a.date || ""))).slice(0, 10)
+    .forEach((x) => out.push(`- ${x.date || ""} ${x.kind}: ${x.title} — ${money(x.amount)}${x.category ? ` (${x.category})` : ""}`));
+  out.push("");
+  const events = arrOf("events").filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const opps = arrOf("opportunities").filter((o) => { const d = daysUntil(o.deadline); return d !== null && d >= 0; })
+    .sort((a, b) => a.deadline.localeCompare(b.deadline));
+  out.push("COMING UP");
+  if (!events.length && !opps.length) out.push("- Nothing scheduled.");
+  events.forEach((e) => out.push(`- Event: ${e.name} · ${e.date}`));
+  opps.forEach((o) => out.push(`- Deadline: ${o.title}${o.org ? ` (${o.org})` : ""} · closes ${o.deadline}${o.link ? ` ${o.link}` : ""}`));
+  out.push("", "ACCOUNTS AND ASSETS CHECKLIST",
+    "Tick each one off together, outgoing and incoming leads side by side.",
+    "Prompts only — never write a password, PIN or recovery code here.",
+    "[ ] Social accounts (Facebook page/group, Instagram, LinkedIn, YouTube, TikTok) — add new admins, remove old ones",
+    "[ ] Club email inbox — hand over, update recovery email and phone",
+    "[ ] Drive / cloud files — transfer ownership of folders, not just share links",
+    "[ ] Website and domain — registrar login, renewal date, who pays",
+    "[ ] Bank account — signatories changed at the bank, latest statement filed",
+    "[ ] Mobile money / payment accounts — balance confirmed together",
+    "[ ] Cash box and receipts — counted together, amount written in Budget",
+    "[ ] Keys — office, cupboard, notice board, storage",
+    "[ ] Equipment — camera, tripod, projector, banners, stamps, printer; note condition",
+    "[ ] Passwords — changed after handover, two-factor authentication on, stored in a password manager",
+    "[ ] Contacts that matter — venue, printers, sponsors, faculty adviser, media",
+    "[ ] Promises still open — anything promised to a sponsor, guest or member not yet delivered",
+    "", "Good luck to the next team.");
+  return out.join("\n");
+}
+$("#copyNudgeBtn")?.addEventListener("click", async (e) => {
+  await copyText(nudgeText(), e.currentTarget);
+  showToast("Nudge copied. Paste in WhatsApp or Messenger");
+});
+$("#copyHandoverBtn")?.addEventListener("click", async (e) => {
+  await copyText(handoverText(), e.currentTarget);
+  showToast("Handover pack copied");
+});
+$("#downloadHandoverBtn")?.addEventListener("click", () => {
+  downloadText(handoverText(), "campus-klub-handover.txt");
+  showToast("Handover pack downloaded");
+});
 
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
@@ -771,7 +976,7 @@ function showToast(message) {
 }
 function logActivity(text, kind = "dashboard", render = true) {
   if (!Array.isArray(store.activity)) store.activity = [];
-  store.activity.unshift({ id: uid(), kind, text, at: new Date().toISOString().slice(0, 10) });
+  store.activity.unshift({ id: uid(), kind, text, at: todayISO() });
   store.activity = store.activity.slice(0, 30); save("activity", store.activity);
   if (render) renderPulse();
 }
@@ -850,7 +1055,7 @@ function renderPulse() {
     : `<p class="muted">No open work.</p>`;
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate() + i); return d; });
   $("#weekStrip").innerHTML = days.map((d, i) => {
-    const iso = d.toISOString().slice(0, 10);
+    const iso = todayISO(d);
     const dots = upcoming.filter((x) => x.date === iso).slice(0, 3);
     return `<button class="day-cell ${i === 0 ? "today" : ""}" type="button" data-day="${iso}" aria-label="${d.toDateString()}">
       <small>${d.toLocaleDateString(undefined, { weekday: "short" })}</small><strong>${d.getDate()}</strong>
@@ -943,7 +1148,7 @@ document.addEventListener("keydown", (e) => {
 });
 $("#announcementForm")?.addEventListener("submit", (e) => {
   e.preventDefault(); const f = new FormData(e.target);
-  store.announcements.unshift({ id: uid(), title: f.get("title"), body: f.get("body"), tag: "Notice", date: new Date().toISOString().slice(0, 10) });
+  store.announcements.unshift({ id: uid(), title: f.get("title"), body: f.get("body"), tag: "Notice", date: todayISO() });
   save("announcements", store.announcements); e.target.reset();
   logActivity(`Notice: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Posted");
 });
@@ -1091,7 +1296,7 @@ $("#budgetForm")?.addEventListener("submit", (e) => {
   e.preventDefault(); const f = new FormData(e.target);
   if (!Array.isArray(store.budget)) store.budget = [];
   store.budget.unshift({ id: uid(), title: f.get("title"), kind: f.get("kind"), category: f.get("category"),
-    amount: Number(f.get("amount") || 0), date: f.get("date") || new Date().toISOString().slice(0,10) });
+    amount: Number(f.get("amount") || 0), date: f.get("date") || todayISO() });
   save("budget", store.budget); e.target.reset();
   logActivity(`Budget: ${f.get("title")}`, "dashboard", false); renderAll(); showToast("Budget saved");
 });
@@ -1186,7 +1391,7 @@ function aiTopStatus() {
   try { cfg = JSON.parse(localStorage.getItem("ck_ai_key_local_only") || localStorage.getItem("ck_grok_key_local_only") || "{}"); } catch (e) {}
   const id = names[cfg.provider] ? cfg.provider : "gemini";
   const connected = id === "builtin" || !!(cfg.keys && cfg.keys[id]);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   const used = cfg.usage && cfg.usage.day === today ? cfg.usage.count : 0;
   return { id, name: names[id], connected, used, limit: cfg.dailyLimit || 30 };
 }
@@ -1235,7 +1440,7 @@ function renderSummaries() {
 }
 function renderFocus() {
   const box = $("#focusList"); if (!box) return;
-  const tasks = [...store.tasks].sort((a, b) => Number(a.done) - Number(b.done) || String(a.due).localeCompare(String(b.due))).slice(0, 3);
+  const tasks = [...store.tasks].sort((a, b) => Number(a.done) - Number(b.done) || String(a.due || "9999").localeCompare(String(b.due || "9999"))).slice(0, 3);
   const nearest = upcomingItems()[0];
   box.innerHTML = tasks.map((x) =>
     `<div class="focus-item"><button class="focus-check ${x.done ? "done" : ""}" type="button" data-done="${x.id}" aria-label="${x.done ? "Reopen" : "Complete"} ${esc(x.title)}">${x.done ? svgIcon("check") : ""}</button>
@@ -1298,7 +1503,7 @@ $("#exportBtn")?.addEventListener("click", () => {
   });
   if (Array.isArray(data.members)) data.members = data.members.map((m) =>
     m.gender === "female" ? { ...m, phone: "" } : m);
-  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: "2.4.0", exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
+  const blob = new Blob([JSON.stringify({ app: "Campus Klub", version: APP_VERSION, exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
   a.download = "campus-klub-workspace.json"; a.click(); URL.revokeObjectURL(a.href);
   showToast("Exported");
@@ -1533,7 +1738,7 @@ const aiCfg = () => { try { return JSON.parse(localStorage.getItem(AI_KEY_LS) ||
 const aiSaveCfg = (cfg) => localStorage.setItem(AI_KEY_LS, JSON.stringify(cfg));
 const aiProvider = () => AI_PROVIDERS[aiCfg().provider] ? aiCfg().provider : "gemini";
 function aiUsageToday(cfg) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayISO();
   if (!cfg.usage || cfg.usage.day !== today) cfg.usage = { day: today, count: 0, last: 0 };
   return cfg.usage;
 }
