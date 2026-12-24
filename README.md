@@ -84,6 +84,11 @@ checklists and deadline tracking.
 - **Speakers, event-day checklist, skills** — guest speakers
   tracked from invite to thank-you, a room/AV/tech checklist
   per event, and a searchable who-can-help skill directory.
+- **Term planner, speaker materials, help requests** — the
+  whole term from recruitment to handover with dates, owners
+  and countdowns; speaker bio, photo, consent and slides
+  ticked off as they arrive; and skill help-requests members
+  can volunteer for and close.
 
 Personal touch: pick your 3–6 most-used tabs for the bottom
 navigation bar. A PR executive and a General Secretary see different
@@ -962,3 +967,51 @@ going to the whole group chat.
   three. Names only in every copy-out; no phone numbers are
   stored in speakers or checklists, and female phone
   numbers and AI keys still never sync or export.
+
+## v3.15.0 — Term planner, speaker materials, help requests
+
+A club year runs on fixed dates, and the committees that
+cope write them down once and work backwards. Speaker bio
+and photo are needed weeks out for promotion, consent
+before recording, slides last. And "who can help with
+this?" only works when the request names the skill, the
+brief and a deadline.
+
+- Term planner (Club page): milestones with term label,
+  target date, one owner, status (Planned, In progress,
+  Done, Skipped) and notes, sorted open-first by date with
+  countdown badges (overdue, today, in Nd). One tap adds
+  the standard plan — recruitment, orientation, first
+  general meeting, flagship event, mid-term review,
+  budget/grant deadline, AGM and elections, handover —
+  then each date and owner is set by editing. Duplicate
+  milestones for the same term are blocked. Copy the whole
+  plan for the team chat. Overdue and due-this-week
+  milestones surface in Needs attention and Copy nudge,
+  and open milestones appear on the calendar.
+- Speaker materials (Events page, on each guest speaker):
+  short bio, photo/headshot, photo & recording consent
+  and slides ticked off as they arrive, with progress, a
+  materials-needed-by date (set two days before the event
+  when a speaker is confirmed, if none was picked), the
+  received bio stored for the poster, and a copy-ready
+  request that asks only for what is still missing.
+  Confirmed speakers with materials missing inside 14
+  days, or past the materials date, surface in Needs
+  attention.
+- Help requests (Members page): post what you need with
+  the skill, a short brief, who asked and a needed-by
+  date. Members volunteer by name (Open → Claimed),
+  matching members from the skill directory are suggested,
+  and the request is closed when done (reopenable, with a
+  shout-out prompt for the helpers). Filter by status,
+  edit, and copy the request for the group chat.
+  Unclaimed requests needed within three days, and any
+  past their date, surface in Needs attention and Copy
+  nudge; open requests appear on the calendar.
+- Handover pack gains the term plan, open help requests,
+  and each open speaker's materials progress. Search
+  covers all three. Names only in every copy-out; no
+  phone numbers are stored in milestones or help
+  requests, and female phone numbers and AI keys still
+  never sync or export.

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Build campus-klub-v3.14.0.apk without Gradle: aapt2 + javac + d8 + apksigner.
+# Build campus-klub-v3.15.0.apk without Gradle: aapt2 + javac + d8 + apksigner.
 # Requires Android SDK build-tools 36 and platform android-35, JDK 17+.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK="${ANDROID_SDK:-$HOME/workspace/tools/android-sdk}"
 BT="$SDK/build-tools/36.0.0"
 JAR="$SDK/platforms/android-35/android.jar"
-OUT="${1:-$ROOT/campus-klub-v3.14.0.apk}"
+OUT="${1:-$ROOT/campus-klub-v3.15.0.apk}"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 

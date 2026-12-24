@@ -215,7 +215,7 @@
 
     <div class="section-head"><h2>Guest speakers</h2><span id="speakerSummary"></span></div>
     <article class="card">
-      <p class="muted">Speaker invitations die in chat threads — nobody knows who invited them, whether they replied, or if a thank-you was sent. Track each guest here: To invite, Invited, Replied, Confirmed, Thanked. Copy the invite, follow-up and thank-you messages. Unconfirmed speakers for events in the next two weeks surface in Needs attention.</p>
+      <p class="muted">Speaker invitations die in chat threads — nobody knows who invited them, whether they replied, or if a thank-you was sent. Track each guest here: To invite, Invited, Replied, Confirmed, Thanked. Copy the invite, follow-up and thank-you messages. Once confirmed, tick off the materials as they arrive — short bio, photo, photo/recording consent and slides — and copy a request that asks only for what is still missing. Unconfirmed speakers, and confirmed speakers with materials missing, surface in Needs attention.</p>
       <form class="mini-form" id="speakerForm">
         <label>Speaker name <input name="name" required placeholder="e.g. Dr. Sara Rahman"></label>
         <label>Role / organisation <input name="org" placeholder="e.g. HR Manager, Example Ltd"></label>
@@ -227,6 +227,8 @@
         <label>Who will invite <input name="owner" list="memberNames" placeholder="One person who owns this"></label>
         <label>Best way to reach <input name="contactNote" placeholder="e.g. Work email or profile link — no phone numbers"></label>
         <label>Follow up by <input name="followUp" type="date"></label>
+        <label>Materials needed by <input name="materialsDue" type="date"></label>
+        <label>Short bio (when received) <textarea name="bioText" rows="2" placeholder="Paste the speaker bio here for the poster and programme"></textarea></label>
         <label>Notes <input name="notes" placeholder="e.g. Needs projector, 30-minute talk"></label>
         <button class="btn primary" type="submit">Track speaker</button>
       </form>
@@ -323,6 +325,23 @@
       <div id="skillList" class="stack compact-stack"></div>
       <div class="button-row"><button class="btn" id="copySkillsBtn" type="button">Copy "who can help" list</button></div>
     </article>
+
+    <div class="section-head"><h2>Help requests</h2><span id="helpSummary"></span></div>
+    <article class="card">
+      <p class="muted">Need a designer for Friday, a host, someone good at spreadsheets? Post it here with the skill and a deadline instead of hoping the group chat notices. Members volunteer, the request shows who is helping, and you close it when done. Matching members from the skill directory are suggested. Phone numbers are never shown or copied.</p>
+      <form class="mini-form" id="helpForm">
+        <label>What do you need? <input name="title" required placeholder="e.g. Design the orientation poster"></label>
+        <label>Skill needed <input name="skill" placeholder="e.g. Design"></label>
+        <label>Asked by <input name="requester" list="memberNames" placeholder="Your name"></label>
+        <label>Needed by <input name="deadline" type="date"></label>
+        <label>Details <input name="details" placeholder="e.g. A4 poster, text is ready, about 1 hour"></label>
+        <div class="button-row"><button class="btn primary" id="helpSubmit" type="submit">Post help request</button>
+        <button class="btn" id="helpCancel" type="button" hidden>Cancel edit</button></div>
+      </form>
+      <div class="chip-row" id="helpChips"></div>
+      <div id="helpList" class="stack compact-stack"></div>
+    </article>
+
     <div class="section-head"><h2>Welcome tracker</h2><span id="welcomeSummary"></span></div>
     <article class="card">
       <p class="muted">New members stay when the first weeks feel personal: a welcome within a day, a named buddy, a first small task within two weeks, and a first event within a month. Tap a step when it is done. Copying the welcome marks it sent. Names only — phone numbers are never included.</p>
@@ -514,6 +533,40 @@
         <button class="btn primary" id="copyNudgeBtn" type="button">Copy nudge</button>
       </div>
       <p class="muted small">Paste the nudge into WhatsApp or Messenger. Names only — phone numbers are never included.</p>
+    </article>
+
+
+    <div class="section-head"><h2>Term planner</h2><span id="termSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Plan the whole term once, working back from the fixed dates — recruitment, orientation, the flagship event, exams, AGM and handover — instead of rediscovering each deadline in chat. Add milestones one by one, or start from the standard plan and set the dates. Overdue and due-this-week milestones surface in Needs attention.</p>
+      <form class="mini-form" id="termForm">
+        <label>Milestone
+          <select name="preset" id="termPreset">
+            <option>Recruitment opens</option><option>Orientation programme</option>
+            <option>First general meeting</option><option>Flagship event</option>
+            <option>Mid-term review</option><option>Budget / grant deadline</option>
+            <option>AGM and elections</option><option>Handover to next team</option>
+            <option value="">Custom milestone…</option>
+          </select>
+        </label>
+        <label>Custom title (optional) <input name="title" placeholder="Overrides the milestone above"></label>
+        <label>Term <input name="term" placeholder="e.g. Spring 2027"></label>
+        <label>Target date <input name="date" type="date"></label>
+        <label>Owner <input name="owner" list="memberNames" placeholder="One person who owns this"></label>
+        <label>Status
+          <select name="status"><option>Planned</option><option>In progress</option><option>Done</option><option>Skipped</option></select>
+        </label>
+        <label>Notes <input name="notes" placeholder="e.g. Book the hall 3 weeks before"></label>
+        <div class="button-row"><button class="btn primary" id="termSubmit" type="submit">Add milestone</button>
+        <button class="btn" id="termCancel" type="button" hidden>Cancel edit</button></div>
+      </form>
+      <div class="button-row">
+        <button class="btn" id="termPresetBtn" type="button">Add standard term plan</button>
+        <button class="btn" id="copyTermBtn" type="button">Copy term plan</button>
+      </div>
+      <div class="member-stats" id="termTotals"></div>
+      <div id="termList" class="stack compact-stack"></div>
+      <p class="muted small">The standard plan adds the eight milestones above for the term named in the form — then set each date and owner. Names only in the copy-out.</p>
     </article>
 
     <div class="section-head"><h2>Load check</h2><span id="loadSummary"></span></div>
