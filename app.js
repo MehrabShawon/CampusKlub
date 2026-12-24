@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.15.0";
+const APP_VERSION = "3.16.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -725,7 +725,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates(); renderVenueBookings(); renderTraining(); renderSpeakers(); renderDayChecklists(); renderSkills(); renderTermPlanner(); renderHelpRequests();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates(); renderVenueBookings(); renderTraining(); renderSpeakers(); renderDayChecklists(); renderSkills(); renderTermPlanner(); renderHelpRequests(); renderQuietPeriods(); renderSponsorProof(); renderRunSheets();
 }
 
 
@@ -855,7 +855,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData(), bookings: bookingData(), training: trainingData(), speakers: speakerData(), dayChecklists: dayChecklistData(), term: termData(), help: helpData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData(), bookings: bookingData(), training: trainingData(), speakers: speakerData(), dayChecklists: dayChecklistData(), term: termData(), help: helpData(), quietPeriods: quietPeriodData(), proof: proofData(), runSheets: runSheetData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -1003,13 +1003,25 @@ function renderFollow() {
       row("members", h.title,
         `${h.skill ? "Skill: " + h.skill + " · " : ""}asked by ${h.requester || "a member"}${h.deadline ? " · needed by " + h.deadline : ""}${h.volunteers.length ? " · helping: " + namesLine(h.volunteers) : " · nobody volunteered yet"} — volunteer in Members → Help requests`,
         h.urgentReason, true)), f.help.urgent.length),
+    group("Quiet period — set it up before exams", f.quietPeriods.urgent.map((q) =>
+      row("club", q.title || "Quiet period",
+        `${q.from} to ${q.to} · back ${q.resume}${q.cover ? " · cover: " + q.cover : " · no cover lead"} — copy the slow-reply notice in Club \u2192 Exam-week quiet mode`,
+        q.urgentReason, true)), f.quietPeriods.urgent.length),
+    group("Sponsor promises — proof due", f.proof.urgent.map((p) =>
+      row("pr", `${p.org}: ${p.promise}`,
+        `${p.status.toLowerCase()}${p.due ? " · due " + p.due : ""}${p.owner ? " · " + p.owner + " owns it" : " · nobody owns it"} — update it in PR \u2192 Sponsor proof pack`,
+        p.urgentReason, true)), f.proof.urgent.length),
+    group("Run of show — not confirmed", f.runSheets.urgent.map((s) =>
+      row("events", s.eventName,
+        `${s.done} of ${s.rows.length} rows confirmed${s.owner ? " · " + s.owner + " calls the show" : " · no show caller named"} — confirm rows in Events \u2192 Run of show`,
+        s.urgentReason, true)), f.runSheets.urgent.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5) + f.bookings.urgent.length + f.training.needs.length + f.speakers.urgent.length + f.dayChecklists.urgent.length + f.term.urgent.length + f.help.urgent.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5) + f.bookings.urgent.length + f.training.needs.length + f.speakers.urgent.length + f.dayChecklists.urgent.length + f.term.urgent.length + f.help.urgent.length + f.quietPeriods.urgent.length + f.proof.urgent.length + f.runSheets.urgent.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -1139,6 +1151,21 @@ function nudgeText() {
     f.help.urgent.forEach((h) => lines.push(`- ${h.title}${h.skill ? ` (skill: ${h.skill})` : ""}${h.deadline ? `, needed by ${h.deadline}` : ""} — asked by ${h.requester || "a member"}`));
     lines.push("");
   }
+  if (f.quietPeriods.urgent.length) {
+    lines.push("Quiet period coming — cover lead and slow-reply notice, please:");
+    f.quietPeriods.urgent.forEach((q) => lines.push(`- ${q.title || "Quiet period"} (${q.from} to ${q.to}, back ${q.resume}) — ${q.cover ? "cover: " + q.cover : "no cover lead yet"}${q.noticeSentOn ? "" : ", notice not sent"}`));
+    lines.push("");
+  }
+  if (f.proof.urgent.length) {
+    lines.push("Sponsor promises needing proof or a make-good — owners, please update:");
+    f.proof.urgent.forEach((p) => lines.push(`- ${p.org}: ${p.promise} (${p.status.toLowerCase()}${p.due ? ", due " + p.due : ""}${p.owner ? ", " + p.owner : ", no owner yet"})`));
+    lines.push("");
+  }
+  if (f.runSheets.urgent.length) {
+    lines.push("Run of show not confirmed — owners, please confirm your rows:");
+    f.runSheets.urgent.forEach((s) => lines.push(`- ${s.eventName}: ${s.done} of ${s.rows.length} confirmed${s.blocked ? `, ${s.blocked} blocked` : ""}${s.owner ? `, ${s.owner} calls the show` : ", no show caller yet"}`));
+    lines.push("");
+  }
   if (f.dayChecklists.urgent.length) {
     lines.push("Event-day checklists not ready — room and tech checks, please:");
     f.dayChecklists.urgent.forEach((c) => lines.push(`- ${c.eventName}: ${c.done} of ${c.items.length} done${c.owner ? `, ${c.owner} owns it` : ", no owner yet"}`));
@@ -1149,7 +1176,7 @@ function nudgeText() {
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length && !f.bookings.urgent.length && !f.training.needs.length && !f.speakers.urgent.length && !f.dayChecklists.urgent.length && !f.term.urgent.length && !f.help.urgent.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length && !f.bookings.urgent.length && !f.training.needs.length && !f.speakers.urgent.length && !f.dayChecklists.urgent.length && !f.term.urgent.length && !f.help.urgent.length && !f.quietPeriods.urgent.length && !f.proof.urgent.length && !f.runSheets.urgent.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -1366,6 +1393,27 @@ function handoverText() {
   out.push(`HELP REQUESTS (${help.open.length} open, ${help.done.length} done)`);
   if (!help.all.length) out.push("- None posted. Members -> Help requests: skill needed, brief, deadline, volunteers.");
   help.open.forEach((h) => out.push(`- [${h.status}] ${h.title}${h.skill ? ` · skill: ${h.skill}` : ""} · asked by ${h.requester || "a member"}${h.deadline ? ` · needed by ${h.deadline}` : ""} · helping: ${h.volunteers.join(", ") || "NOBODY YET"}`));
+  out.push("");
+  const quietPeriods = quietPeriodData();
+  out.push(`EXAM-WEEK QUIET PERIODS (${quietPeriods.active.length} active, ${quietPeriods.upcoming.length} coming)`);
+  if (!quietPeriods.all.length) out.push("- None planned. Club -> Exam-week quiet mode: plan exam pauses with a cover lead and a slow-reply notice, so silence is explained, not guessed at.");
+  quietPeriods.all.filter((q) => q.state !== "Past").forEach((q) =>
+    out.push(`- [${q.state}] ${q.title || "Quiet period"} ${q.from} to ${q.to}, back ${q.resume} · cover: ${q.cover || "NONE — name one"} · notice ${q.noticeSentOn ? "sent " + q.noticeSentOn : "NOT sent"} · ${q.tasksIn.length} open tasks and ${q.eventsIn.length} events fall inside`));
+  out.push("");
+  const proof = proofData();
+  out.push(`SPONSOR PROOF PACK (${proof.counts.Delivered} delivered, ${proof.open.length} open, ${proof.counts.Missed} missed)`);
+  if (!proof.all.length) out.push("- No sponsor promises tracked as proof rows yet. PR -> Sponsor proof pack: one row per promise with owner, due date and evidence, then an honest recap.");
+  proof.all.forEach((p) =>
+    out.push(`- [${p.status}] ${p.org}: ${p.promise}${p.event ? ` (${p.event})` : ""}${p.due ? ` · due ${p.due}` : ""} · owner ${p.owner || "NONE"}${p.evidence ? ` · proof: ${shortText(p.evidence, 160)}` : " · NO PROOF YET"}${p.makeGood ? ` · make-good: ${shortText(p.makeGood, 160)}` : ""}`));
+  out.push("");
+  const runSheets = runSheetData();
+  out.push(`RUN OF SHOW (${runSheets.all.length})`);
+  if (!runSheets.all.length) out.push("- None yet. Events -> Run of show: per-event-type minute-by-minute plan, one owner per row, cue, materials and fallback.");
+  runSheets.all.forEach((s) => {
+    out.push(`- ${s.eventName}${s.type ? ` (${s.type})` : ""}${s.date ? ` · ${s.date}` : ""}: ${s.done} of ${s.rows.length} confirmed${s.blocked ? `, ${s.blocked} BLOCKED` : ""} · show caller ${s.owner || "NONE — name one"}`);
+    s.rows.filter((r) => r.status === "Blocked" || !String(r.owner || "").trim())
+      .forEach((r) => out.push(`  ${r.time || "--:--"} ${r.action} [${r.status || "Pending"}]${r.owner ? " — " + r.owner : " — OWNER TO NAME"}${r.fallback ? ` · fallback: ${r.fallback}` : ""}`));
+  });
   out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
@@ -4647,6 +4695,465 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+
+/* ---------- v3.16 exam-week quiet mode, sponsor proof pack,
+   per-event-type run-of-show ----------
+   Research: exam weeks kill clubs quietly -- non-urgent work keeps
+   landing, replies slow down with no explanation, and nobody knows
+   who covers. The fix that works is planned: quiet weeks set from
+   term start, one named cover lead, a slow-reply notice with a
+   resume date, and one short check-in only. Sponsors renew on
+   proof, not promises: one row per promise with owner, due date,
+   delivered / partial / replaced / missed, and evidence, then an
+   honest recap that names misses and make-goods. Event day runs
+   on a run-of-show, not memory: time, action, one named owner,
+   cue, materials, fallback -- and the rows differ by event type
+   (workshop materials and breakouts, seminar speaker and AV,
+   competition judges and scoring). All three are normal synced /
+   exported collections (empty in the seed). No phone numbers are
+   stored in any of them, and no copy-out includes one. */
+
+function addDaysISO(dateStr, n) {
+  if (!dateStr) return "";
+  const d = new Date(dateStr + "T00:00:00");
+  if (Number.isNaN(d)) return "";
+  d.setDate(d.getDate() + n);
+  return todayISO(d);
+}
+
+/* Club-wide quiet periods (exam weeks) */
+function quietPeriodData() {
+  const today = todayISO();
+  const all = [...arrOf("quietPeriods")]
+    .filter((q) => q.from && q.to)
+    .map((q) => {
+      const state = q.to < today ? "Past" : q.from <= today ? "Active now" : "Coming";
+      const resume = q.resume || addDaysISO(q.to, 1);
+      const tasksIn = arrOf("tasks").filter((t) =>
+        !t.done && t.due && t.due >= q.from && t.due <= q.to);
+      const eventsIn = arrOf("events").filter((e) =>
+        e.date && e.date >= q.from && e.date <= q.to);
+      const d = daysUntil(q.from);
+      const urgentReason = state === "Past" ? ""
+        : state === "Active now" && !q.noticeSentOn
+          ? "Quiet now — slow-reply notice not sent yet"
+        : state === "Coming" && d !== null && d <= 7 && !String(q.cover || "").trim()
+          ? `Starts in ${d}d — no cover lead named`
+        : state === "Coming" && d !== null && d <= 7 && !q.noticeSentOn
+          ? `Starts in ${d}d — send the slow-reply notice`
+        : "";
+      return { ...q, state, resume, tasksIn, eventsIn, d, urgentReason };
+    })
+    .sort((a, b) => String(a.from).localeCompare(String(b.from)));
+  return { all,
+    active: all.filter((q) => q.state === "Active now"),
+    upcoming: all.filter((q) => q.state === "Coming"),
+    urgent: all.filter((q) => q.urgentReason) };
+}
+function quietNoticeText(q) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const lines = [`${club} — quiet period notice`, "",
+    `We are in ${q.title || "a quiet period"} from ${q.from} to ${q.to}.` +
+    (q.note ? ` ${q.note}` : ""),
+    "Replies will be slower than usual, and non-urgent club work is paused. " +
+    "Please do not worry if a message waits a day or two.",
+    q.cover ? `For anything truly urgent, please reach ${q.cover}, who is covering for the team.`
+      : "For anything truly urgent, please message the club page and we will pick it up as soon as we can.",
+    "",
+    `We are back in full swing from ${q.resume}. Thank you for understanding — ` +
+    "exams first, then we return with fresh energy."];
+  return lines.join("\n");
+}
+function renderQuietPeriods() {
+  const box = $("#quietPeriodList"); if (!box) return;
+  if (!Array.isArray(store.quietPeriods)) store.quietPeriods = [];
+  const d = quietPeriodData();
+  const sum = $("#quietPeriodSummary");
+  if (sum) sum.textContent = d.active.length ? `Quiet now until ${d.active[0].to}`
+    : d.urgent.length ? `${d.urgent.length} need${d.urgent.length === 1 ? "s" : ""} setup`
+    : d.upcoming.length ? `Next starts ${d.upcoming[0].from}` : "None planned";
+  box.innerHTML = d.all.length ? d.all.map((q) => `<article class="item">
+     <div class="row"><h3>${esc(q.title || "Quiet period")}</h3>
+     <button class="delete" type="button" data-del="quietPeriods:${esc(q.id)}">Delete</button></div>
+     <p><span class="badge ${q.state === "Active now" ? "warn" : q.state === "Past" ? "" : "good"}">${esc(q.state)}</span><span class="badge">${esc(q.from)} to ${esc(q.to)}</span><span class="badge">Back ${esc(q.resume)}</span>${q.urgentReason ? `<span class="badge warn">${esc(q.urgentReason)}</span>` : ""}</p>
+     <p class="muted">${q.cover ? `Cover lead: ${esc(q.cover)} — urgent things go to them.` : "No cover lead named yet — one person should hold urgent things."}${q.note ? `<br>${esc(q.note)}` : ""}<br>${q.tasksIn.length} open task${q.tasksIn.length === 1 ? "" : "s"} and ${q.eventsIn.length} event${q.eventsIn.length === 1 ? "" : "s"} fall inside${q.tasksIn.length || q.eventsIn.length ? " — move them, cover them, or accept the pause" : " — the pause is clean"}.<br>Slow-reply notice: ${q.noticeSentOn ? `sent ${esc(q.noticeSentOn)}` : "not sent yet"}.</p>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-quiet-copy="${esc(q.id)}">Copy slow-reply notice</button>
+       <button class="btn small-btn" type="button" data-quiet-notice="${esc(q.id)}">${q.noticeSentOn ? "Notice sent — undo" : "Mark notice sent"}</button>
+     </div></article>`).join("")
+    : emptyState("No quiet periods planned",
+      " Exams coming? Plan the pause now — dates, one cover lead, and a slow-reply notice with a resume date.");
+}
+$("#quietForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const from = String(f.get("from") || ""), to = String(f.get("to") || "");
+  if (!from || !to) { showToast("From when, until when?"); return; }
+  if (to < from) { showToast("End date must be after the start date"); return; }
+  if (!Array.isArray(store.quietPeriods)) store.quietPeriods = [];
+  const title = String(f.get("title") || "").trim() || "Exam week";
+  const overlap = store.quietPeriods.some((q) => q.from <= to && from <= q.to);
+  store.quietPeriods.unshift({ id: uid(), title, from, to,
+    resume: String(f.get("resume") || "") || addDaysISO(to, 1),
+    cover: String(f.get("cover") || "").trim(),
+    note: String(f.get("note") || "").trim(),
+    noticeSentOn: "", createdOn: todayISO() });
+  save("quietPeriods", store.quietPeriods);
+  logActivity(`Quiet period planned: ${title} (${from} to ${to})`, "club", false);
+  e.target.reset(); renderAll();
+  showToast(overlap ? "That overlaps another quiet period — both kept"
+    : `${title} planned — copy the slow-reply notice before it starts`);
+});
+
+/* Sponsor deliverables proof pack */
+const PROOF_STATUSES = ["Planned", "Delivered", "Partial", "Replaced", "Missed"];
+function proofStatus(p) {
+  return PROOF_STATUSES.includes(p && p.status) ? p.status : "Planned";
+}
+function proofOrg(p) {
+  const partner = p && p.partnerId
+    ? arrOf("partners").find((x) => x.id === p.partnerId) : null;
+  return (partner && partner.org) || (p && p.org) || "Sponsor";
+}
+function proofData() {
+  const all = [...arrOf("sponsorProof")].map((p) => {
+    const status = proofStatus(p);
+    const org = proofOrg(p);
+    const d = daysUntil(p.due);
+    const urgentReason = status === "Missed" && !String(p.makeGood || "").trim()
+      ? "Missed — agree a make-good"
+      : (status === "Planned" || status === "Partial") && d !== null && d < 0
+        ? `${-d}d overdue`
+      : (status === "Planned" || status === "Partial") && d !== null && d <= 3
+        ? (d === 0 ? "Due today" : `Due in ${d}d`) : "";
+    return { ...p, status, org, d, urgentReason };
+  }).sort((a, b) =>
+    ((b.urgentReason ? 1 : 0) - (a.urgentReason ? 1 : 0)) ||
+    String(a.due || "9999").localeCompare(String(b.due || "9999")) ||
+    String(a.org).localeCompare(String(b.org)));
+  const orgs = [...new Set(all.map((p) => p.org))];
+  const counts = {};
+  PROOF_STATUSES.forEach((s) => { counts[s] = all.filter((p) => p.status === s).length; });
+  return { all, orgs, counts, urgent: all.filter((p) => p.urgentReason),
+    open: all.filter((p) => p.status === "Planned" || p.status === "Partial") };
+}
+function proofRecapText(org) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const rows = proofData().all.filter((p) => p.org === org);
+  const done = rows.filter((p) => p.status === "Delivered").length;
+  const lines = [`Sponsor recap — ${org}`, `From ${club}`, "",
+    `What we promised, and what happened (${done} of ${rows.length} fully delivered):`, ""];
+  rows.forEach((p) => {
+    lines.push(`- [${p.status}] ${p.promise}${p.event ? ` (${p.event})` : ""}` +
+      `${p.evidence ? ` — proof: ${p.evidence}` : ""}` +
+      `${p.status === "Missed" && p.makeGood ? ` — make-good agreed: ${p.makeGood}` : ""}` +
+      `${p.status === "Replaced" && p.makeGood ? ` — replaced with: ${p.makeGood}` : ""}`);
+  });
+  const missed = rows.filter((p) => p.status === "Missed");
+  if (missed.length) lines.push("", "We are sorry about the item" +
+    (missed.length === 1 ? "" : "s") + " we missed. " +
+    (missed.every((p) => String(p.makeGood || "").trim())
+      ? "The make-good above is our commitment, with a named owner on our side."
+      : "We would like to agree a make-good with you this week."));
+  lines.push("", "Thank you for supporting our members. We would love to work with you again,",
+    club);
+  return lines.join("\n");
+}
+function renderSponsorProof() {
+  const box = $("#proofList"); if (!box) return;
+  if (!Array.isArray(store.sponsorProof)) store.sponsorProof = [];
+  const sel = $("#proofPartnerSelect");
+  if (sel) {
+    const cur = sel.value;
+    const partners = [...arrOf("partners")]
+      .sort((a, b) => String(a.org).localeCompare(String(b.org)));
+    sel.innerHTML = partners.length
+      ? partners.map((p) => `<option value="${esc(p.id)}">${esc(p.org)}${p.event ? " · " + esc(p.event) : ""}</option>`).join("")
+      : '<option value="">Add a sponsor above first</option>';
+    if (cur && partners.some((p) => p.id === cur)) sel.value = cur;
+  }
+  const d = proofData();
+  const sum = $("#proofSummary");
+  if (sum) sum.textContent = d.urgent.length ? `${d.urgent.length} need${d.urgent.length === 1 ? "s" : ""} action`
+    : d.all.length ? `${d.counts.Delivered} of ${d.all.length} delivered` : "None yet";
+  const totals = $("#proofTotals");
+  if (totals) totals.innerHTML = d.all.length
+    ? PROOF_STATUSES.map((s) => `<div class="mini-stat"><strong>${d.counts[s]}</strong><span>${s}</span></div>`).join("") : "";
+  const recapBtns = d.orgs.length
+    ? `<div class="button-row">${d.orgs.map((org) =>
+        `<button class="btn small-btn" type="button" data-proof-recap="${esc(org)}">Copy recap for ${esc(org)}</button>`).join("")}</div>` : "";
+  box.innerHTML = recapBtns + (d.all.length ? d.all.map((p) => `<article class="item">
+     <div class="row"><h3>${esc(p.promise)}</h3>
+     <button class="delete" type="button" data-del="sponsorProof:${esc(p.id)}">Delete</button></div>
+     <p><span class="badge ${p.status === "Delivered" ? "good" : p.urgentReason ? "warn" : ""}">${esc(p.status)}</span><span class="badge">${esc(p.org)}</span>${p.event ? `<span class="badge">${esc(p.event)}</span>` : ""}${p.due ? `<span class="badge ${p.d !== null && p.d < 0 && (p.status === "Planned" || p.status === "Partial") ? "warn" : ""}">Due ${esc(p.due)}</span>` : ""}${p.urgentReason ? `<span class="badge warn">${esc(p.urgentReason)}</span>` : ""}</p>
+     <p class="muted">${p.owner ? `Owner: ${esc(p.owner)}` : "No owner named yet — one person should own this promise."}${p.evidence ? `<br>Proof: ${esc(p.evidence)}` : "<br>No proof attached yet — photo, link or note."}${p.makeGood ? `<br>Make-good / replacement: ${esc(p.makeGood)}` : ""}</p>
+     <label class="muted small">Status
+       <select data-proof-status="${esc(p.id)}" aria-label="Status for ${esc(p.promise)}">
+         ${PROOF_STATUSES.map((s) => `<option ${s === p.status ? "selected" : ""}>${s}</option>`).join("")}
+       </select></label>
+     </article>`).join("")
+    : emptyState("No sponsor promises tracked yet",
+      " Turn each promise into one row above — owner, due date, proof — before the event, not after."));
+}
+$("#proofForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const promise = String(f.get("promise") || "").trim();
+  if (!promise) { showToast("Write the promise first"); return; }
+  const partnerId = String(f.get("partnerId") || "");
+  const partner = arrOf("partners").find((x) => x.id === partnerId);
+  const org = (partner && partner.org) || String(f.get("org") || "").trim();
+  if (!org) { showToast("Add the sponsor above first, then track the promise"); return; }
+  if (!Array.isArray(store.sponsorProof)) store.sponsorProof = [];
+  const dup = store.sponsorProof.some((p) =>
+    proofOrg(p).toLowerCase() === org.toLowerCase() &&
+    String(p.promise || "").trim().toLowerCase() === promise.toLowerCase() &&
+    proofStatus(p) !== "Missed");
+  if (dup) { showToast("That promise is already tracked below"); return; }
+  store.sponsorProof.unshift({ id: uid(), partnerId, org, promise,
+    event: String(f.get("event") || "").trim() || (partner && partner.event) || "",
+    owner: String(f.get("owner") || "").trim() || (partner && partner.owner) || "",
+    due: String(f.get("due") || ""),
+    status: PROOF_STATUSES.includes(String(f.get("status"))) ? String(f.get("status")) : "Planned",
+    evidence: String(f.get("evidence") || "").trim(),
+    makeGood: String(f.get("makeGood") || "").trim(),
+    createdOn: todayISO() });
+  save("sponsorProof", store.sponsorProof);
+  logActivity(`Sponsor promise tracked: ${org} — ${promise}`, "pr", false);
+  e.target.reset(); renderAll();
+  showToast(`Promise tracked for ${org} — proof beats promises at renewal time`);
+});
+document.addEventListener("change", (e) => {
+  const sel = e.target.closest ? e.target.closest("[data-proof-status]") : null;
+  if (!sel) return;
+  const p = arrOf("sponsorProof").find((x) => x.id === sel.dataset.proofStatus);
+  if (!p || !PROOF_STATUSES.includes(sel.value)) return;
+  p.status = sel.value;
+  if (sel.value === "Delivered") p.deliveredOn = todayISO();
+  save("sponsorProof", store.sponsorProof);
+  logActivity(`Sponsor promise ${sel.value.toLowerCase()}: ${proofOrg(p)} — ${p.promise}`, "pr", false);
+  renderAll();
+  showToast(sel.value === "Missed"
+    ? "Marked missed — agree a make-good and add it, honesty renews sponsors"
+    : `Marked ${sel.value.toLowerCase()}: ${p.promise}`);
+});
+
+/* Per-event-type run-of-show */
+const RUN_PRESETS = {
+  Orientation: [
+    ["09:30", "Room set, banners and registration desk ready", "", "Venue booked", "Attendance sheets, badges", "Move registration to the door"],
+    ["10:00", "Doors open, welcome music, check-in starts", "", "Registration team in place", "QR check-in / attendance sheet", "Paper list if the network fails"],
+    ["10:15", "Welcome and club introduction", "", "Host on stage", "Slides loaded + backup", "Host speaks without slides"],
+    ["10:35", "Meet the teams / wings", "", "Each lead stands when named", "Name cards", "Skip to Q&A if running late"],
+    ["11:00", "Ice-breaker / member introductions", "", "Host explains rules", "Timer on screen", "Shorten to pairs only"],
+    ["11:25", "How to join, next steps, group photo", "", "Photographer ready", "Join form / QR code", "Photo at the door instead"],
+    ["11:40", "Close, thank guests, room reset", "", "Host wraps up", "—", "Reset crew stays 15 minutes"]
+  ],
+  Workshop: [
+    ["09:30", "Room set in pods, power strips and Wi-Fi tested", "", "Venue booked", "Extension cables, markers", "Pairs instead of pods"],
+    ["10:00", "Registration and materials handed out", "", "Doors open", "Handouts, name badges", "Share materials link / QR"],
+    ["10:10", "Welcome, goals and agenda", "", "Trainer on stage", "Slides + backup copy", "Trainer talks from handout"],
+    ["10:25", "Teach block 1 with live demo", "", "Screen shared", "Demo files offline copy", "Screenshots walkthrough"],
+    ["11:00", "Hands-on practice / breakout", "", "Timer visible", "Worksheets, spare laptops", "Pair up anyone stuck"],
+    ["11:35", "Showcase and feedback", "", "Volunteers first", "Mic passed around", "Collect written feedback"],
+    ["11:55", "Wrap-up, resources link, group photo", "", "Host closes", "Resources QR code", "Send link in the group chat"]
+  ],
+  Seminar: [
+    ["15:30", "Room, projector, mic and recording tested", "", "Venue booked", "HDMI adapter, spare batteries", "Speaker voice only, front rows"],
+    ["16:00", "Doors open, speaker welcomed, slides loaded", "", "Speaker arrives", "Speaker slides + backup", "Slides from speaker laptop"],
+    ["16:10", "Host introduction and speaker bio", "", "Audience seated", "Bio printed / on screen", "Host reads short bio"],
+    ["16:15", "Keynote / talk", "", "Host hands over", "Water for speaker, timer card", "5-minute warning card"],
+    ["16:55", "Q&A with audience", "", "Host moderates", "Roving mic / question slips", "Questions repeated by host"],
+    ["17:15", "Thank-you, crest / certificate, group photo", "", "Photographer ready", "Certificate spelling checked", "Photo after the hall clears"],
+    ["17:30", "Close and room reset", "", "Host wraps up", "Feedback QR code", "Reset crew stays 15 minutes"]
+  ],
+  Competition: [
+    ["09:00", "Judges welcomed, scoring sheets / rubric ready", "", "Judges arrive", "Rubric prints, pens, water", "Digital scoring sheet backup"],
+    ["09:30", "Teams checked in, rules and order announced", "", "Registration done", "Team list, timer display", "Draw order live on stage"],
+    ["10:00", "Round 1 presentations", "", "Host calls first team", "Slides collected in advance", "Team laptop + adapter"],
+    ["11:30", "Break — judges deliberate, scores tallied", "", "Last team done", "Score sheet double-checked", "Second tally by another member"],
+    ["12:00", "Results, prizes and certificates", "", "Host on stage", "Prizes, certificates checked", "Announce now, print later"],
+    ["12:30", "Group photo, thank judges, room reset", "", "Photographer ready", "Thank-you notes for judges", "Photo at the door"]
+  ],
+  Social: [
+    ["16:30", "Space set, music and snacks ready", "", "Venue booked", "Speaker, playlist offline", "Phone speaker, quieter corner"],
+    ["17:00", "Doors open, welcome and name tags", "", "Hosts at door", "Name tags, markers", "Introductions in pairs"],
+    ["17:15", "Ice-breaker game", "", "Host explains", "Game materials", "Simple two-truths round"],
+    ["17:45", "Free mingle, food and photos", "", "Music up", "Photo corner / backdrop", "Candid photos only, consent noted"],
+    ["18:30", "Shout-outs and next event teaser", "", "Host gathers group", "Next event poster / QR", "Announce in group chat after"],
+    ["18:45", "Close, clean-up crew, lost-and-found check", "", "Hosts wrap up", "Trash bags", "Everyone takes one item out"]
+  ],
+  General: [
+    ["30 min before", "Room unlocked, chairs, projector and mic tested", "", "Venue booked", "HDMI adapter, charger", "Move to backup room"],
+    ["Doors", "Registration / attendance ready", "", "Team in place", "Attendance sheet / QR", "Paper list"],
+    ["Start", "Welcome and agenda", "", "Host on stage", "Slides + backup", "Host speaks without slides"],
+    ["Middle", "Main programme", "", "Host hands over", "Water for guests", "Shorten Q&A if late"],
+    ["End", "Thank-you, group photo, feedback ask", "", "Photographer ready", "Feedback QR code", "Send ask in group chat"],
+    ["After", "Room reset, lost-and-found, recap owner named", "", "Doors close", "Trash bags", "Reset crew stays 15 minutes"]
+  ]
+};
+const RUN_STATUSES = ["Pending", "Confirmed", "Blocked", "Done"];
+function runRows(sheet) { return Array.isArray(sheet && sheet.rows) ? sheet.rows : []; }
+function runSheetData() {
+  const all = [...arrOf("runSheets")].map((sheet) => {
+    const ev = sheet.eventId ? eventById(sheet.eventId) : null;
+    const rows = runRows(sheet);
+    const date = (ev && ev.date) || sheet.eventDate || "";
+    const d = daysUntil(date);
+    const blocked = rows.filter((r) => r.status === "Blocked").length;
+    const pending = rows.filter((r) => !r.status || r.status === "Pending").length;
+    const noOwner = rows.filter((r) => !String(r.owner || "").trim()).length;
+    const done = rows.filter((r) => r.status === "Done" || r.status === "Confirmed").length;
+    const urgentReason = d !== null && d >= 0 && d <= 1 && rows.length &&
+      (blocked || pending || noOwner)
+      ? `${blocked ? blocked + " blocked · " : ""}${pending} unconfirmed · ${noOwner} without an owner — event ${d === 0 ? "today" : "tomorrow"}`
+      : "";
+    return { ...sheet, rows, date, d, blocked, pending, noOwner, done,
+      eventName: (ev && ev.name) || sheet.eventName || "Event",
+      venue: (ev && ev.venue) || sheet.venue || "", urgentReason };
+  }).sort((a, b) =>
+    ((b.urgentReason ? 1 : 0) - (a.urgentReason ? 1 : 0)) ||
+    String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  return { all, urgent: all.filter((s) => s.urgentReason) };
+}
+function runSheetText(sheet) {
+  const lines = [`Run of show — ${sheet.eventName}${sheet.type ? ` (${sheet.type})` : ""}` +
+    `${sheet.date ? " · " + sheet.date : ""}${sheet.venue ? " · " + sheet.venue : ""}`,
+    sheet.owner ? `Show caller: ${sheet.owner}` : "", ""];
+  runRows(sheet).forEach((r) => lines.push(
+    `${r.time || "--:--"}  ${r.action}` +
+    `${r.owner ? ` — ${r.owner}` : " — OWNER TO NAME"}` +
+    `${r.cue ? ` · cue: ${r.cue}` : ""}` +
+    `${r.materials && r.materials !== "—" ? ` · needs: ${r.materials}` : ""}` +
+    `${r.fallback ? ` · if it fails: ${r.fallback}` : ""}` +
+    ` [${r.status || "Pending"}]`));
+  lines.push("", "Tap each row in Campus Klub → Events → Run of show as it is confirmed.");
+  return lines.filter((x) => x !== undefined && x !== null).join("\n");
+}
+function renderRunSheets() {
+  const box = $("#runSheetList"); if (!box) return;
+  if (!Array.isArray(store.runSheets)) store.runSheets = [];
+  fillEventSelect($("#runEventSelect"), arrOf("events").length ? "" : "Add an event first");
+  const d = runSheetData();
+  const sum = $("#runSheetSummary");
+  if (sum) sum.textContent = d.urgent.length ? `${d.urgent.length} need${d.urgent.length === 1 ? "s" : ""} action`
+    : d.all.length ? `${d.all.length} run sheet${d.all.length === 1 ? "" : "s"}` : "None yet";
+  box.innerHTML = d.all.length ? d.all.map((sheet) => {
+    const pct = sheet.rows.length ? Math.round(sheet.done / sheet.rows.length * 100) : 0;
+    return `<article class="item">
+     <div class="row"><h3>${esc(sheet.eventName)}</h3>
+     <button class="delete" type="button" data-del="runSheets:${esc(sheet.id)}">Delete</button></div>
+     <p><span class="badge ${pct === 100 ? "good" : ""}">${sheet.done} of ${sheet.rows.length} confirmed</span>${sheet.type ? `<span class="badge">${esc(sheet.type)}</span>` : ""}${sheet.date ? `<span class="badge">${esc(sheet.date)}</span>` : ""}${sheet.venue ? `<span class="badge">${esc(sheet.venue)}</span>` : ""}${sheet.urgentReason ? `<span class="badge warn">${esc(sheet.urgentReason)}</span>` : ""}</p>
+     <div class="progress-line" role="img" aria-label="${pct}% of run of show confirmed"><i style="width:${pct}%"></i></div>
+     <p class="muted">${sheet.owner ? `Show caller: ${esc(sheet.owner)} — one voice runs the day.` : "No show caller named yet — one person should call the show."} Tap a row to cycle Pending → Confirmed → Blocked → Done.</p>
+     <div>${sheet.rows.map((r, idx) => `<button type="button" class="check-task ${r.status === "Done" || r.status === "Confirmed" ? "done" : ""}" data-run-cycle="${esc(sheet.id)}:${idx}" aria-pressed="${r.status === "Done" || r.status === "Confirmed"}"><span class="box">${r.status === "Done" || r.status === "Confirmed" ? svgIcon("check") : ""}</span><span><strong>${esc(r.time || "--:--")}</strong> ${esc(r.action)}${r.owner ? ` — ${esc(r.owner)}` : " — owner to name"} <span class="badge ${r.status === "Blocked" ? "warn" : r.status === "Confirmed" || r.status === "Done" ? "good" : ""}">${esc(r.status || "Pending")}</span>${r.cue ? `<br><small>Cue: ${esc(r.cue)}</small>` : ""}${r.materials && r.materials !== "—" ? `<br><small>Needs: ${esc(r.materials)}</small>` : ""}${r.fallback ? `<br><small>If it fails: ${esc(r.fallback)}</small>` : ""}</span></button>`).join("")}</div>
+     <div class="button-row" style="align-items:center">
+       <input style="flex:0 1 90px;width:auto" data-run-new-time="${esc(sheet.id)}" placeholder="Time" aria-label="Time for new row">
+       <input style="flex:1;min-width:140px;width:auto" data-run-new-action="${esc(sheet.id)}" placeholder="Add a row, e.g. Prize handover" aria-label="New run-of-show row for ${esc(sheet.eventName)}">
+       <input style="flex:0 1 130px;width:auto" data-run-new-owner="${esc(sheet.id)}" list="memberNames" placeholder="Owner" aria-label="Owner for new row">
+       <button class="btn small-btn" type="button" data-run-add="${esc(sheet.id)}">Add row</button>
+     </div>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-run-copy="${esc(sheet.id)}">Copy run of show for the team</button>
+     </div></article>`;
+  }).join("") : emptyState("No run sheets yet",
+    " Pick an event above — the minute-by-minute plan, one owner per row, with a fallback for each.");
+}
+$("#runSheetForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const ev = eventById(String(f.get("eventId") || ""));
+  if (!ev) { showToast("Add an event first, then start its run sheet"); return; }
+  if (!Array.isArray(store.runSheets)) store.runSheets = [];
+  if (store.runSheets.some((s) => s.eventId === ev.id)) {
+    showToast(`${ev.name} already has a run sheet below`); return;
+  }
+  const picked = String(f.get("type") || "");
+  const type = RUN_PRESETS[picked] ? picked
+    : RUN_PRESETS[ev.type] ? ev.type : "General";
+  const owner = String(f.get("owner") || "").trim();
+  store.runSheets.unshift({ id: uid(), eventId: ev.id, eventName: ev.name,
+    eventDate: ev.date || "", venue: ev.venue || "", type, owner,
+    rows: RUN_PRESETS[type].map(([time, action, rowOwner, cue, materials, fallback]) =>
+      ({ time, action, owner: rowOwner || owner, cue, materials, fallback, status: "Pending" })),
+    createdOn: todayISO() });
+  save("runSheets", store.runSheets);
+  logActivity(`Run of show started: ${ev.name} (${type})`, "events", false);
+  e.target.reset(); renderAll();
+  showToast(`${type} run sheet ready for ${ev.name} — name an owner on every row`);
+});
+function addRunRow(id) {
+  const sheet = arrOf("runSheets").find((x) => x.id === id); if (!sheet) return;
+  const actionInput = document.querySelector(`[data-run-new-action="${CSS.escape(id)}"]`);
+  const timeInput = document.querySelector(`[data-run-new-time="${CSS.escape(id)}"]`);
+  const ownerInput = document.querySelector(`[data-run-new-owner="${CSS.escape(id)}"]`);
+  const action = String(actionInput ? actionInput.value : "").trim();
+  if (!action) { showToast("Type the row first"); return; }
+  if (!Array.isArray(sheet.rows)) sheet.rows = [];
+  if (sheet.rows.some((r) => String(r.action || "").toLowerCase() === action.toLowerCase())) {
+    showToast("That row is already on the sheet"); return;
+  }
+  sheet.rows.push({ time: String(timeInput ? timeInput.value : "").trim(),
+    action, owner: String(ownerInput ? ownerInput.value : "").trim(),
+    cue: "", materials: "", fallback: "", status: "Pending" });
+  save("runSheets", store.runSheets); renderAll();
+  showToast(`Added: ${action}`);
+}
+document.addEventListener("keydown", (e) => {
+  const input = e.target.closest ? e.target.closest("[data-run-new-action]") : null;
+  if (input && e.key === "Enter") { e.preventDefault(); addRunRow(input.dataset.runNewAction); }
+});
+document.addEventListener("click", async (e) => {
+  const quietCopy = e.target.closest("[data-quiet-copy]");
+  if (quietCopy) {
+    const q = quietPeriodData().all.find((x) => x.id === quietCopy.dataset.quietCopy);
+    if (!q) return;
+    await shareOrCopy(quietNoticeText(q), quietCopy,
+      "Notice copied. Paste in WhatsApp or Messenger");
+    return;
+  }
+  const quietNotice = e.target.closest("[data-quiet-notice]");
+  if (quietNotice) {
+    const q = arrOf("quietPeriods").find((x) => x.id === quietNotice.dataset.quietNotice);
+    if (!q) return;
+    q.noticeSentOn = q.noticeSentOn ? "" : todayISO();
+    save("quietPeriods", store.quietPeriods); renderAll();
+    showToast(q.noticeSentOn ? "Notice marked sent — members know replies will be slow"
+      : "Notice marked not sent");
+    return;
+  }
+  const recap = e.target.closest("[data-proof-recap]");
+  if (recap) {
+    await shareOrCopy(proofRecapText(recap.dataset.proofRecap), recap,
+      "Recap copied — honest, with proof and make-goods");
+    return;
+  }
+  const cycle = e.target.closest("[data-run-cycle]");
+  if (cycle) {
+    const [id, idxRaw] = cycle.dataset.runCycle.split(":");
+    const sheet = arrOf("runSheets").find((x) => x.id === id); if (!sheet) return;
+    const row = runRows(sheet)[Number(idxRaw)]; if (!row) return;
+    const next = RUN_STATUSES[(RUN_STATUSES.indexOf(row.status || "Pending") + 1) % RUN_STATUSES.length];
+    row.status = next;
+    save("runSheets", store.runSheets); renderAll();
+    showToast(next === "Blocked"
+      ? `Blocked: ${row.action} — use the fallback or name who unblocks it`
+      : `${row.action}: ${next.toLowerCase()}`);
+    return;
+  }
+  const runAdd = e.target.closest("[data-run-add]");
+  if (runAdd) { addRunRow(runAdd.dataset.runAdd); return; }
+  const runCopy = e.target.closest("[data-run-copy]");
+  if (runCopy) {
+    const sheet = runSheetData().all.find((x) => x.id === runCopy.dataset.runCopy);
+    if (!sheet) return;
+    await shareOrCopy(runSheetText(sheet), runCopy,
+      "Run of show copied. Paste in WhatsApp or Messenger");
+    return;
+  }
+});
+
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -4831,7 +5338,11 @@ function upcomingItems() {
     ...arrOf("training").filter((t) => trainingStatus(t) === "Planned").map((t) => ({ title: `Training: ${t.topic}`, date: t.date, kind: "members", label: "Training" })),
     ...arrOf("speakers").filter((s) => !["Thanked", "Declined"].includes(speakerStatus(s))).map((s) => ({ title: `Guest speaker: ${s.name}`, date: s.date, kind: "events", label: "Guest speaker" })),
     ...arrOf("termMilestones").filter((m) => !["Done", "Skipped"].includes(m.status)).map((m) => ({ title: m.title, date: m.date, kind: "club", label: "Term milestone" })),
-    ...arrOf("helpRequests").filter((h) => helpStatus(h) !== "Done").map((h) => ({ title: `Help needed: ${h.title}`, date: h.deadline, kind: "members", label: "Help request" }))
+    ...arrOf("helpRequests").filter((h) => helpStatus(h) !== "Done").map((h) => ({ title: `Help needed: ${h.title}`, date: h.deadline, kind: "members", label: "Help request" })),
+    ...quietPeriodData().all.filter((q) => q.state !== "Past").flatMap((q) => [
+      { title: `Quiet period starts: ${q.title || "Exam week"}`, date: q.from, kind: "club", label: "Quiet period" },
+      { title: `Club back from quiet period`, date: q.resume, kind: "club", label: "Resume" }]),
+    ...proofData().open.map((p) => ({ title: `Sponsor proof due: ${p.org} — ${p.promise}`, date: p.due, kind: "pr", label: "Sponsor proof" }))
   ].filter((x) => x.date && new Date(x.date + "T00:00:00") >= today)
    .sort((a, b) => a.date.localeCompare(b.date));
   return rows;
@@ -5018,6 +5529,12 @@ function searchIndex() {
     ...(store.termMilestones || []).map((m) => ({ title: m.title, sub: `Term milestone · ${m.status || "Planned"}${m.term ? " · " + m.term : ""}${m.date ? " · " + m.date : ""}${m.owner ? " · " + m.owner : ""}`, kind: "club" })),
     { title: "Help requests", sub: "Post a skill you need, volunteer for one, close when done", kind: "members" },
     ...(store.helpRequests || []).map((h) => ({ title: h.title, sub: `Help request · ${helpStatus(h)}${h.skill ? " · " + h.skill : ""}${h.deadline ? " · by " + h.deadline : ""}`, kind: "members" })),
+    { title: "Exam-week quiet mode", sub: "Plan exam pauses: cover lead, slow-reply notice, resume date", kind: "club" },
+    ...(store.quietPeriods || []).map((q) => ({ title: q.title || "Quiet period", sub: `Quiet period · ${q.from} to ${q.to}${q.cover ? " · cover " + q.cover : ""}`, kind: "club" })),
+    { title: "Sponsor proof pack", sub: "One row per promise: owner, due date, proof, honest recap", kind: "pr" },
+    ...(store.sponsorProof || []).map((p) => ({ title: p.promise, sub: `Sponsor proof · ${proofOrg(p)} · ${proofStatus(p)}${p.due ? " · due " + p.due : ""}`, kind: "pr" })),
+    { title: "Run of show", sub: "Per-event-type minute-by-minute plan with owners and fallbacks", kind: "events" },
+    ...(store.runSheets || []).map((s) => ({ title: `Run of show: ${s.eventName || "Event"}`, sub: `${s.type || "Event"} · ${runRows(s).filter((r) => r.status === "Confirmed" || r.status === "Done").length} of ${runRows(s).length} confirmed`, kind: "events" })),
     ...(store.speakers || []).filter((s) => speakerMaterials(s).missing.length && !["Thanked", "Declined"].includes(speakerStatus(s)))
       .map((s) => ({ title: `Speaker materials: ${s.name}`, sub: `Missing ${speakerMaterials(s).missing.map((x) => x.label.toLowerCase()).join(", ")}`, kind: "events" }))
   ];

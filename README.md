@@ -1015,3 +1015,42 @@ brief and a deadline.
   phone numbers are stored in milestones or help
   requests, and female phone numbers and AI keys still
   never sync or export.
+
+## v3.16.0 — Exam-week quiet mode, sponsor proof pack, run of show
+
+Exam weeks kill clubs quietly: work keeps landing, replies
+slow down with no explanation, and nobody knows who covers.
+Sponsors renew on proof, not promises. And event day runs
+on a run-of-show, not memory.
+
+- Exam-week quiet mode (Club page): plan the whole club's
+  pause — dates, a resume date, one named cover lead for
+  urgent things, and a copy-ready slow-reply notice.
+  Open tasks and events falling inside the period are
+  counted so they can be moved or covered. A quiet period
+  starting within a week without a cover lead or a sent
+  notice, or active with no notice sent, surfaces in
+  Needs attention and Copy nudge; start and resume dates
+  appear on the calendar.
+- Sponsor proof pack (PR page): one row per promise,
+  linked to the sponsor — promise, event, owner, due
+  date, status (Planned, Delivered, Partial, Replaced,
+  Missed), evidence link or note, and make-good. Copy an
+  honest recap per sponsor: what was promised, what
+  happened, proof, misses and make-goods. Overdue
+  promises and misses without a make-good surface in
+  Needs attention; open due dates appear on the calendar.
+- Run of show (Events page): per-event-type templates —
+  orientation, workshop, seminar, competition, social
+  and general — with time, action, one named owner, cue,
+  materials and a fallback per row. Tap rows to cycle
+  Pending, Confirmed, Blocked, Done; add your own rows;
+  copy the sheet for the team. Blocked, unconfirmed or
+  ownerless rows for today or tomorrow surface in Needs
+  attention and Copy nudge.
+- Handover pack gains quiet periods, the full proof pack
+  and run sheets with blocked/ownerless rows. Search
+  covers all three. Names only in every copy-out; no
+  phone numbers are stored in any of the three, and
+  female phone numbers and AI keys still never sync or
+  export.

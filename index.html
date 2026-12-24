@@ -107,7 +107,7 @@
   <section class="view" id="view-pr">
     <div class="page-head" data-head="pr"><div><h1>PR</h1><p>Releases, coverage, posts.</p></div></div>
 
-    <div class="chip-row subnav"><button class="chip" data-scroll-to="prForm">Press release</button><button class="chip" data-scroll-to="coverageForm">Coverage</button><button class="chip" data-scroll-to="postForm">Posts</button><button class="chip" data-scroll-to="partnerForm">Sponsors</button></div>
+    <div class="chip-row subnav"><button class="chip" data-scroll-to="prForm">Press release</button><button class="chip" data-scroll-to="coverageForm">Coverage</button><button class="chip" data-scroll-to="postForm">Posts</button><button class="chip" data-scroll-to="partnerForm">Sponsors</button><button class="chip" data-scroll-to="proofForm">Proof pack</button></div>
     <form class="card form" id="prForm">
       <h2>Press release</h2>
       <label>Release type
@@ -172,6 +172,27 @@
       <button class="btn primary" type="submit">Add sponsor / partner</button>
     </form>
     <div class="card"><div class="row"><h2>Follow-ups</h2><span id="partnerSummary"></span></div><div id="partnerList" class="stack"></div></div>
+
+    <div class="section-head"><h2>Sponsor proof pack</h2><span id="proofSummary"></span></div>
+    <article class="card">
+      <p class="muted">Sponsors renew on proof, not promises. Turn every promise into one row before the event — owner, due date, and where the proof lives. Mark each delivered, partial, replaced or missed, attach the evidence, and copy an honest recap that names misses and make-goods. Overdue promises and misses without a make-good surface in Needs attention.</p>
+      <form class="mini-form" id="proofForm">
+        <label>Sponsor <select name="partnerId" id="proofPartnerSelect"></select></label>
+        <label>Promise <input name="promise" required placeholder="e.g. Logo on backdrop and 2 social posts"></label>
+        <label>For event <input name="event" placeholder="e.g. Orientation Day"></label>
+        <label>Owner <input name="owner" list="memberNames" placeholder="One person who owns this promise"></label>
+        <label>Due <input name="due" type="date"></label>
+        <label>Status
+          <select name="status"><option>Planned</option><option>Delivered</option><option>Partial</option><option>Replaced</option><option>Missed</option></select>
+        </label>
+        <label>Proof (link or note) <input name="evidence" placeholder="e.g. Photo folder link, post link, attendance count"></label>
+        <label>Make-good / replacement <input name="makeGood" placeholder="If missed or replaced, what instead?"></label>
+        <button class="btn primary" type="submit">Track promise</button>
+      </form>
+      <div class="member-stats" id="proofTotals"></div>
+      <div id="proofList" class="stack compact-stack"></div>
+      <p class="muted small">Honest numbers only — attendance you counted, posts you can link. No phone numbers are stored here.</p>
+    </article>
 
     <div class="card"><h2>Posts</h2><div class="chip-row" data-chip-group="posts"><button class="chip active" data-post-filter="All">All</button><button class="chip" data-post-filter="Draft">Draft</button><button class="chip" data-post-filter="In review">In review</button><button class="chip" data-post-filter="Approved">Approved</button><button class="chip" data-post-filter="Posted">Posted</button></div><div id="postList" class="stack"></div></div>
   </section>
@@ -248,6 +269,21 @@
       </form>
       <div id="dayChecklistList" class="stack compact-stack"></div>
       <p class="muted small">One checklist per event, with the standard room and tech checks already on it.</p>
+    </article>
+
+    <div class="section-head"><h2>Run of show</h2><span id="runSheetSummary"></span></div>
+    <article class="card">
+      <p class="muted">The minute-by-minute plan for the day: time, action, one named owner, cue, materials and a fallback if it fails. Pick the event and its type — workshop, seminar, competition, orientation and social each start from their own template. Tap rows as they are confirmed; blocked or unconfirmed rows for today or tomorrow surface in Needs attention.</p>
+      <form class="mini-form" id="runSheetForm">
+        <label>Event <select name="eventId" id="runEventSelect"></select></label>
+        <label>Event type
+          <select name="type"><option value="">Use the event's type</option><option>Orientation</option><option>Workshop</option><option>Seminar</option><option>Competition</option><option>Social</option><option>General</option></select>
+        </label>
+        <label>Show caller <input name="owner" list="memberNames" placeholder="One person who calls the show"></label>
+        <button class="btn primary" type="submit">Start run sheet</button>
+      </form>
+      <div id="runSheetList" class="stack compact-stack"></div>
+      <p class="muted small">One run sheet per event. Copy it to the team chat so everyone sees their rows.</p>
     </article>
 
     <div class="section-head"><h2>Event feedback</h2><span id="feedbackSummary"></span></div>
@@ -594,6 +630,22 @@
       </form>
       <div id="busyList" class="stack compact-stack"></div>
       <p class="muted small">Names and dates only — phone numbers are never included.</p>
+    </article>
+
+    <div class="section-head"><h2>Exam-week quiet mode</h2><span id="quietPeriodSummary"></span></div>
+    <article class="card follow-card">
+      <p class="muted">Exam weeks kill clubs quietly: work keeps landing, replies slow down with no explanation, and nobody knows who covers. Plan the pause instead — dates, one cover lead for urgent things, and a slow-reply notice with a resume date. Tasks and events falling inside are counted so you can move or cover them. A quiet period starting this week without a cover lead or notice surfaces in Needs attention.</p>
+      <form class="mini-form" id="quietForm">
+        <label>Title <input name="title" placeholder="e.g. Final exam week"></label>
+        <label>From <input name="from" type="date" required></label>
+        <label>Until <input name="to" type="date" required></label>
+        <label>Back in full swing <input name="resume" type="date"></label>
+        <label>Cover lead <input name="cover" list="memberNames" placeholder="One person who holds urgent things"></label>
+        <label>Note (optional) <input name="note" placeholder="e.g. Most of the team has finals"></label>
+        <button class="btn primary" type="submit">Plan quiet period</button>
+      </form>
+      <div id="quietPeriodList" class="stack compact-stack"></div>
+      <p class="muted small">One short check-in during the pause is enough. Names and dates only — phone numbers are never included.</p>
     </article>
 
     <div class="section-head"><h2>Quiet members</h2><span id="quietSummary"></span></div>

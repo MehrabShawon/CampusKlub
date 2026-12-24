@@ -75,6 +75,9 @@ window.CAMPUSKIT_SEED = {
   dayChecklists: [],
   termMilestones: [],
   helpRequests: [],
+  quietPeriods: [],
+  sponsorProof: [],
+  runSheets: [],
   roleCards: [
     { id: "role1", role: "Treasurer", holder: "Demo Member Four", backup: "Demo Member One",
       responsibilities: "Fees, budget and receipts. Reports the balance at each meeting.",
