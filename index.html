@@ -213,6 +213,41 @@
       <p class="muted small">Marking requested sets a follow-up three days out if you did not pick one. No phone numbers are stored here.</p>
     </article>
 
+    <div class="section-head"><h2>Guest speakers</h2><span id="speakerSummary"></span></div>
+    <article class="card">
+      <p class="muted">Speaker invitations die in chat threads — nobody knows who invited them, whether they replied, or if a thank-you was sent. Track each guest here: To invite, Invited, Replied, Confirmed, Thanked. Copy the invite, follow-up and thank-you messages. Unconfirmed speakers for events in the next two weeks surface in Needs attention.</p>
+      <form class="mini-form" id="speakerForm">
+        <label>Speaker name <input name="name" required placeholder="e.g. Dr. Sara Rahman"></label>
+        <label>Role / organisation <input name="org" placeholder="e.g. HR Manager, Example Ltd"></label>
+        <label>Topic <input name="topic" placeholder="e.g. Building a career in HR"></label>
+        <label>For event <select name="eventId" id="speakerEventSelect"></select></label>
+        <label>Date <input name="date" type="date"></label>
+        <label>Time <input name="time" placeholder="e.g. 4:00 PM"></label>
+        <label>Venue <input name="venue" placeholder="e.g. Room 121, main building"></label>
+        <label>Who will invite <input name="owner" list="memberNames" placeholder="One person who owns this"></label>
+        <label>Best way to reach <input name="contactNote" placeholder="e.g. Work email or profile link — no phone numbers"></label>
+        <label>Follow up by <input name="followUp" type="date"></label>
+        <label>Notes <input name="notes" placeholder="e.g. Needs projector, 30-minute talk"></label>
+        <button class="btn primary" type="submit">Track speaker</button>
+      </form>
+      <div class="member-stats" id="speakerTotals"></div>
+      <div id="speakerList" class="stack compact-stack"></div>
+      <p class="muted small">Marking invited sets a follow-up five days out if you did not pick one. No phone numbers are stored here.</p>
+    </article>
+
+    <div class="section-head"><h2>Event-day checklist</h2><span id="dayChecklistSummary"></span></div>
+    <article class="card">
+      <p class="muted">Event day fails on small things: no HDMI adapter, a dead mic, slides on one laptop. Start a room, AV and tech checklist for the event, name one owner, tick items off before doors open, and copy the list to the team. Unchecked lists for today or tomorrow surface in Needs attention.</p>
+      <form class="mini-form" id="dayChecklistForm">
+        <label>Event <select name="eventId" id="dayEventSelect"></select></label>
+        <label>Checklist owner <input name="owner" list="memberNames" placeholder="One person who checks the room"></label>
+        <label>Extra items <textarea name="extra" rows="3" placeholder="One per line — optional, e.g. Extension cable"></textarea></label>
+        <button class="btn primary" type="submit">Start checklist</button>
+      </form>
+      <div id="dayChecklistList" class="stack compact-stack"></div>
+      <p class="muted small">One checklist per event, with the standard room and tech checks already on it.</p>
+    </article>
+
     <div class="section-head"><h2>Event feedback</h2><span id="feedbackSummary"></span></div>
     <article class="card">
       <p class="muted">Ask within a day — after 24–48 hours almost nobody replies, and without feedback you cannot justify the budget or know what to fix. Log each response here (from your form or in person): rating, best part, one improvement. Copy the ask message while it is still fresh.</p>
@@ -262,6 +297,7 @@
       </label>
       <label>Email <input name="email" type="email"></label>
       <label>Phone <input name="phone" type="tel" placeholder="Hidden for female members"></label>
+      <label>Skills <input name="skills" placeholder="e.g. Design, Photography, Spreadsheet — comma separated"></label>
       <label class="check"><input type="checkbox" name="gbPhone"> Allow club leads to see phone</label>
       <label class="check"><input type="checkbox" name="isNew" checked> New member — start welcome tracker</label>
       <p class="muted small">Untick when adding existing members. New members get a welcome, a buddy and a first small task, tracked below.</p>
@@ -273,6 +309,20 @@
     <div class="chip-row" id="roleChips"></div>
     <div class="member-stats" id="memberStats"></div>
     <div id="memberList" class="stack"></div>
+    <div class="section-head"><h2>Skill directory</h2><span id="skillSummary"></span></div>
+    <article class="card">
+      <p class="muted">Stop asking the whole group chat "who can design?" List what each member can help with, then search by skill. Phone numbers are never shown here — ask in Talk or message them directly.</p>
+      <form class="mini-form" id="skillForm">
+        <label>Member <select name="memberId" id="skillMemberSelect"></select></label>
+        <label>Skills <input name="skills" placeholder="e.g. Design, Video editing — comma separated"></label>
+        <label>Happy to help with <input name="helpNote" placeholder="e.g. Posters, anchoring, budget sheets"></label>
+        <button class="btn primary" type="submit">Save skills</button>
+      </form>
+      <label class="search">Search <input id="skillSearch" placeholder="Skill, name, team"></label>
+      <div class="chip-row" id="skillChips"></div>
+      <div id="skillList" class="stack compact-stack"></div>
+      <div class="button-row"><button class="btn" id="copySkillsBtn" type="button">Copy "who can help" list</button></div>
+    </article>
     <div class="section-head"><h2>Welcome tracker</h2><span id="welcomeSummary"></span></div>
     <article class="card">
       <p class="muted">New members stay when the first weeks feel personal: a welcome within a day, a named buddy, a first small task within two weeks, and a first event within a month. Tap a step when it is done. Copying the welcome marks it sent. Names only — phone numbers are never included.</p>

@@ -81,6 +81,9 @@ checklists and deadline tracking.
 - **Venue bookings + training** — room requests to admin
   tracked to approval with follow-up dates, and members
   teaching members with trainers, seats and sign-ups.
+- **Speakers, event-day checklist, skills** — guest speakers
+  tracked from invite to thank-you, a room/AV/tech checklist
+  per event, and a searchable who-can-help skill directory.
 
 Personal touch: pick your 3–6 most-used tabs for the bottom
 navigation bar. A PR executive and a General Secretary see different
@@ -916,3 +919,46 @@ named or sign-ups stay invisible until the day.
   copy-out; no phone numbers are stored in either feature,
   and female phone numbers and AI keys still never sync or
   export.
+
+## v3.14.0 — Guest speakers, event-day checklist, skill directory
+
+Speaker invitations die in chat threads: nobody knows who
+invited them, whether they replied, or if a thank-you was
+sent. Event day fails on small things — no HDMI adapter, a
+dead mic, slides on one laptop. And "who can design?" keeps
+going to the whole group chat.
+
+- Guest speakers (Events page): name, role/organisation,
+  topic, linked event with date/time/venue filled in, who
+  will invite, best way to reach (no phone numbers), a
+  follow-up date and notes. To invite → Invited → Replied →
+  Confirmed → Thanked, or Declined (reopenable), counts by
+  status, duplicate tracking blocked. Copy-ready invite
+  message, which becomes a follow-up once invited, and a
+  thank-you message once confirmed. Marking invited sets a
+  follow-up five days out if none was picked. Unconfirmed
+  speakers for events within 14 days, overdue follow-ups,
+  and confirmed speakers still unthanked after the event
+  surface in Needs attention and Copy nudge. Open speakers
+  also appear on the calendar.
+- Event-day checklist (Events page): one room/AV/tech
+  checklist per event — room and chairs, projector, slides
+  plus backup, mic and sound, charger and HDMI adapter,
+  water, registration, name cards, photography, recording
+  — with a named owner, extra items at setup or on the day,
+  tick-off buttons with progress, untick-all, and a
+  copy-ready list for the team chat. Unchecked lists for
+  events today or tomorrow surface in Needs attention and
+  Copy nudge.
+- Skill directory (Members page): skills live on the member
+  record (also on the Add member form and member cards),
+  with an optional "happy to help with" note. Search by
+  skill, name or team; chips for the most common skills;
+  copy a "who can help" list grouped by skill. Phone
+  numbers are never shown in the directory or the copy-out.
+- Handover pack gains open guest speakers, event-day
+  checklists with unchecked items, and the skill directory
+  (including members still unlisted). Search covers all
+  three. Names only in every copy-out; no phone numbers are
+  stored in speakers or checklists, and female phone
+  numbers and AI keys still never sync or export.

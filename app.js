@@ -1,6 +1,6 @@
 "use strict";
 
-const APP_VERSION = "3.13.0";
+const APP_VERSION = "3.14.0";
 
 const ICONS = {
   home: '<path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
@@ -401,7 +401,8 @@ $("#eventForm").addEventListener("submit", (e) => {
     plannedBudget: Math.max(0, Number(f.get("plannedBudget") || 0)),
     checklist: CHECKLISTS[f.get("type")] || [] });
   save("events", store.events);
-  e.target.reset(); renderEvents();
+  e.target.reset(); renderAll();
+  showToast("Event created — book the venue, invite speakers, start the day checklist below");
 });
 function renderEvents() {
   $("#eventList").innerHTML = store.events.map((x) => {
@@ -554,7 +555,7 @@ function renderMembers() {
     <div class="mini-stat"><strong>${new Set(store.members.map((m) => m.wing)).size}</strong><span>Teams</span></div>
     <div class="mini-stat"><strong>${store.members.filter((m) => ["President / Lead", "Vice President", "Secretary", "Treasurer"].includes(m.role)).length}</strong><span>Leads</span></div>`;
   const list = store.members.filter((m) => (wingFilter === "All" || m.wing === wingFilter) && (roleFilter === "All" || m.role === roleFilter) &&
-    [m.name, m.wing, m.role].join(" ").toLowerCase().includes(q));
+    [m.name, m.wing, m.role, skillList(m).join(" "), m.helpNote || ""].join(" ").toLowerCase().includes(q));
   const palette = ["#0b4f8a", "#0a6b3a", "#6d28d9", "#b45309", "#be185d", "#0e7490"];
   $("#memberList").innerHTML = list.length ? list.map((m, i) => {
     const initials = m.name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
@@ -564,6 +565,7 @@ function renderMembers() {
      <button class="delete" type="button" data-del="members:${m.id}">Delete</button></div>
      <p><span class="badge">${esc(m.role)}</span><span class="badge">${esc(m.wing)}</span>${isNewMember(m) ? '<span class="badge good">New member</span>' : ""}${(() => { const b = busyFor(m.name); return b ? `<span class="badge warn">${esc(b.kind)} · busy until ${esc(b.to)}</span>` : ""; })()}</p>
      <p class="muted">Email: ${esc(m.email || "—")}<br>Phone: ${esc(visiblePhone(m))}</p>
+     ${skillList(m).length ? `<p>${skillList(m).map((s) => `<span class="badge good">${esc(s)}</span>`).join("")}</p>` : ""}
      ${m.joined ? "" : `<p><button class="btn small-btn" type="button" data-mark-new="${m.id}">Mark as new member</button></p>`}</div></div></article>`;
   }).join("")
     : emptyState("No members found"," Add members above, or clear the filter.");
@@ -589,6 +591,7 @@ $("#memberForm").addEventListener("submit", (e) => {
   store.members.unshift({
     id: uid(), name: f.get("name"), gender: f.get("gender"), wing: f.get("wing"),
     role: f.get("role"), email: f.get("email"), phone: f.get("phone"),
+    skills: String(f.get("skills") || "").trim(), helpNote: "",
     gbPhone: f.get("gbPhone") === "on",
     joined: isNew ? todayISO() : "", welcomeSent: "", buddy: "", firstTask: "", quietCheckedOn: ""
   });
@@ -722,7 +725,7 @@ addFromForm("#oppForm", "opportunities", renderOpps);
 function renderAll() {
   renderDashboard(); renderNav(); renderCoverage(); renderPosts();
   renderEvents(); renderTasks(); renderMembers(); renderMeetings();
-  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates(); renderVenueBookings(); renderTraining();
+  renderDocs(); renderOpps(); renderAI(); renderTalk(); renderBudget(); renderDues(); renderSavedCaptions(); renderSummaries(); renderFocus(); renderMonth(); renderTemplates(); renderFollow(); renderLoad(); renderRoleCards(); renderWelcome(); renderQuiet(); renderShoutouts(); renderSuggestions(); renderPartners(); renderBusy(); renderEquipment(); renderApplicants(); renderClaims(); renderFeedback(); renderAlumni(); renderCertificates(); renderVenueBookings(); renderTraining(); renderSpeakers(); renderDayChecklists(); renderSkills();
 }
 
 
@@ -852,7 +855,7 @@ function followData() {
   const upcomingEvents = arrOf("events")
     .filter((e) => { const d = daysUntil(e.date); return d !== null && d >= 0; })
     .sort((a, b) => a.date.localeCompare(b.date)).slice(0, 5);
-  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData(), bookings: bookingData(), training: trainingData() };
+  return { overdue, unassigned, dueSoon, missingGotIt, mustSeeMissing, debriefDue, closing, upcomingEvents, duesDue, load: loadData(), roles: roleCardData(), welcome: welcomeData(), quiet: quietData(), approvals: approvalData(), shiftGaps: shiftGapData(), suggestions: suggestionData(), partners: partnerData(), busyClashes: busyClashData(), mediaDue: mediaDueData(), equipment: equipmentData(), applicants: applicantData(), claims: claimData(), quorumRisk: quorumRiskData(), docExpiry: docExpiryData(), eventOver: eventOverData(), feedback: feedbackData(), alumni: alumniData(), certs: certData(), bookings: bookingData(), training: trainingData(), speakers: speakerData(), dayChecklists: dayChecklistData() };
 }
 const shortText = (v, n = 72) => { const s = String(v || ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
 const namesLine = (names, cap = 6) =>
@@ -984,13 +987,21 @@ function renderFollow() {
       row("members", t.topic,
         `${t.date ? `${t.date}${t.time ? " " + t.time : ""} · ` : ""}${t.trainer ? `trainer ${t.trainer}` : "no trainer named"} · ${trainingAttendees(t).length} signed up — copy the announcement in Members → Training sessions`,
         t.needsReason, true)), f.training.needs.length),
+    group("Guest speakers — needs action", f.speakers.urgent.map((s) =>
+      row("events", s.name,
+        `${s.topic ? s.topic + " · " : ""}${s.eventName || "Guest talk"}${s.date ? ` · ${s.date}` : ""} · ${speakerStatus(s).toLowerCase()}${s.owner ? ` · ${s.owner} invites` : " · nobody named to invite"} — copy the message in Events → Guest speakers`,
+        s.urgentReason, true)), f.speakers.urgent.length),
+    group("Event-day checklist — not ready", f.dayChecklists.urgent.map((c) =>
+      row("events", c.eventName,
+        `${c.done} of ${c.items.length} checks done${c.owner ? ` · ${c.owner} owns the room check` : " · no owner named"} — tick them off in Events → Event-day checklist`,
+        c.urgentReason, true)), f.dayChecklists.urgent.length),
     group("Upcoming events", f.upcomingEvents.map((e) => {
       const d = daysUntil(e.date);
       return row("events", e.name, `${e.type || "Event"} · ${e.date}`,
         d === 0 ? "Today" : d === 1 ? "Tomorrow" : `In ${d}d`, false);
     }), f.upcomingEvents.length)
   ].filter(Boolean);
-  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5) + f.bookings.urgent.length + f.training.needs.length;
+  const attention = f.overdue.length + f.unassigned.length + f.missingGotIt.length + f.mustSeeMissing.length + f.debriefDue.length + f.duesDue.length + f.load.overloaded.length + f.roles.noBackup.length + f.welcome.overdueRows.length + f.quiet.rows.length + f.approvals.overdue.length + f.shiftGaps.length + (f.suggestions.fresh.length ? 1 : 0) + f.partners.overdue.length + f.mediaDue.length + f.busyClashes.length + f.equipment.overdue.length + f.applicants.stale.length + f.claims.stale.length + f.quorumRisk.length + f.docExpiry.length + f.eventOver.length + f.feedback.needsAsk.length + f.certs.stale.length + Math.min(f.alumni.stale.length, 5) + f.bookings.urgent.length + f.training.needs.length + f.speakers.urgent.length + f.dayChecklists.urgent.length;
   const sum = $("#followSummary");
   if (sum) sum.textContent = attention ? `${attention} need${attention === 1 ? "s" : ""} a nudge` : "All clear";
   box.innerHTML = groups.length ? groups.join("")
@@ -1105,12 +1116,22 @@ function nudgeText() {
     f.training.needs.forEach((t) => lines.push(`- ${t.topic}${t.date ? ` (${t.date})` : ""} — ${t.trainer ? `with ${t.trainer}` : "no trainer yet"}, ${trainingAttendees(t).length} signed up`));
     lines.push("");
   }
+  if (f.speakers.urgent.length) {
+    lines.push("Guest speakers — owners, please follow up:");
+    f.speakers.urgent.forEach((s) => lines.push(`- ${s.name}${s.eventName ? ` (${s.eventName})` : ""} — ${speakerStatus(s).toLowerCase()}${s.owner ? `, ${s.owner} invites` : ", nobody named to invite"}`));
+    lines.push("");
+  }
+  if (f.dayChecklists.urgent.length) {
+    lines.push("Event-day checklists not ready — room and tech checks, please:");
+    f.dayChecklists.urgent.forEach((c) => lines.push(`- ${c.eventName}: ${c.done} of ${c.items.length} done${c.owner ? `, ${c.owner} owns it` : ", no owner yet"}`));
+    lines.push("");
+  }
   if (f.debriefDue.length) {
     lines.push("Quick debrief while it is fresh (Events page, Keep / Stop / Start):");
     f.debriefDue.forEach((e) => lines.push(`- ${e.name} (${e.date})`));
     lines.push("");
   }
-  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length && !f.bookings.urgent.length && !f.training.needs.length)
+  if (!f.overdue.length && !unowned.length && !f.missingGotIt.length && !f.mustSeeMissing.length && !f.debriefDue.length && !f.duesDue.length && !f.load.overloaded.length && !f.roles.noBackup.length && !f.welcome.overdueRows.length && !f.approvals.waiting.length && !f.shiftGaps.length && !f.partners.due.length && !f.mediaDue.length && !f.busyClashes.length && !f.equipment.overdue.length && !f.claims.stale.length && !f.feedback.needsAsk.length && !f.certs.ready.length && !f.bookings.urgent.length && !f.training.needs.length && !f.speakers.urgent.length && !f.dayChecklists.urgent.length)
     lines.push("All caught up — nothing overdue, unowned or unconfirmed.", "");
   lines.push("Thank you! Full details are in Campus Klub.");
   return lines.join("\n");
@@ -1290,6 +1311,33 @@ function handoverText() {
   if (!training.all.length) out.push("- None yet. Members -> Training sessions: members teach members (design, speaking, spreadsheets), with sign-ups and materials.");
   training.planned.forEach((t) => out.push(`- [Planned] ${t.topic}${t.date ? ` · ${t.date}${t.time ? " " + t.time : ""}` : ""} · trainer ${t.trainer || "NONE YET"} · ${trainingAttendees(t).length} signed up${t.seats ? ` of ${t.seats} seats` : ""}${t.materials ? ` · materials: ${shortText(t.materials, 120)}` : ""}`));
   training.done.slice(0, 5).forEach((t) => out.push(`- [Done] ${t.topic}${t.trainer ? ` with ${t.trainer}` : ""} · ${trainingAttendees(t).length} attended`));
+  out.push("");
+  const speakers = speakerData();
+  out.push(`GUEST SPEAKERS (${speakers.open.length} open, ${speakers.counts.Thanked} thanked)`);
+  if (!speakers.all.length) out.push("- None tracked yet. Events -> Guest speakers: who invites, follow-up date, confirmed, thanked. Invitations buried in chat get forgotten.");
+  speakers.open.forEach((s) => out.push(`- [${speakerStatus(s)}] ${s.name}${s.org ? ` (${s.org})` : ""}${s.topic ? ` · ${s.topic}` : ""}${s.eventName ? ` · for ${s.eventName}` : ""}${s.date ? ` · ${s.date}${s.time ? " " + s.time : ""}` : ""}${s.owner ? ` · ${s.owner} invites` : " · NOBODY NAMED TO INVITE"}${s.contactNote ? ` · reach via ${s.contactNote}` : ""}${s.followUp && speakerStatus(s) !== "Confirmed" ? ` · follow up by ${s.followUp}` : ""}`));
+  speakers.all.filter((s) => speakerStatus(s) === "Thanked").slice(0, 5)
+    .forEach((s) => out.push(`- [Thanked] ${s.name}${s.topic ? ` · ${s.topic}` : ""}${s.thankedOn ? ` · thanked ${s.thankedOn}` : ""}`));
+  out.push("");
+  const dayLists = dayChecklistData();
+  out.push(`EVENT-DAY CHECKLISTS (${dayLists.all.length})`);
+  if (!dayLists.all.length) out.push("- None yet. Events -> Event-day checklist: room, projector, mic, slides backup, ticked off before doors open.");
+  dayLists.all.forEach((c) => {
+    out.push(`- ${c.eventName}${c.date ? ` (${c.date})` : ""}: ${c.done} of ${c.items.length} done${c.owner ? ` · owner ${c.owner}` : " · NO OWNER"}`);
+    const left = c.items.filter((i) => !i.done).map((i) => i.label);
+    if (left.length) out.push(`  Still unchecked: ${left.join("; ")}`);
+  });
+  out.push("");
+  const skills = skillData();
+  out.push(`SKILL DIRECTORY (${skills.withSkills.length} of ${skills.rows.length} members listed)`);
+  if (!skills.withSkills.length) out.push("- No skills listed yet. Members -> Skill directory: who can design, host, write, do spreadsheets.");
+  skills.allSkills.forEach((s) => {
+    const names = skills.withSkills.filter((r) =>
+      r.skills.some((x) => x.toLowerCase() === s.label.toLowerCase())).map((r) => r.m.name);
+    out.push(`- ${s.label}: ${names.join(", ")}`);
+  });
+  if (skills.without.length && skills.withSkills.length)
+    out.push(`- Still unlisted: ${skills.without.map((r) => r.m.name).join(", ")}. Ask them what they can help with.`);
   out.push("");
   out.push("COMING UP");
   if (!events.length && !opps.length) out.push("- Nothing scheduled.");
@@ -3731,6 +3779,407 @@ document.addEventListener("click", async (e) => {
   }
 });
 
+/* ---------- v3.14 guest speakers, event-day checklist, skill directory ----------
+   Guest speakers are lost in chat threads: who invited them, did they
+   reply, are they confirmed, was a thank-you sent. One pipeline —
+   To invite -> Invited -> Replied -> Confirmed -> Thanked (or
+   Declined) — with a named owner, a follow-up date, and copy-ready
+   invite / follow-up / thank-you messages. Event day fails on small
+   things (no HDMI adapter, dead mic, slides on one laptop), so each
+   event can carry a room/AV/tech checklist with an owner, ticked off
+   on the day and copyable for the team chat. Clubs also keep asking
+   "who can design / host / do spreadsheets?" in the group chat: the
+   skill directory answers from the member list, searchable by skill.
+   Speakers and day checklists are normal synced/exported collections
+   (empty in the seed); skills live on the member record. No phone
+   numbers are stored or shown in any of the three. */
+
+const SPEAKER_STATUSES = ["To invite", "Invited", "Replied", "Confirmed", "Thanked", "Declined"];
+function speakerStatus(s) {
+  return SPEAKER_STATUSES.includes(s && s.status) ? s.status : "To invite";
+}
+function speakerUrgentReason(s) {
+  const st = speakerStatus(s);
+  if (st === "Thanked" || st === "Declined") return "";
+  const d = daysUntil(s.date);
+  if (st === "Confirmed" && d !== null && d < 0) return "Event passed — send the thank-you";
+  if (st !== "Confirmed" && d !== null && d >= 0 && d <= 14)
+    return d === 0 ? "Not confirmed — event today" : `Not confirmed — event in ${d}d`;
+  const f = daysUntil(s.followUp);
+  if (f !== null && f < 0 && (d === null || d >= 0)) return `Follow-up ${-f}d overdue`;
+  return "";
+}
+function speakerData() {
+  const all = [...arrOf("speakers")].map((s) => {
+    const ev = s.eventId ? eventById(s.eventId) : null;
+    return { ...s, eventName: (ev && ev.name) || s.eventName || "",
+      urgentReason: speakerUrgentReason(s) };
+  }).sort((a, b) =>
+    ((b.urgentReason ? 1 : 0) - (a.urgentReason ? 1 : 0)) ||
+    (SPEAKER_STATUSES.indexOf(speakerStatus(a)) - SPEAKER_STATUSES.indexOf(speakerStatus(b))) ||
+    String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  const counts = {};
+  SPEAKER_STATUSES.forEach((s) => { counts[s] = all.filter((x) => speakerStatus(x) === s).length; });
+  return { all, counts, urgent: all.filter((s) => s.urgentReason),
+    open: all.filter((s) => !["Thanked", "Declined"].includes(speakerStatus(s))) };
+}
+function speakerText(s, kind) {
+  const club = profile && profile.club ? profile.club : "our club";
+  const when = [s.date ? `on ${s.date}` : "", s.time ? `at ${s.time}` : "",
+    s.venue ? `at ${s.venue}` : ""].filter(Boolean).join(" ");
+  const what = [s.topic ? `speak on ${s.topic}` : "speak to our members",
+    s.eventName ? `at ${s.eventName}` : ""].filter(Boolean).join(" ");
+  const sign = [s.owner || "", club].filter(Boolean).join("\n");
+  if (kind === "thanks") {
+    return [`Dear ${s.name},`, "",
+      `Thank you for ${s.topic ? `speaking on ${s.topic}` : "speaking"}${s.eventName ? ` at ${s.eventName}` : ""} with ${club}. Our members learned a lot from you, and we are grateful for your time.`,
+      "We would love to welcome you again at a future programme.",
+      "", "With thanks,", sign].join("\n");
+  }
+  if (speakerStatus(s) === "Invited" || speakerStatus(s) === "Replied") {
+    return [`Hello ${s.name},`, "",
+      `I hope you are well. I am following up on our invitation from ${club} to ${what}${when ? " " + when : ""}.`,
+      "Could you please let us know if you can join us, or if another time would work better? We are finalising the programme soon and would love to include you.",
+      "", "Thank you for considering it.", sign].join("\n");
+  }
+  return [`Hello ${s.name},`, "",
+    `I am writing from ${club} to invite you to ${what}${when ? " " + when : ""}.`,
+    "Our members would really value hearing from you. We will handle the room, slides setup and audience — you just bring your experience.",
+    "Could you please let us know if you are available, or if another time would work better?",
+    "", "Thank you for considering it.", sign].join("\n");
+}
+function renderSpeakers() {
+  const box = $("#speakerList"); if (!box) return;
+  if (!Array.isArray(store.speakers)) store.speakers = [];
+  fillEventSelect($("#speakerEventSelect"), "Link an event (optional)");
+  const d = speakerData();
+  const sum = $("#speakerSummary");
+  if (sum) sum.textContent = d.urgent.length ? `${d.urgent.length} need${d.urgent.length === 1 ? "s" : ""} action`
+    : d.open.length ? `${d.counts.Confirmed} confirmed · ${d.open.length} open`
+    : d.all.length ? "All thanked" : "None yet";
+  const totals = $("#speakerTotals");
+  if (totals) totals.innerHTML = d.all.length
+    ? SPEAKER_STATUSES.map((s) => `<div class="mini-stat"><strong>${d.counts[s]}</strong><span>${s}</span></div>`).join("") : "";
+  const nextLabel = { "To invite": "Mark invited", "Invited": "Mark replied",
+    "Replied": "Mark confirmed", "Confirmed": "Mark thanked" };
+  box.innerHTML = d.all.length ? d.all.map((s) => {
+    const st = speakerStatus(s);
+    const f = daysUntil(s.followUp);
+    return `<article class="item">
+     <div class="row"><h3>${esc(s.name)}</h3>
+     <button class="delete" type="button" data-del="speakers:${esc(s.id)}">Delete</button></div>
+     <p><span class="badge ${st === "Confirmed" || st === "Thanked" ? "good" : st === "Declined" || st === "To invite" ? "warn" : ""}">${esc(st)}</span>${s.date ? `<span class="badge">${esc(s.date)}${s.time ? " · " + esc(s.time) : ""}</span>` : '<span class="badge warn">No date set</span>'}${s.urgentReason ? `<span class="badge warn">${esc(s.urgentReason)}</span>` : ""}</p>
+     <p class="muted">${s.org ? `${esc(s.org)}<br>` : ""}${s.topic ? `Topic: ${esc(s.topic)}<br>` : ""}${s.eventName ? `For: ${esc(s.eventName)}${s.venue ? " · " + esc(s.venue) : ""}<br>` : s.venue ? `Where: ${esc(s.venue)}<br>` : ""}${s.owner ? `${st === "To invite" ? "Will invite" : "Invited by"}: ${esc(s.owner)}` : "Nobody named to invite yet"}${s.contactNote ? ` · reach via ${esc(s.contactNote)}` : ""}${s.invitedOn ? `<br>Invited ${esc(s.invitedOn)}` : ""}${!["Confirmed", "Thanked", "Declined"].includes(st) && s.followUp ? `<br>Follow up by ${esc(s.followUp)}${f !== null && f < 0 ? ` (${-f}d overdue)` : f === 0 ? " (today)" : ""}` : ""}${s.thankedOn ? `<br>Thanked ${esc(s.thankedOn)}` : ""}${s.notes ? `<br>${esc(s.notes)}` : ""}</p>
+     <div class="button-row">
+       ${st === "Confirmed" || st === "Thanked" ? `<button class="btn small-btn" type="button" data-speaker-thanks="${esc(s.id)}">Copy thank-you message</button>`
+         : st !== "Declined" ? `<button class="btn small-btn" type="button" data-speaker-invite="${esc(s.id)}">${st === "To invite" ? "Copy invite message" : "Copy follow-up message"}</button>` : ""}
+       ${nextLabel[st] ? `<button class="btn small-btn" type="button" data-speaker-next="${esc(s.id)}">${nextLabel[st]}</button>` : ""}
+       ${st !== "Thanked" && st !== "Declined" ? `<button class="btn small-btn" type="button" data-speaker-decline="${esc(s.id)}">Mark declined</button>` : ""}
+       ${st === "Declined" || st === "Thanked" ? `<button class="btn small-btn" type="button" data-speaker-reopen="${esc(s.id)}">Reopen</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No guest speakers tracked yet",
+    " Add the speaker above before you invite them — invitations buried in chat are the ones nobody follows up.");
+}
+$("#speakerForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const name = String(f.get("name") || "").trim();
+  if (!name) { showToast("Name the speaker first"); return; }
+  const ev = eventById(String(f.get("eventId") || ""));
+  if (!Array.isArray(store.speakers)) store.speakers = [];
+  const dup = store.speakers.some((s) => speakerStatus(s) !== "Declined" &&
+    String(s.name || "").trim().toLowerCase() === name.toLowerCase() &&
+    (s.eventId || "") === (ev ? ev.id : ""));
+  if (dup) { showToast(`${name} is already tracked for that event`); return; }
+  store.speakers.unshift({ id: uid(), name,
+    org: String(f.get("org") || "").trim(),
+    topic: String(f.get("topic") || "").trim(),
+    eventId: ev ? ev.id : "", eventName: ev ? ev.name : "",
+    date: String(f.get("date") || "") || (ev ? (ev.date || "") : ""),
+    time: String(f.get("time") || "").trim() || (ev ? (ev.time || "") : ""),
+    venue: String(f.get("venue") || "").trim() || (ev ? (ev.venue || "") : ""),
+    owner: String(f.get("owner") || "").trim(),
+    contactNote: String(f.get("contactNote") || "").trim(),
+    followUp: String(f.get("followUp") || ""),
+    notes: String(f.get("notes") || "").trim(),
+    status: "To invite", invitedOn: "", thankedOn: "", createdOn: todayISO() });
+  save("speakers", store.speakers);
+  logActivity(`Guest speaker tracked: ${name}`, "events", false);
+  e.target.reset(); renderAll();
+  showToast(`${name} tracked — copy the invite message and send it`);
+});
+
+/* Event-day room / AV / tech checklist, one per event */
+const DAY_ITEMS = ["Room unlocked, chairs and tables set", "Projector / screen tested",
+  "Slides loaded, plus a backup copy", "Mic and sound checked",
+  "Laptop charger and HDMI / adapter ready", "Water for guests and speakers",
+  "Registration / attendance sheet ready", "Name cards or badges ready",
+  "Photography assigned", "Recording / livestream tested (if planned)"];
+function dayItems(c) { return Array.isArray(c && c.items) ? c.items : []; }
+function dayChecklistData() {
+  const all = [...arrOf("dayChecklists")].map((c) => {
+    const ev = c.eventId ? eventById(c.eventId) : null;
+    const items = dayItems(c);
+    const done = items.filter((i) => i && i.done).length;
+    const date = (ev && ev.date) || c.eventDate || "";
+    const d = daysUntil(date);
+    const urgentReason = items.length && done < items.length && d !== null && d >= 0 && d <= 1
+      ? `${items.length - done} of ${items.length} still unchecked — event ${d === 0 ? "today" : "tomorrow"}` : "";
+    return { ...c, items, done, date, eventName: (ev && ev.name) || c.eventName || "Event",
+      venue: (ev && ev.venue) || c.venue || "", urgentReason };
+  }).sort((a, b) =>
+    ((b.urgentReason ? 1 : 0) - (a.urgentReason ? 1 : 0)) ||
+    String(a.date || "9999").localeCompare(String(b.date || "9999")));
+  return { all, urgent: all.filter((c) => c.urgentReason) };
+}
+function dayChecklistText(c) {
+  const lines = [`Event-day checklist — ${c.eventName}${c.date ? " · " + c.date : ""}${c.venue ? " · " + c.venue : ""}`,
+    c.owner ? `Owner: ${c.owner}` : "", ""];
+  dayItems(c).forEach((i) => lines.push(`${i.done ? "[x]" : "[ ]"} ${i.label}`));
+  lines.push("", `${c.done} of ${dayItems(c).length} done. Tick them off in Campus Klub → Events → Event-day checklist.`);
+  return lines.filter((x) => x !== undefined && x !== null).join("\n");
+}
+function renderDayChecklists() {
+  const box = $("#dayChecklistList"); if (!box) return;
+  if (!Array.isArray(store.dayChecklists)) store.dayChecklists = [];
+  fillEventSelect($("#dayEventSelect"), arrOf("events").length ? "" : "Add an event first");
+  const d = dayChecklistData();
+  const sum = $("#dayChecklistSummary");
+  if (sum) sum.textContent = d.urgent.length ? `${d.urgent.length} need${d.urgent.length === 1 ? "s" : ""} action`
+    : d.all.length ? `${d.all.length} checklist${d.all.length === 1 ? "" : "s"}` : "None yet";
+  box.innerHTML = d.all.length ? d.all.map((c) => {
+    const pct = c.items.length ? Math.round(c.done / c.items.length * 100) : 0;
+    return `<article class="item">
+     <div class="row"><h3>${esc(c.eventName)}</h3>
+     <button class="delete" type="button" data-del="dayChecklists:${esc(c.id)}">Delete</button></div>
+     <p><span class="badge ${pct === 100 ? "good" : ""}">${c.done} of ${c.items.length} done</span>${c.date ? `<span class="badge">${esc(c.date)}</span>` : ""}${c.venue ? `<span class="badge">${esc(c.venue)}</span>` : ""}${c.urgentReason ? `<span class="badge warn">${esc(c.urgentReason)}</span>` : ""}</p>
+     <div class="progress-line" role="img" aria-label="${pct}% of event-day checklist done"><i style="width:${pct}%"></i></div>
+     <p class="muted">${c.owner ? `Owner: ${esc(c.owner)} — one person checks the room before doors open.` : "No owner named yet — one person should own the room check."}</p>
+     <div>${c.items.map((i, idx) => `<button type="button" class="check-task ${i.done ? "done" : ""}" data-day-toggle="${esc(c.id)}:${idx}" aria-pressed="${!!i.done}"><span class="box">${i.done ? svgIcon("check") : ""}</span><span>${esc(i.label)}</span></button>`).join("")}</div>
+     <div class="button-row" style="align-items:center"><input style="flex:1;min-width:150px;width:auto" data-day-new="${esc(c.id)}" placeholder="Add an item, e.g. Extension cable" aria-label="Add an item for ${esc(c.eventName)}"><button class="btn small-btn" type="button" data-day-add="${esc(c.id)}">Add item</button></div>
+     <div class="button-row">
+       <button class="btn small-btn" type="button" data-day-copy="${esc(c.id)}">Copy checklist for the team</button>
+       ${c.done ? `<button class="btn small-btn" type="button" data-day-reset="${esc(c.id)}">Untick all</button>` : ""}
+     </div></article>`;
+  }).join("") : emptyState("No event-day checklists yet",
+    " Pick an event above — the room, projector and mic checks that save the day.");
+}
+$("#dayChecklistForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const ev = eventById(String(f.get("eventId") || ""));
+  if (!ev) { showToast("Add an event first, then start its checklist"); return; }
+  if (!Array.isArray(store.dayChecklists)) store.dayChecklists = [];
+  if (store.dayChecklists.some((c) => c.eventId === ev.id)) {
+    showToast(`${ev.name} already has a checklist below`); return;
+  }
+  const extra = [...new Set(String(f.get("extra") || "").split(/\n+/)
+    .map((s) => s.trim()).filter(Boolean))]
+    .filter((x) => !DAY_ITEMS.some((y) => y.toLowerCase() === x.toLowerCase()));
+  store.dayChecklists.unshift({ id: uid(), eventId: ev.id, eventName: ev.name,
+    eventDate: ev.date || "", venue: ev.venue || "",
+    owner: String(f.get("owner") || "").trim(),
+    items: [...DAY_ITEMS, ...extra].map((label) => ({ label, done: false })),
+    createdOn: todayISO() });
+  save("dayChecklists", store.dayChecklists);
+  logActivity(`Event-day checklist started: ${ev.name}`, "events", false);
+  e.target.reset(); renderAll();
+  showToast(`Checklist ready for ${ev.name} — copy it to the team`);
+});
+function addDayItem(id) {
+  const c = arrOf("dayChecklists").find((x) => x.id === id); if (!c) return;
+  const input = document.querySelector(`[data-day-new="${CSS.escape(id)}"]`);
+  const label = String(input ? input.value : "").trim();
+  if (!label) { showToast("Type the item first"); return; }
+  if (!Array.isArray(c.items)) c.items = [];
+  if (c.items.some((i) => String(i.label || "").toLowerCase() === label.toLowerCase())) {
+    showToast("That item is already on the list"); return;
+  }
+  c.items.push({ label, done: false });
+  save("dayChecklists", store.dayChecklists); renderAll();
+  showToast(`Added: ${label}`);
+}
+document.addEventListener("keydown", (e) => {
+  const input = e.target.closest ? e.target.closest("[data-day-new]") : null;
+  if (input && e.key === "Enter") { e.preventDefault(); addDayItem(input.dataset.dayNew); }
+});
+
+/* Member skill directory — who can help with what */
+function skillList(m) {
+  const raw = Array.isArray(m && m.skills) ? m.skills.join(",") : String((m && m.skills) || "");
+  return [...new Set(raw.split(",").map((s) => s.trim()).filter(Boolean))];
+}
+function skillData() {
+  const rows = arrOf("members").map((m) => ({ m, skills: skillList(m) }));
+  const counts = new Map();
+  rows.forEach((r) => r.skills.forEach((s) => {
+    const key = s.toLowerCase();
+    if (!counts.has(key)) counts.set(key, { label: s, n: 0 });
+    counts.get(key).n++;
+  }));
+  const allSkills = [...counts.values()].sort((a, b) => b.n - a.n || a.label.localeCompare(b.label));
+  return { rows, withSkills: rows.filter((r) => r.skills.length),
+    without: rows.filter((r) => !r.skills.length), allSkills };
+}
+let skillFilter = "All";
+function skillDirectoryText() {
+  const club = profile && profile.club ? profile.club : "our club";
+  const d = skillData();
+  const lines = [`Who can help — ${club}`, ""];
+  if (!d.withSkills.length) lines.push("No skills listed yet. Add them in Campus Klub → Members → Skill directory.");
+  d.allSkills.forEach((s) => {
+    const names = d.withSkills.filter((r) =>
+      r.skills.some((x) => x.toLowerCase() === s.label.toLowerCase())).map((r) => r.m.name);
+    lines.push(`${s.label}: ${names.join(", ")}`);
+  });
+  lines.push("", "Ask them in Talk or message them directly. Phone numbers are not included.");
+  return lines.join("\n");
+}
+function renderSkills() {
+  const box = $("#skillList"); if (!box) return;
+  const d = skillData();
+  const sel = $("#skillMemberSelect");
+  if (sel) {
+    const cur = sel.value;
+    sel.innerHTML = arrOf("members").length
+      ? [...arrOf("members")].sort((a, b) => String(a.name).localeCompare(String(b.name)))
+        .map((m) => `<option value="${esc(m.id)}">${esc(m.name)}${skillList(m).length ? " · " + esc(skillList(m).join(", ")) : ""}</option>`).join("")
+      : '<option value="">Add a member first</option>';
+    if (cur && arrOf("members").some((m) => m.id === cur)) sel.value = cur;
+  }
+  if (skillFilter !== "All" && !d.allSkills.some((s) => s.label === skillFilter)) skillFilter = "All";
+  const chips = $("#skillChips");
+  if (chips) chips.innerHTML = ["All", ...d.allSkills.slice(0, 12).map((s) => s.label)]
+    .map((s) => `<button type="button" class="chip ${skillFilter === s ? "active" : ""}" data-skill-filter="${esc(s)}">${esc(s)}${s === "All" ? "" : ` · ${(d.allSkills.find((x) => x.label === s) || {}).n || 0}`}</button>`).join("");
+  const sum = $("#skillSummary");
+  if (sum) sum.textContent = d.withSkills.length
+    ? `${d.withSkills.length} of ${d.rows.length} listed` : "None yet";
+  const q = String(($("#skillSearch") || {}).value || "").trim().toLowerCase();
+  const rows = d.withSkills.filter((r) =>
+    (skillFilter === "All" || r.skills.some((s) => s.toLowerCase() === skillFilter.toLowerCase())) &&
+    (!q || [r.m.name, r.m.wing, r.m.role, r.skills.join(" "), r.m.helpNote || ""]
+      .join(" ").toLowerCase().includes(q)))
+    .sort((a, b) => String(a.m.name).localeCompare(String(b.m.name)));
+  box.innerHTML = rows.length ? rows.map((r) => `<article class="item">
+     <div class="row"><h3>${esc(r.m.name)}</h3></div>
+     <p>${r.skills.map((s) => `<span class="badge good">${esc(s)}</span>`).join("")}</p>
+     <p class="muted">${esc(r.m.role || "Member")}${r.m.wing ? " · " + esc(r.m.wing) : ""}${r.m.helpNote ? `<br>Happy to help with: ${esc(r.m.helpNote)}` : ""}<br>Ask in Talk or message them directly — phone numbers are not shown here.</p>
+     </article>`).join("")
+    : emptyState(d.withSkills.length ? "No one matches that skill yet" : "No skills listed yet",
+      d.withSkills.length ? " Try another skill, or ask in Talk — someone may still help."
+        : ` Add skills above${d.without.length ? ` — ${d.without.length} member${d.without.length === 1 ? "" : "s"} still unlisted` : ""}, so "who can design?" stops going to the whole group chat.`);
+}
+$("#skillForm")?.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const m = arrOf("members").find((x) => x.id === String(f.get("memberId") || ""));
+  if (!m) { showToast("Add a member first"); return; }
+  const added = [...new Set(String(f.get("skills") || "").split(",")
+    .map((s) => s.trim()).filter(Boolean))];
+  if (!added.length) { showToast("Type at least one skill, separated by commas"); return; }
+  const merged = skillList(m);
+  added.forEach((s) => {
+    if (!merged.some((x) => x.toLowerCase() === s.toLowerCase())) merged.push(s);
+  });
+  m.skills = merged.join(", ");
+  const note = String(f.get("helpNote") || "").trim();
+  if (note) m.helpNote = note;
+  save("members", store.members);
+  logActivity(`Skills listed for ${m.name}`, "members", false);
+  e.target.reset(); renderAll();
+  showToast(`${m.name} can help with: ${merged.join(", ")}`);
+});
+$("#skillSearch")?.addEventListener("input", renderSkills);
+$("#copySkillsBtn")?.addEventListener("click", async (e) => {
+  await shareOrCopy(skillDirectoryText(), e.currentTarget,
+    "Skill directory copied. Paste in WhatsApp or Messenger");
+});
+document.addEventListener("click", async (e) => {
+  const speakerOf = (id) => arrOf("speakers").find((s) => s.id === id);
+  const invite = e.target.closest("[data-speaker-invite]");
+  if (invite) {
+    const s = speakerOf(invite.dataset.speakerInvite); if (!s) return;
+    await shareOrCopy(speakerText(s, "invite"), invite,
+      speakerStatus(s) === "To invite" ? "Invite copied — send it, then Mark invited"
+        : "Follow-up copied — send it today");
+    return;
+  }
+  const thanks = e.target.closest("[data-speaker-thanks]");
+  if (thanks) {
+    const s = speakerOf(thanks.dataset.speakerThanks); if (!s) return;
+    await shareOrCopy(speakerText(s, "thanks"), thanks,
+      "Thank-you copied — send it while the day is fresh");
+    return;
+  }
+  const next = e.target.closest("[data-speaker-next]");
+  if (next) {
+    const s = speakerOf(next.dataset.speakerNext); if (!s) return;
+    const order = ["To invite", "Invited", "Replied", "Confirmed", "Thanked"];
+    const i = order.indexOf(speakerStatus(s));
+    if (i < 0 || i >= order.length - 1) return;
+    s.status = order[i + 1];
+    if (s.status === "Invited") {
+      s.invitedOn = todayISO();
+      if (!s.followUp) { const d = new Date(); d.setDate(d.getDate() + 5); s.followUp = todayISO(d); }
+    }
+    if (s.status === "Thanked") s.thankedOn = todayISO();
+    save("speakers", store.speakers);
+    logActivity(`Speaker ${s.status.toLowerCase()}: ${s.name}`, "events", false);
+    renderAll();
+    showToast(s.status === "Invited" ? `${s.name} invited — follow up by ${s.followUp}`
+      : s.status === "Confirmed" ? `${s.name} confirmed — tell the team and update the poster`
+      : s.status === "Thanked" ? `${s.name} thanked — pipeline complete`
+      : `${s.name} replied — confirm the date and topic`);
+    return;
+  }
+  const decline = e.target.closest("[data-speaker-decline]");
+  if (decline) {
+    const s = speakerOf(decline.dataset.speakerDecline); if (!s) return;
+    s.status = "Declined"; s.declinedOn = todayISO();
+    save("speakers", store.speakers); renderAll();
+    showToast(`${s.name} declined — track a backup speaker above`); return;
+  }
+  const reopen = e.target.closest("[data-speaker-reopen]");
+  if (reopen) {
+    const s = speakerOf(reopen.dataset.speakerReopen); if (!s) return;
+    s.status = speakerStatus(s) === "Thanked" ? "Confirmed" : "To invite";
+    if (s.status === "To invite") { s.invitedOn = ""; s.followUp = ""; }
+    s.thankedOn = "";
+    save("speakers", store.speakers); renderAll();
+    showToast(`${s.name} back to ${s.status.toLowerCase()}`); return;
+  }
+  const dayOf = (id) => arrOf("dayChecklists").find((c) => c.id === id);
+  const toggle = e.target.closest("[data-day-toggle]");
+  if (toggle) {
+    const [id, idx] = toggle.dataset.dayToggle.split(":");
+    const c = dayOf(id); if (!c || !Array.isArray(c.items) || !c.items[Number(idx)]) return;
+    c.items[Number(idx)].done = !c.items[Number(idx)].done;
+    save("dayChecklists", store.dayChecklists); renderAll();
+    const done = c.items.filter((i) => i.done).length;
+    if (done === c.items.length) { showToast("Room ready — every check done"); celebrate(); }
+    return;
+  }
+  const dayAdd = e.target.closest("[data-day-add]");
+  if (dayAdd) { addDayItem(dayAdd.dataset.dayAdd); return; }
+  const dayCopy = e.target.closest("[data-day-copy]");
+  if (dayCopy) {
+    const c = dayChecklistData().all.find((x) => x.id === dayCopy.dataset.dayCopy);
+    if (!c) return;
+    await shareOrCopy(dayChecklistText(c), dayCopy,
+      "Checklist copied. Paste in WhatsApp or Messenger");
+    return;
+  }
+  const dayReset = e.target.closest("[data-day-reset]");
+  if (dayReset) {
+    const c = dayOf(dayReset.dataset.dayReset); if (!c) return;
+    (c.items || []).forEach((i) => { i.done = false; });
+    save("dayChecklists", store.dayChecklists); renderAll();
+    showToast("Checklist unticked — ready for the next run"); return;
+  }
+  const skillChip = e.target.closest("[data-skill-filter]");
+  if (skillChip) { skillFilter = skillChip.dataset.skillFilter; renderSkills(); return; }
+});
+
 /* ---------- onboarding: any club, anywhere ---------- */
 const TEAMS = ["Media & PR", "Events", "Research", "Finance", "Operations", "Other team"];
 const ROLE_INFO = [
@@ -3912,7 +4361,8 @@ function upcomingItems() {
     ...store.posts.map((x) => ({ title: x.title, date: x.date, kind: "pr", label: `${x.platform} post` })),
     ...store.meetings.map((x) => ({ title: x.title, date: x.date, kind: "meetings", label: "Meeting" })),
     ...store.opportunities.map((x) => ({ title: x.title, date: x.deadline, kind: "opportunities", label: "Deadline" })),
-    ...arrOf("training").filter((t) => trainingStatus(t) === "Planned").map((t) => ({ title: `Training: ${t.topic}`, date: t.date, kind: "members", label: "Training" }))
+    ...arrOf("training").filter((t) => trainingStatus(t) === "Planned").map((t) => ({ title: `Training: ${t.topic}`, date: t.date, kind: "members", label: "Training" })),
+    ...arrOf("speakers").filter((s) => !["Thanked", "Declined"].includes(speakerStatus(s))).map((s) => ({ title: `Guest speaker: ${s.name}`, date: s.date, kind: "events", label: "Guest speaker" }))
   ].filter((x) => x.date && new Date(x.date + "T00:00:00") >= today)
    .sort((a, b) => a.date.localeCompare(b.date));
   return rows;
@@ -4088,7 +4538,13 @@ function searchIndex() {
     { title: "Venue bookings", sub: "Room requests to admin, follow-ups, approvals", kind: "events" },
     ...(store.venueBookings || []).map((b) => ({ title: b.venue, sub: `Venue booking · ${bookingStatus(b)}${b.date ? " · " + b.date : ""}${b.purpose || b.eventName ? " · " + (b.purpose || b.eventName) : ""}`, kind: "events" })),
     { title: "Training sessions", sub: "Members teach members — sign-ups and materials", kind: "members" },
-    ...(store.training || []).map((t) => ({ title: t.topic, sub: `Training · ${trainingStatus(t)}${t.trainer ? " · " + t.trainer : ""}${t.date ? " · " + t.date : ""}`, kind: "members" }))
+    ...(store.training || []).map((t) => ({ title: t.topic, sub: `Training · ${trainingStatus(t)}${t.trainer ? " · " + t.trainer : ""}${t.date ? " · " + t.date : ""}`, kind: "members" })),
+    { title: "Guest speakers", sub: "Invite, reply, confirm, thank — one owner each", kind: "events" },
+    ...(store.speakers || []).map((s) => ({ title: s.name, sub: `Guest speaker · ${speakerStatus(s)}${s.topic ? " · " + s.topic : ""}${s.date ? " · " + s.date : ""}`, kind: "events" })),
+    { title: "Event-day checklist", sub: "Room, projector, mic and slides checks before doors open", kind: "events" },
+    ...(store.dayChecklists || []).map((c) => ({ title: `Checklist: ${c.eventName || "Event"}`, sub: `Event-day · ${dayItems(c).filter((i) => i.done).length} of ${dayItems(c).length} done`, kind: "events" })),
+    { title: "Skill directory", sub: "Who can help with design, hosting, spreadsheets and more", kind: "members" },
+    ...skillData().allSkills.map((s) => ({ title: `Skill: ${s.label}`, sub: `${s.n} member${s.n === 1 ? "" : "s"} can help — see Skill directory`, kind: "members" }))
   ];
 }
 function renderSearch() {

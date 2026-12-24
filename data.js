@@ -23,11 +23,11 @@ window.CAMPUSKIT_SEED = {
     { id: "task2", title: "Confirm venue booking", owner: "Operations", due: "2027-01-03", done: true }
   ],
   members: [
-    { id: "m1", name: "Demo Member One", gender: "male", wing: "Media & PR", role: "Team Lead", email: "demo.one@example.com", phone: "+1 555 000 0001", gbPhone: false },
+    { id: "m1", name: "Demo Member One", gender: "male", wing: "Media & PR", role: "Team Lead", email: "demo.one@example.com", phone: "+1 555 000 0001", gbPhone: false, skills: "Caption writing, Photography", helpNote: "Event recaps" },
     { id: "m2", name: "Demo Member Two", gender: "female", wing: "Research", role: "Member", email: "demo.two@example.com", phone: "+1 555 000 0002", gbPhone: false,
-      joined: "2026-12-21", welcomeSent: "2026-12-21", buddy: "Demo Member One", firstTask: "" },
-    { id: "m3", name: "Demo Member Three", gender: "female", wing: "Events", role: "Member", email: "demo.three@example.com", phone: "+1 555 000 0003", gbPhone: true },
-    { id: "m4", name: "Demo Member Four", gender: "male", wing: "Finance", role: "Treasurer", email: "demo.four@example.com", phone: "+1 555 000 0004", gbPhone: false }
+      joined: "2026-12-21", welcomeSent: "2026-12-21", buddy: "Demo Member One", firstTask: "", skills: "Research, Spreadsheet" },
+    { id: "m3", name: "Demo Member Three", gender: "female", wing: "Events", role: "Member", email: "demo.three@example.com", phone: "+1 555 000 0003", gbPhone: true, skills: "Event hosting, Design", helpNote: "Posters and anchoring" },
+    { id: "m4", name: "Demo Member Four", gender: "male", wing: "Finance", role: "Treasurer", email: "demo.four@example.com", phone: "+1 555 000 0004", gbPhone: false, skills: "Budgeting, Spreadsheet" }
   ],
   meetings: [
     { id: "meet1", title: "Weekly team meeting (sample)", date: "2026-12-20", quorum: 3,
@@ -71,6 +71,8 @@ window.CAMPUSKIT_SEED = {
   certificates: [],
   venueBookings: [],
   training: [],
+  speakers: [],
+  dayChecklists: [],
   roleCards: [
     { id: "role1", role: "Treasurer", holder: "Demo Member Four", backup: "Demo Member One",
       responsibilities: "Fees, budget and receipts. Reports the balance at each meeting.",
