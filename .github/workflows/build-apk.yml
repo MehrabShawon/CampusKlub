@@ -1,0 +1,65 @@
+name: Build APK
+on:
+  push:
+    branches: [main, "feature/**"]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "If set (e.g. v3.16.0), publish a GitHub Release with the APK"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" "platforms;android-35"
+      - name: Decrypt release keystore
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.CAMPUSKLUB_KEYSTORE_PASSWORD }}
+        run: |
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in .github/signing/campusklub-release.jks.enc -out "$RUNNER_TEMP/campusklub-release.jks" -pass pass:"$KEYSTORE_PASSWORD"
+          echo "KEYSTORE_PATH=$RUNNER_TEMP/campusklub-release.jks" >> "$GITHUB_ENV"
+      - name: Build APK
+        env:
+          ANDROID_SDK: ${{ env.ANDROID_HOME }}
+          KEYSTORE_PASSWORD: ${{ secrets.CAMPUSKLUB_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.CAMPUSKLUB_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.CAMPUSKLUB_KEY_PASSWORD }}
+        run: bash android/build-apk.sh campus-klub.apk
+      - name: Verify signing certificate
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDK_ROOT/build-tools" -name apksigner 2>/dev/null | sort -V | tail -1)
+          echo "apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --print-certs campus-klub.apk | grep -E 'Signer.*certificate' || true
+      - name: Rename APK
+        if: inputs.release_tag != ''
+        run: cp campus-klub.apk "campus-klub-${{ inputs.release_tag }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: campus-klub-apk
+          path: campus-klub.apk
+      - name: Publish release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          FILE="campus-klub-${TAG}.apk"
+          NOTES="Campus Klub Android app, signed with Campus Klub's permanent release key. If you installed an earlier build, uninstall it once before installing this one; future updates will install cleanly on top."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "$FILE" --clobber
+            gh release edit "$TAG" --title "Campus Klub $TAG" --notes "$NOTES"
+          else
+            gh release create "$TAG" "$FILE" --target "${{ github.ref_name }}" --title "Campus Klub $TAG" --notes "$NOTES"
+          fi
