@@ -31,7 +31,7 @@ jobs:
           echo "KEYSTORE_PATH=$RUNNER_TEMP/campusklub-release.jks" >> "$GITHUB_ENV"
       - name: Build APK
         env:
-                    KEYSTORE_PASSWORD: ${{ secrets.CAMPUSKLUB_KEYSTORE_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ secrets.CAMPUSKLUB_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.CAMPUSKLUB_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.CAMPUSKLUB_KEY_PASSWORD }}
         run: bash android/build-apk.sh campus-klub.apk
